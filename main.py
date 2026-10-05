@@ -120,7 +120,7 @@ def show_menu() -> str:
     )
     choice = Prompt.ask(
         "[bold yellow]Выберите действие[/bold yellow]",
-        choices=["0", "1", "2", "3", "4", "5", "6"],
+        choices=["0", "1", "2", "3", "4", "5", "6", "7"],
         default="0",
     )
     return choice
@@ -944,6 +944,36 @@ def main() -> None:
                 "\n[bold cyan]До встречи! Да пребудет баланс с вами.[/bold cyan]\n"
             )
             break
+
+        elif choice == "7":
+            # Автономная оптимизация
+            from rich.prompt import IntPrompt
+            from ares_core import run_closed_loop_optimization
+            from rules_manager import save_rules
+            
+            console.print(
+                Panel(
+                    "[bold]Фаза Автономной оптимизации (Closed-Loop)[/bold]\n"
+                    "Система будет итеративно обучать агента, собирать отчеты и нерфить эксплойты до стабилизации меты.",
+                    title="[ФАЗА 4] Closed-Loop",
+                    border_style="purple",
+                )
+            )
+            
+            max_iter = IntPrompt.ask("[bold yellow]Введите лимит итераций[/bold yellow]", default=5)
+            console.print(f"\n[dim]Запуск {max_iter} итераций оптимизации...[/dim]")
+            
+            _current_preset, history = run_closed_loop_optimization(
+                preset=_current_preset,
+                max_iterations=max_iter,
+                target_win_rate_range=(45.0, 55.0)
+            )
+            
+            # Сохранение обновленного пресета
+            out_file = Path("optimized_rules.json")
+            save_rules(_current_preset, out_file)
+            console.print(f"\n[bold green]Оптимизированный пресет сохранен в {out_file}[/bold green]")
+            console.print("[dim]Графики сходимости сохранены в reports/convergence_history.png[/dim]")
 
         elif choice == "1":
             # Стресс-тестирование с активным пресетом

@@ -581,3 +581,120 @@ def generate_balance_report(
         key_synergy_nodes=key_synergy_nodes,
     )
 
+
+
+
+# ---------------------------------------------------------------------------
+# АВТОНОМНАЯ ОПТИМИЗАЦИЯ (Closed-Loop Rebalancing)
+# ---------------------------------------------------------------------------
+
+def run_closed_loop_optimization(
+    preset: "RulesPreset", 
+    max_iterations: int = 5, 
+    target_win_rate_range: tuple[float, float] = (45.0, 55.0)
+) -> tuple["RulesPreset", list[dict]]:
+    """
+    Запускает автономный цикл оптимизации баланса (Обучение -> Оценка -> Ребаланс).
+    Цикл завершается досрочно, если достигнуто состояние [EQUILIBRIUM_REACHED].
+    """
+    from rules_manager import apply_balance_recommendations
+    from analytics import calculate_entropy, export_convergence_history
+    import time
+    from rich.console import Console
+    from rich.live import Live
+    from rich.panel import Panel
+    from rich.table import Table
+    from rich.progress import Progress, SpinnerColumn, BarColumn, TextColumn, TimeElapsedColumn
+    
+    console = Console()
+    history = []
+    current_preset = preset
+    
+    with Live(refresh_per_second=4, console=console) as live:
+        for iteration in range(1, max_iterations + 1):
+            
+            def update_ui(status: str, wr: float = 0.0, dom: int = 0):
+                table = Table(title=f"Closed-Loop Оптимизация (Итерация {iteration}/{max_iterations})", border_style="purple")
+                table.add_column("Метрика", style="cyan")
+                table.add_column("Значение", style="magenta")
+                table.add_row("Статус", status)
+                table.add_row("Avg Win Rate", f"{wr:.1f}%")
+                table.add_row("Доминантных навыков", str(dom))
+                table.add_row("Целевой коридор WR", f"{target_win_rate_range[0]}% - {target_win_rate_range[1]}%")
+                live.update(Panel(table, border_style="purple"))
+
+            update_ui("Обучение агента (10k шагов)...")
+            
+            # 1. Быстрое дообучение (10000 шагов)
+            model = train_agent(
+                player=current_preset.player,
+                enemy=current_preset.enemy,
+                config=current_preset.combat_config,
+                total_timesteps=10000,
+                enemies_pool=getattr(current_preset, "enemies_pool", [])
+            )
+            
+            # 2. Оценка
+            update_ui("Оценка против пула врагов...")
+            eval_results = evaluate_agent(
+                model=model,
+                player=current_preset.player,
+                enemy=current_preset.enemy,
+                config=current_preset.combat_config,
+                n_episodes=200,
+                enemies_pool=getattr(current_preset, "enemies_pool", [])
+            )
+            
+            # 3. Анализ СППР
+            update_ui("Генерация отчета СППР...")
+            report = generate_balance_report(eval_results, current_preset.skills)
+            
+            # Сбор метрик
+            wr_random = report.win_rate_vs_random
+            wr_greedy = report.win_rate_vs_greedy
+            wr_mirror = report.win_rate_vs_mirror
+            avg_ttk = report.avg_ttk_vs_random
+            dom_skills_count = len(report.dominant_skills)
+            entropy = calculate_entropy(report.skill_usage)
+            
+            metrics = {
+                "iteration": iteration,
+                "win_rate_random": wr_random,
+                "win_rate_greedy": wr_greedy,
+                "win_rate_mirror": wr_mirror,
+                "avg_ttk": avg_ttk,
+                "dominant_skills_count": dom_skills_count,
+                "entropy": entropy
+            }
+            history.append(metrics)
+            
+            avg_wr = (wr_random + wr_greedy + wr_mirror) / 3.0
+            
+            update_ui("Проверка критериев сходимости...", avg_wr, dom_skills_count)
+            time.sleep(1) # Даем пользователю увидеть статус
+            
+            # 4. Проверка критериев сходимости
+            min_wr, max_wr = target_win_rate_range
+            if min_wr <= avg_wr <= max_wr and dom_skills_count == 0:
+                update_ui("[EQUILIBRIUM_REACHED] Баланс достигнут!", avg_wr, dom_skills_count)
+                time.sleep(2)
+                break
+                
+            if iteration == max_iterations:
+                update_ui("Достигнут лимит итераций.", avg_wr, dom_skills_count)
+                time.sleep(2)
+                break
+                
+            # 5. Применение правок (только нерфы, без замороженных баффов)
+            update_ui("Применение правок (Auto-Patching)...", avg_wr, dom_skills_count)
+            current_preset, applied_recs = apply_balance_recommendations(
+                preset=current_preset,
+                report=report,
+                apply_frozen_buffs=False
+            )
+            time.sleep(1)
+            
+    # Экспорт истории
+    export_convergence_history(history)
+    
+    return current_preset, history
