@@ -111,12 +111,14 @@ def show_menu() -> str:
     menu_table.add_row("5", "Загрузить конфигурацию правил из файла (JSON)")
     menu_table.add_row("6", "Применить рекомендации СППР (Авто-ребаланс)")
     menu_table.add_row("7", "Автономная оптимизация (Closed-Loop Run до сходимости)")
+    menu_table.add_row("8", "Оценка надежности ПО (Миллс / Коркорэн по ГОСТ 34.602-2020)")
+    menu_table.add_row("9", "Турнирная матрица классов (Round-Robin Анализ Archetypes)")
     menu_table.add_row("[red]0[/red]", "[red]Выход[/red]")
     console.print(menu_table)
 
     choice = Prompt.ask(
         "[bold yellow]Выберите действие[/bold yellow]",
-        choices=["0", "1", "2", "3", "4", "5", "6", "7"],
+        choices=["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"],
         default="0",
     )
     return choice
@@ -939,7 +941,47 @@ def main() -> None:
         console.print()
         choice = show_menu()
 
-        if choice == "0":
+
+        if choice == "8":
+            from reliability_test import run_reliability_suite
+            try:
+                run_reliability_suite()
+            except Exception as e:
+                console.print(f"[red]Ошибка при оценке надежности ПО: {e}[/red]")
+
+        elif choice == "9":
+            import json
+            from tournament import run_round_robin_tournament
+            from analytics import export_tournament_heatmap
+            from rules_manager import load_rules
+            from pathlib import Path
+            
+            try:
+                preset_path = Path("dnd_archetypes.json")
+                if not preset_path.exists():
+                    console.print("[red]Файл dnd_archetypes.json не найден![/red]")
+                    continue
+                    
+                console.print(Panel("[bold cyan]Запуск турнира между архетипами...[/bold cyan]", border_style="cyan"))
+                preset = load_rules(preset_path)
+                archetypes = getattr(preset, "enemies_pool", [])
+                
+                if not archetypes:
+                    console.print("[red]В пресете нет врагов (enemies_pool) для турнира.[/red]")
+                    continue
+                    
+                res = run_round_robin_tournament(archetypes, preset.combat_config, n_episodes=100)
+                heatmap_path = export_tournament_heatmap(res["matrix"], res["archetype_names"])
+                
+                console.print(f"\n[bold green]Турнир завершён![/bold green]")
+                console.print(f"Meta-Game Variance (Дисперсия): [yellow]{res['meta_variance']:.4f}[/yellow]")
+                console.print(f"Meta-Game Entropy: [yellow]{res['meta_entropy']:.4f}[/yellow]")
+                console.print(f"[dim]Тепловая карта сохранена в {heatmap_path}[/dim]")
+                
+            except Exception as e:
+                console.print(f"[red]Ошибка при запуске турнира: {e}[/red]")
+
+        elif choice == "0":
             console.print(
                 "\n[bold cyan]До встречи! Да пребудет баланс с вами.[/bold cyan]\n"
             )

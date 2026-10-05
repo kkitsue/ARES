@@ -1,0 +1,17 @@
+{
+    "mills_model": {
+        "S_seeded": 5,
+        "s_detected": 5,
+        "n_inherent": 0,
+        "N_rem_estimated": 0.0,
+        "confidence_C": 1.0
+    },
+    "corcoran_model": {
+        "K_total": 500,
+        "K_success": 500,
+        "K_fail": 0,
+        "R_probability": 1.0,
+        "elapsed_sec": 1.2770936489105225
+    },
+    "timestamp": 1791220293.6291022
+}
