@@ -77,7 +77,7 @@ class CombatEnv(gym.Env):
             config=self._config,
         )
 
-        self.enemies_pool = enemies_pool or []
+        self.enemies_pool = enemies_pool if enemies_pool else [self._enemy_template]
         # Количество навыков (одинаковое у игрока, по шаблону)
         self.num_skills = len(self._player_template.skills)
 
@@ -226,9 +226,8 @@ class CombatEnv(gym.Env):
         """
         super().reset(seed=seed, options=options)
         
-        if self.enemies_pool:
-            import random
-            self.sim._enemy_template = random.choice(self.enemies_pool).model_copy(deep=True)
+        import random
+        self.sim._enemy_template = random.choice(self.enemies_pool).model_copy(deep=True)
             
         self.sim.rng.seed(self.np_random.integers(0, 2**32 - 1))
         self.sim.reset()

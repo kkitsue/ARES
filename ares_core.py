@@ -54,6 +54,7 @@ def _mask_fn(env: CombatEnv) -> np.ndarray:
 # ---------------------------------------------------------------------------
 
 def train_agent(
+    preset: "RulesPreset" | None = None,
     player: Actor | None = None,
     enemy: Actor | None = None,
     config: CombatConfig | None = None,
@@ -63,24 +64,16 @@ def train_agent(
     progress_callback: Callable[[int], None] | None = None,
 ) -> MaskablePPO:
     """
-    Обучает агента MaskablePPO на боевой среде с Action Masking.
-
-    Создаёт среду CombatEnv, оборачивает её в ActionMasker,
-    и запускает обучение на заданное число шагов.
-
-    Args:
-        player: Шаблон игрока (если None — по умолчанию).
-        enemy: Шаблон врага (если None — по умолчанию).
-        config: Конфигурация боя.
-        total_timesteps: Общее количество шагов обучения.
-        model_path: Путь для сохранения обученной модели.
-        progress_callback: Опциональный коллбэк для прогресс-бара,
-                           вызывается после каждого шага обучения.
-
-    Returns:
-        Обученная модель MaskablePPO.
+    Обучает агента MaskablePPO.
     """
-    # Создаём среду и оборачиваем в ActionMasker
+    if preset:
+        player = preset.player
+        enemy = preset.enemy
+        config = preset.combat_config
+        enemies_pool = getattr(preset, "enemies_pool", None) or [preset.enemy]
+        
+    enemies_pool = enemies_pool or ([enemy] if enemy else [default_enemy()])
+    
     env = CombatEnv(
         player=player or default_player(),
         enemy=enemy or default_enemy(),
@@ -122,6 +115,7 @@ def train_agent(
 
 def evaluate_agent(
     model: MaskablePPO,
+    preset: "RulesPreset" | None = None,
     player: Actor | None = None,
     enemy: Actor | None = None,
     config: CombatConfig | None = None,
@@ -129,23 +123,15 @@ def evaluate_agent(
     enemies_pool: list[Actor] | None = None,
 ) -> dict[str, Any]:
     """
-    Оценивает обученного агента против Random, Greedy и Mirror (Self-Play) агентов.
-
-    Для каждого оппонента прогоняет n_episodes эпизодов и собирает:
-      - Win Rate (доля побед агента).
-      - Avg TTK (среднее число ходов до завершения боя).
-      - Skill Usage (частота применения каждого навыка).
-
-    Args:
-        model: Обученная модель MaskablePPO.
-        player: Шаблон игрока.
-        enemy: Шаблон врага.
-        config: Конфигурация боя.
-        n_episodes: Количество эпизодов для оценки.
-
-    Returns:
-        Словарь с результатами оценки (ключи: random, greedy, mirror).
+    Оценивает обученного агента.
     """
+    if preset:
+        player = preset.player
+        enemy = preset.enemy
+        config = preset.combat_config
+        enemies_pool = getattr(preset, "enemies_pool", None) or [preset.enemy]
+        
+    enemies_pool = enemies_pool or ([enemy] if enemy else [default_enemy()])
     results: dict[str, Any] = {}
 
     for opponent_name in ["random", "greedy", "mirror"]:

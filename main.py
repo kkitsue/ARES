@@ -168,6 +168,7 @@ def run_stress_test(
 
     config = active_preset.combat_config
     total_steps = 20_000
+    enemies_pool = getattr(active_preset, "enemies_pool", None) or [active_preset.enemy]
 
     console.print()
 
