@@ -113,15 +113,7 @@ def show_menu() -> str:
     menu_table.add_row("7", "Автономная оптимизация (Closed-Loop Run до сходимости)")
     menu_table.add_row("[red]0[/red]", "[red]Выход[/red]")
     console.print(menu_table)
-    console.print(
-        Panel(
-            menu_text,
-            title="[bold]═══ ГЛАВНОЕ МЕНЮ ═══[/bold]",
-            border_style="green",
-            box=box.ROUNDED,
-            padding=(1, 2),
-        )
-    )
+
     choice = Prompt.ask(
         "[bold yellow]Выберите действие[/bold yellow]",
         choices=["0", "1", "2", "3", "4", "5", "6", "7"],
