@@ -60,3 +60,66 @@ def export_convergence_history(history: list[dict], reports_dir: str = "reports"
     plt.tight_layout()
     plt.savefig(out_dir / "convergence_history.png", dpi=300)
     plt.close()
+
+def export_synergy_graph(graph_data: dict[tuple[str, str], int], reports_dir: str = "reports") -> str:
+    """
+    Создает визуальный граф синергий на основе частоты переходов между навыками.
+    """
+    import networkx as nx
+    
+    out_dir = Path(reports_dir)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    out_path = out_dir / "synergy_graph.png"
+    
+    if not graph_data:
+        # Если нет данных, просто создаем пустую картинку
+        fig, ax = plt.subplots(figsize=(8, 6))
+        ax.text(0.5, 0.5, 'Нет данных о переходах', ha='center', va='center')
+        plt.savefig(out_path)
+        plt.close()
+        return str(out_path)
+        
+    G = nx.DiGraph()
+    for (u, v), weight in graph_data.items():
+        if weight > 0:
+            G.add_edge(u, v, weight=weight)
+            
+    if len(G.nodes) == 0:
+        return str(out_path)
+        
+    # Вычисляем betweenness centrality для размера узлов
+    try:
+        # Инвертируем веса для корректного расчета кратчайших путей
+        distance_dict = {(u, v): 1.0 / d['weight'] for u, v, d in G.edges(data=True)}
+        nx.set_edge_attributes(G, distance_dict, 'distance')
+        bc = nx.betweenness_centrality(G, weight='distance')
+    except Exception:
+        bc = {node: 0.1 for node in G.nodes}
+        
+    # Нормализуем размеры узлов
+    node_sizes = [3000 + (bc.get(node, 0) * 5000) for node in G.nodes]
+    
+    # Извлекаем веса ребер
+    edges = G.edges(data=True)
+    weights = [d['weight'] for u, v, d in edges]
+    max_weight = max(weights) if weights else 1
+    edge_widths = [1 + (w / max_weight) * 4 for w in weights]
+    
+    plt.figure(figsize=(12, 10))
+    pos = nx.spring_layout(G, k=1.5, iterations=50, seed=42)
+    
+    nx.draw_networkx_nodes(G, pos, node_size=node_sizes, node_color='lightblue', alpha=0.9, edgecolors='black')
+    nx.draw_networkx_edges(G, pos, width=edge_widths, arrowsize=20, edge_color='gray', connectionstyle='arc3,rad=0.1')
+    nx.draw_networkx_labels(G, pos, font_size=10, font_family='sans-serif', font_weight='bold')
+    
+    # Добавляем подписи весов к ребрам
+    edge_labels = {(u, v): d['weight'] for u, v, d in G.edges(data=True)}
+    nx.draw_networkx_edge_labels(G, pos, edge_labels=edge_labels, font_size=8, label_pos=0.3)
+    
+    plt.title("Граф синергий навыков (частота переходов)")
+    plt.axis('off')
+    plt.tight_layout()
+    plt.savefig(out_path, dpi=300)
+    plt.close()
+    
+    return str(out_path)

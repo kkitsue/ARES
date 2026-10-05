@@ -196,7 +196,11 @@ def apply_balance_recommendations(
         old_cost = skill.cost
 
         # Применяем дельты
-        skill.damage = max(0, skill.damage + rec.damage_delta)
+        new_dmg = skill.damage + rec.damage_delta
+        # Если навык был атакующим (урон > 0 или не auto), clamp 1, иначе 0
+        min_dmg = 1 if (old_dmg > 0 or skill.delivery_type != 'auto') else 0
+        skill.damage = max(min_dmg, new_dmg)
+        
         skill.cooldown = max(0, skill.cooldown + rec.cooldown_delta)
         skill.cost = max(0, skill.cost + rec.cost_delta)
 

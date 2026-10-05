@@ -100,15 +100,19 @@ def show_menu() -> str:
     Returns:
         Строка с номером выбранного пункта.
     """
-    menu_text = (
-        "[bold green]1[/] | Запустить стресс-тестирование баланса\n"
-        "[bold green]2[/] | Посмотреть отчёт СППР\n"
-        "[bold green]3[/] | Сценарный анализ «Что, если?»\n"
-        "[bold green]4[/] | Экспорт отчёта в файл\n"
-        "[bold green]5[/] | Загрузить конфигурацию правил из файла (JSON)\n"
-        "[bold green]6[/] | Применить рекомендации СППР (Авто-ребаланс)\n"
-        "[bold red]0[/]   | Выход"
-    )
+    from rich.table import Table
+    menu_table = Table(title="[bold]ГЛАВНОЕ МЕНЮ[/bold]", box=box.ROUNDED, border_style="green", padding=(0, 2))
+    menu_table.add_column("№", style="bold green", justify="right")
+    menu_table.add_column("Действие")
+    menu_table.add_row("1", "Запустить стресс-тестирование баланса")
+    menu_table.add_row("2", "Посмотреть отчёт СППР")
+    menu_table.add_row("3", "Сценарный анализ «Что, если?»")
+    menu_table.add_row("4", "Экспорт отчёта в файл")
+    menu_table.add_row("5", "Загрузить конфигурацию правил из файла (JSON)")
+    menu_table.add_row("6", "Применить рекомендации СППР (Авто-ребаланс)")
+    menu_table.add_row("7", "Автономная оптимизация (Closed-Loop Run до сходимости)")
+    menu_table.add_row("[red]0[/red]", "[red]Выход[/red]")
+    console.print(menu_table)
     console.print(
         Panel(
             menu_text,
@@ -569,6 +573,9 @@ def what_if_analysis() -> BalanceReport | None:
     )
 
     new_damage = _parse_value(raw_damage, skill.damage)
+    min_dmg = 1 if (skill.damage > 0 or skill.delivery_type != 'auto') else 0
+    new_damage = max(min_dmg, new_damage)
+    
     new_cost = _parse_value(raw_cost, skill.cost)
     new_cd = _parse_value(raw_cd, skill.cooldown)
 

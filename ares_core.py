@@ -566,6 +566,14 @@ def generate_balance_report(
     # Нерфы первыми, баффы — вторыми
     recommendations = nerf_recs + buff_recs
 
+
+    # --- Экспорт графа синергий ---
+    try:
+        from analytics import export_synergy_graph
+        export_synergy_graph(total_transitions)
+    except Exception as e:
+        print(f'[WARN] Не удалось экспортировать граф синергий: {e}')
+
     return BalanceReport(
         win_rate_vs_random=round(random_res.get("win_rate", 0.0), 2),
         win_rate_vs_greedy=round(greedy_res.get("win_rate", 0.0), 2),
