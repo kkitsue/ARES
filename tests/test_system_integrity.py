@@ -153,7 +153,7 @@ def run_tests() -> None:
     assert (REPORTS_DIR / "optimized_rules.json").exists(), "Файл reports/optimized_rules.json не сгенерирован"
     console.print("[green][OK] Автономная оптимизация работает штатно.[/green]")
 
-    # 10. CLI Smoke Test (без временных файлов в корне)
+    # 10. CLI Smoke Test (5-шаговое меню и флаг --reliability)
     console.print("\n[10] Проверка CLI интерфейса (Smoke Test)...")
     env_vars = os.environ.copy()
     env_vars["PYTHONIOENCODING"] = "utf-8"
@@ -167,10 +167,13 @@ def run_tests() -> None:
         env=env_vars,
     )
     assert result.returncode == 0, f"CLI завершился с кодом {result.returncode}: {result.stderr}"
-    assert "Автономная оптимизация" in result.stdout, "Отсутствует пункт 7 в меню"
-    assert "Оценка надежности ПО" in result.stdout, "Отсутствует пункт 8 в меню"
-    assert "Турнирная матрица" in result.stdout, "Отсутствует пункт 9 в меню"
+    assert "Загрузить пресет правил" in result.stdout, "Отсутствует пункт 1 в меню"
+    assert "Запустить симуляцию" in result.stdout, "Отсутствует пункт 2 в меню"
+    assert "Отчёт СППР и экспорт результатов" in result.stdout, "Отсутствует пункт 3 в меню"
+    assert "Сценарный анализ" in result.stdout, "Отсутствует пункт 4 в меню"
+    assert "Авто-ребаланс" in result.stdout, "Отсутствует пункт 5 в меню"
     assert "Выход" in result.stdout, "Отсутствует пункт 0 в меню"
+    assert "Оценка надежности ПО" not in result.stdout, "ГОСТ-пункт должен быть вынесен во флаг --reliability"
     console.print("[green][OK] CLI интерфейс запускается и корректно выходит.[/green]")
 
     console.print("\n[bold green][ALL_TESTS_PASSED] Комплексная проверка пройдена![/bold green]")

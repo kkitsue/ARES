@@ -1,18 +1,23 @@
 """
 main.py — Интерактивный терминальный интерфейс ARES на библиотеке Rich.
 
-Точка входа приложения. Предоставляет:
-  1. Запуск стресс-тестирования баланса (обучение + оценка + отчёт).
-  2. Просмотр аналитического отчёта СППР.
-  3. Сценарный анализ «Что, если?»: ручная правка параметров навыка.
-  4. Экспорт отчёта в файл (Markdown / JSON).
-  5. Загрузка конфигурации правил из внешнего JSON-файла.
+Точка входа приложения. Поддерживает CLI-флаги:
+  --reliability    Запуск оценки надёжности ПО по ГОСТ 34.602-2020 (Миллс / Коркорэн) и выход.
+  --preset <path>  Предварительная загрузка указанного JSON-пресета правил при старте.
+
+Интерактивный рабочий процесс (5 шагов):
+  1. Загрузить пресет правил (JSON).
+  2. Запустить симуляцию (Стресс-тест / Турнир классов).
+  3. Отчёт СППР и экспорт результатов.
+  4. Сценарный анализ «Что, если?».
+  5. Авто-ребаланс (Пошаговый / Closed-Loop оптимизация).
+  0. Выход.
 """
 
 from __future__ import annotations
 
+import argparse
 import json
-import sys
 import time
 from pathlib import Path
 from typing import Any
@@ -27,23 +32,17 @@ from rich.progress import (
     SpinnerColumn,
     TextColumn,
     TimeElapsedColumn,
-    TimeRemainingColumn,
 )
 from rich.prompt import IntPrompt, Prompt
 from rich.table import Table
-from rich.text import Text
 
 from ares.models import (
     BalanceReport,
     Skill,
-    SkillType,
-    default_config,
-    default_enemy,
-    default_player,
-    default_skills,
 )
 from ares.rules_manager import (
     DEFAULT_RULES_PATH,
+    PRESETS_DIR,
     REPORTS_DIR,
     RulesPreset,
     apply_balance_recommendations,
@@ -56,13 +55,62 @@ from ares.rules_manager import (
 # Консоль Rich
 console = Console()
 
-# Глобальные переменные состояния
+# Глобальное состояние текущей сессии
 _current_report: BalanceReport | None = None
-_current_preset: RulesPreset | None = None  # Активный пресет правил сессии
+_current_preset: RulesPreset | None = None
+_current_preset_path: Path = DEFAULT_RULES_PATH
 
 
 # =========================================================================
-# ASCII-баннер
+# Вспомогательные утилиты путей и форматирования
+# =========================================================================
+
+def _get_reports_dir() -> Path:
+    """Возвращает директорию reports/, если она существует, иначе корень проекта."""
+    return REPORTS_DIR if REPORTS_DIR.exists() else Path(__file__).resolve().parent
+
+
+def _format_resources(preset: RulesPreset) -> str:
+    """Форматирует пулы ресурсов игрока (например, 'action_points=3, mp=30')."""
+    res_map = preset.player.max_resources or preset.player.resources
+    if not res_map:
+        return "нет"
+    return ", ".join(f"{name}={val}" for name, val in res_map.items())
+
+
+def _format_skill_damage(skill: Skill) -> str:
+    """Возвращает строку урона навыка с учётом damage_formula."""
+    if skill.damage_formula:
+        return f"{skill.damage_formula} (баз. {skill.damage})"
+    return str(skill.damage)
+
+
+def _format_skill_costs(skill: Skill) -> str:
+    """Возвращает строку затрат ресурсов навыка."""
+    if skill.resource_costs:
+        return ", ".join(f"{k}:{v}" for k, v in skill.resource_costs.items())
+    return str(skill.cost)
+
+
+def _discover_preset_files() -> list[Path]:
+    """Сканирует presets/ (или корень проекта) в поисках доступных JSON-пресетов."""
+    scan_dir = PRESETS_DIR if PRESETS_DIR.exists() else Path(__file__).resolve().parent
+    return sorted(scan_dir.glob("*.json"), key=lambda p: p.name.lower())
+
+
+def _peek_preset_name(path: Path) -> str:
+    """Быстро извлекает название пресета из JSON-файла без полной валидации."""
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+        if isinstance(data, dict) and data.get("name"):
+            return str(data["name"])
+    except Exception:
+        pass
+    return "—"
+
+
+# =========================================================================
+# ASCII-баннер, строка статуса и главное меню
 # =========================================================================
 
 BANNER = r"""
@@ -75,7 +123,7 @@ BANNER = r"""
     ╚═╝  ╚═╝╚═╝  ╚═╝╚══════╝╚══════╝
 [/bold cyan]
 [bold white]  Adversarial Roleplaying Equilibrium System[/bold white]
-[dim]  Система Поддержки Баланса RPG • v0.1[/dim]
+[dim]  Универсальная СППР для балансировки боевых систем RPG[/dim]
 """
 
 
@@ -91,43 +139,194 @@ def show_banner() -> None:
     )
 
 
-# =========================================================================
-# Главное меню
-# =========================================================================
+def show_status_header() -> None:
+    """Отображает универсальную статусную панель активного пресета над главным меню."""
+    if _current_preset is None:
+        console.print(
+            Panel(
+                "[yellow][WARN] Пресет правил не загружен.[/yellow]",
+                border_style="yellow",
+                box=box.ROUNDED,
+            )
+        )
+        return
+
+    active_skills = _current_preset.skills or _current_preset.player.skills
+    meta_parts: list[str] = []
+
+    if _current_preset.enemies_pool:
+        meta_parts.append(
+            f"Архетип: [bold]{_current_preset.player.name}[/bold] "
+            f"(пул: {len(_current_preset.enemies_pool)})"
+        )
+    meta_parts.append(f"Навыков: {len(active_skills)}")
+
+    max_ap = getattr(_current_preset.combat_config, "max_actions_per_turn", 1)
+    if max_ap > 1:
+        meta_parts.append(f"[bold yellow]ОД за ход: {max_ap}[/bold yellow]")
+
+    meta_parts.append(f"Ресурсы: [cyan]{_format_resources(_current_preset)}[/cyan]")
+
+    report_badge = (
+        "[green][Отчёт готов][/green]"
+        if _current_report is not None
+        else "[dim][Отчёт не сформирован][/dim]"
+    )
+
+    console.print(
+        Panel(
+            f"[bold green]Активный пресет:[/bold green] [cyan]{_current_preset.name}[/cyan] "
+            f"| Файл: [dim]{_current_preset_path.name}[/dim] | {report_badge}\n"
+            + " | ".join(meta_parts),
+            border_style="green",
+            box=box.ROUNDED,
+        )
+    )
+
 
 def show_menu() -> str:
     """
-    Отображает главное меню и возвращает выбор пользователя.
+    Отображает 5-шаговое главное меню и возвращает выбор пользователя.
 
     Returns:
-        Строка с номером выбранного пункта.
+        Строка с номером выбранного пункта ("0".."5").
     """
-    from rich.table import Table
-    menu_table = Table(title="[bold]ГЛАВНОЕ МЕНЮ[/bold]", box=box.ROUNDED, border_style="green", padding=(0, 2))
+    menu_table = Table(
+        title="[bold]ГЛАВНОЕ МЕНЮ[/bold]",
+        box=box.ROUNDED,
+        border_style="green",
+        padding=(0, 2),
+    )
     menu_table.add_column("№", style="bold green", justify="right")
     menu_table.add_column("Действие")
-    menu_table.add_row("1", "Запустить стресс-тестирование баланса")
-    menu_table.add_row("2", "Посмотреть отчёт СППР")
-    menu_table.add_row("3", "Сценарный анализ «Что, если?»")
-    menu_table.add_row("4", "Экспорт отчёта в файл")
-    menu_table.add_row("5", "Загрузить конфигурацию правил из файла (JSON)")
-    menu_table.add_row("6", "Применить рекомендации СППР (Авто-ребаланс)")
-    menu_table.add_row("7", "Автономная оптимизация (Closed-Loop Run до сходимости)")
-    menu_table.add_row("8", "Оценка надежности ПО (Миллс / Коркорэн по ГОСТ 34.602-2020)")
-    menu_table.add_row("9", "Турнирная матрица классов (Round-Robin Анализ Archetypes)")
+    menu_table.add_row("1", "Загрузить пресет правил (JSON)")
+    menu_table.add_row("2", "Запустить симуляцию (Стресс-тест / Турнир классов)")
+    menu_table.add_row("3", "Отчёт СППР и экспорт результатов")
+    menu_table.add_row("4", "Сценарный анализ «Что, если?»")
+    menu_table.add_row("5", "Авто-ребаланс (Пошаговый / Closed-Loop оптимизация)")
     menu_table.add_row("[red]0[/red]", "[red]Выход[/red]")
     console.print(menu_table)
 
-    choice = Prompt.ask(
+    return Prompt.ask(
         "[bold yellow]Выберите действие[/bold yellow]",
-        choices=["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"],
+        choices=["0", "1", "2", "3", "4", "5"],
         default="0",
     )
-    return choice
 
 
 # =========================================================================
-# 1. Стресс-тестирование баланса
+# 1. Загрузка пресета правил (JSON)
+# =========================================================================
+
+def load_rules_interactive() -> bool:
+    """
+    Сканирует директорию presets/ (или корень проекта), отображает нумерованный
+    список доступных пресетов и загружает выбранный конфиг (либо пользовательский путь).
+
+    Returns:
+        True — если пресет успешно загружен, False — при отмене или ошибке.
+    """
+    global _current_preset, _current_preset_path, _current_report
+
+    available = _discover_preset_files()
+
+    preset_table = Table(
+        title="[bold]Доступные пресеты правил (JSON)[/bold]",
+        box=box.ROUNDED,
+        border_style="cyan",
+        padding=(0, 2),
+    )
+    preset_table.add_column("№", style="bold cyan", justify="right")
+    preset_table.add_column("Файл", style="bold")
+    preset_table.add_column("Название пресета")
+
+    for idx, p in enumerate(available, start=1):
+        marker = " [green]*[/green]" if p.resolve() == _current_preset_path.resolve() else ""
+        preset_table.add_row(str(idx), f"{p.name}{marker}", _peek_preset_name(p))
+
+    preset_table.add_row("c", "Указать свой путь к JSON-файлу", "[dim]Ручной ввод пути[/dim]")
+    preset_table.add_row("[red]0[/red]", "[red]Назад[/red]", "[dim]Отмена[/dim]")
+    console.print(preset_table)
+
+    valid_choices = ["0", *[str(i) for i in range(1, len(available) + 1)], "c"]
+    selection = Prompt.ask(
+        "[bold yellow]Выберите пресет[/bold yellow]",
+        choices=valid_choices,
+        default="0",
+    )
+
+    if selection == "0":
+        console.print("[dim]Отмена загрузки пресета.[/dim]")
+        return False
+
+    if selection == "c":
+        path_str = Prompt.ask(
+            "[bold yellow]Путь к JSON-файлу правил[/bold yellow]",
+            default=str(DEFAULT_RULES_PATH),
+        )
+        target_path = resolve_preset_path(path_str.strip() or str(DEFAULT_RULES_PATH))
+    else:
+        target_path = available[int(selection) - 1]
+
+    if not target_path.exists():
+        console.print(
+            Panel(
+                f"[red]Файл не найден: {target_path}[/red]",
+                title="[ERROR] Ошибка загрузки",
+                border_style="red",
+            )
+        )
+        return False
+
+    try:
+        preset = load_rules(target_path)
+        _current_preset = preset
+        _current_preset_path = target_path
+        _current_report = None
+
+        loaded_skills = preset.skills or preset.player.skills
+        resolutions = sorted({s.resolution_type or s.delivery_type for s in loaded_skills})
+        res_mechanics_str = ", ".join(resolutions) if resolutions else "—"
+
+        preview_lines = [
+            f"  [dim]•[/dim] {s.name} [{s.resolution_type or s.delivery_type}] | "
+            f"урон: {_format_skill_damage(s)} | ресурсы: {_format_skill_costs(s)} | КД: {s.cooldown}"
+            for s in loaded_skills[:6]
+        ]
+        if len(loaded_skills) > 6:
+            preview_lines.append(f"  [dim]... и ещё {len(loaded_skills) - 6} навыков[/dim]")
+
+        console.print(
+            Panel(
+                f"[bold green][OK] Пресет «{preset.name}» успешно загружен.[/bold green]\n\n"
+                f"[bold]Параметры системы:[/bold]\n"
+                f"  Механики разрешения: [cyan]{res_mechanics_str}[/cyan]\n"
+                f"  Пулы ресурсов:       [cyan]{_format_resources(preset)}[/cyan]\n"
+                f"  Действий за ход:     {preset.combat_config.max_actions_per_turn}\n"
+                f"  Лимит ходов:         {preset.combat_config.max_turns} | "
+                f"Стохастика: {'вкл.' if preset.combat_config.is_stochastic else 'выкл.'}\n\n"
+                f"[bold]Навыки ({len(loaded_skills)} шт.):[/bold]\n"
+                + "\n".join(preview_lines)
+                + "\n\n[dim][INFO] Для запуска оценки перейдите к пункту [2].[/dim]",
+                title=f"[OK] Загружен: {target_path.name}",
+                border_style="green",
+            )
+        )
+        return True
+
+    except Exception as exc:
+        console.print(
+            Panel(
+                f"[red]Ошибка при разборе файла:[/red]\n{exc}",
+                title="[ERROR] Ошибка валидации JSON",
+                border_style="red",
+            )
+        )
+        return False
+
+
+# =========================================================================
+# 2. Симуляция (Стресс-тест / Турнир классов)
 # =========================================================================
 
 def run_stress_test(
@@ -138,7 +337,7 @@ def run_stress_test(
     Запускает полный цикл стресс-тестирования:
       1. Обучение MaskablePPO с прогресс-баром.
       2. Оценка против Random, Greedy и Mirror агентов.
-      3. Генерация отчёта СППР.
+      3. Генерация отчёта СППР и графа переходов NetworkX.
 
     Args:
         preset: Активный пресет правил (если None — глобальный _current_preset).
@@ -148,14 +347,11 @@ def run_stress_test(
         Объект BalanceReport с результатами.
     """
     global _current_preset
-    # Ленивый импорт, чтобы не замедлять загрузку меню
     from ares.ares_core import evaluate_agent, generate_balance_report, train_agent
 
-    # Берём активный пресет
     active_preset = preset or _current_preset or ensure_default_rules()
 
     if skills is not None:
-        # В режиме «Что, если?» навыки переопределяются, остальное из пресета
         player = active_preset.player.model_copy(deep=True)
         player.skills = [s.model_copy(deep=True) for s in skills]
         player.init_cooldowns()
@@ -172,7 +368,7 @@ def run_stress_test(
 
     config = active_preset.combat_config
     total_steps = 20_000
-    enemies_pool = getattr(active_preset, "enemies_pool", None) or [active_preset.enemy]
+    enemies_pool = getattr(active_preset, "enemies_pool", None) or [enemy]
 
     console.print()
 
@@ -195,8 +391,6 @@ def run_stress_test(
         console=console,
     ) as progress:
         task = progress.add_task("Обучение MaskablePPO...", total=100)
-
-        # Запускаем обучение (прогресс-бар имитирует ход обучения)
         start_time = time.time()
         model = train_agent(
             player=player,
@@ -206,19 +400,15 @@ def run_stress_test(
             enemies_pool=enemies_pool,
         )
         elapsed = time.time() - start_time
-
-        # Завершаем прогресс-бар
         progress.update(task, completed=100)
 
-    console.print(
-        f"  [green][OK][/green] Обучение завершено за {elapsed:.1f} сек.\n"
-    )
+    console.print(f"  [green][OK][/green] Обучение завершено за {elapsed:.1f} сек.\n")
 
     # --- Фаза 2: Оценка ---
     console.print(
         Panel(
             "[bold]Фаза 2/3: Оценка агента[/bold]\n"
-            "Прогон 200 эпизодов vs Random и Greedy",
+            "Прогон 200 эпизодов vs Random, Greedy и Mirror",
             title="[ФАЗА 2] Оценка",
             border_style="yellow",
         )
@@ -232,7 +422,6 @@ def run_stress_test(
         console=console,
     ) as progress:
         task = progress.add_task("Оценка агента...", total=None)
-
         eval_results = evaluate_agent(
             model=model,
             player=player,
@@ -241,7 +430,6 @@ def run_stress_test(
             n_episodes=200,
             enemies_pool=enemies_pool,
         )
-
         progress.update(task, completed=100, total=100)
 
     console.print("  [green][OK][/green] Оценка завершена.\n")
@@ -250,7 +438,7 @@ def run_stress_test(
     console.print(
         Panel(
             "[bold]Фаза 3/3: Анализ данных СППР[/bold]\n"
-            "Детекция дисбаланса и формирование рекомендаций",
+            "Детекция дисбаланса, граф переходов и рекомендации",
             title="[ФАЗА 3] Анализ",
             border_style="magenta",
         )
@@ -260,25 +448,111 @@ def run_stress_test(
         eval_results=eval_results,
         skills_list=current_skills,
     )
-
     console.print("  [green][OK][/green] Отчёт СППР сформирован.\n")
-
     return report
 
 
+def run_tournament_interactive() -> None:
+    """Запускает круговой турнир классов (Round-Robin) и выводит матрицу Win Rate."""
+    from ares.analytics import export_tournament_heatmap
+    from ares.tournament import run_round_robin_tournament
+
+    active_preset = _current_preset
+    if active_preset is not None and len(getattr(active_preset, "enemies_pool", [])) >= 2:
+        preset = active_preset
+        source_name = _current_preset_path.name
+    else:
+        preset_path = resolve_preset_path("dnd_archetypes.json")
+        if not preset_path.exists():
+            console.print("[red][ERROR] Файл dnd_archetypes.json не найден.[/red]")
+            return
+        preset = load_rules(preset_path)
+        source_name = preset_path.name
+
+    archetypes = getattr(preset, "enemies_pool", [])
+    if not archetypes:
+        console.print("[red][ERROR] В пресете нет архетипов (enemies_pool) для турнира.[/red]")
+        return
+
+    console.print(
+        Panel(
+            f"[bold cyan]Запуск кругового турнира классов (Round-Robin)[/bold cyan]\n"
+            f"Источник: [dim]{source_name}[/dim] | Архетипов: {len(archetypes)}",
+            border_style="cyan",
+        )
+    )
+
+    res = run_round_robin_tournament(archetypes, preset.combat_config, n_episodes=100)
+    out_dir = _get_reports_dir()
+    heatmap_path = export_tournament_heatmap(
+        res["matrix"], res["archetype_names"], reports_dir=str(out_dir)
+    )
+
+    # Отображаем попарную матрицу Win Rate в терминале
+    names = res["archetype_names"]
+    matrix_table = Table(
+        title="Турнирная матрица Win Rate (%)",
+        box=box.ROUNDED,
+        border_style="cyan",
+    )
+    matrix_table.add_column("Агент \\ Оппонент", style="bold")
+    for col_name in names:
+        matrix_table.add_column(col_name, justify="center")
+
+    for i, row_name in enumerate(names):
+        cells = [f"{res['matrix'][i][j]:.1f}%" for j in range(len(names))]
+        matrix_table.add_row(row_name, *cells)
+
+    console.print()
+    console.print(matrix_table)
+    console.print(
+        f"\n[bold green][OK] Турнир завершён.[/bold green]\n"
+        f"  Meta-Game Variance (Дисперсия): [yellow]{res['meta_variance']:.4f}[/yellow]\n"
+        f"  Meta-Game Entropy:              [yellow]{res['meta_entropy']:.4f}[/yellow]\n"
+        f"  [dim]Тепловая карта сохранена в {heatmap_path}[/dim]"
+    )
+
+
+def run_simulation_menu() -> None:
+    """Подменю пункта [2]: выбор между стресс-тестом баланса и турниром классов."""
+    global _current_report
+
+    console.print(
+        Panel(
+            "[bold]Режим симуляции[/bold]\n"
+            "  [bold green]1[/] | Стандартный стресс-тест баланса (MaskablePPO vs Random/Greedy/Mirror)\n"
+            "  [bold cyan]2[/] | Турнирная матрица классов (Round-Robin анализ архетипов)\n"
+            "  [bold red]0[/] | Назад",
+            title="[2] Запуск симуляции",
+            border_style="blue",
+        )
+    )
+    sub = Prompt.ask(
+        "[bold yellow]Выберите режим симуляции[/bold yellow]",
+        choices=["0", "1", "2"],
+        default="1",
+    )
+
+    if sub == "0":
+        return
+    if sub == "1":
+        _current_report = run_stress_test()
+        show_report(_current_report)
+    elif sub == "2":
+        run_tournament_interactive()
+
+
 # =========================================================================
-# 2. Отображение отчёта СППР
+# 3. Отчёт СППР и экспорт результатов
 # =========================================================================
 
 def show_report(report: BalanceReport) -> None:
     """
-    Отображает отчёт СППР в виде красочных таблиц Rich.
-
-    Выводит:
-      - Таблицу Win Rate и TTK по оппонентам.
-      - Таблицу использования навыков.
-      - Список доминантных и недоиспользуемых навыков.
+    Отображает отчёт СППР в виде таблиц Rich:
+      - Win Rate и TTK по оппонентам.
+      - Частота использования навыков.
       - Рекомендации по ребалансу.
+      - Графовые метрики синергий (NetworkX).
 
     Args:
         report: Объект BalanceReport.
@@ -297,11 +571,10 @@ def show_report(report: BalanceReport) -> None:
     metrics_table.add_column("Win Rate", justify="center")
     metrics_table.add_column("Средний TTK (ходов)", justify="center")
 
-    # Определяем цвет Win Rate
     def wr_color(wr: float) -> str:
         if wr >= 70:
             return "green"
-        elif wr >= 40:
+        if wr >= 40:
             return "yellow"
         return "red"
 
@@ -336,7 +609,6 @@ def show_report(report: BalanceReport) -> None:
     usage_table.add_column("Статус", justify="center")
 
     for skill_name, usage in report.skill_usage.items():
-        # Определяем статус
         if skill_name in report.dominant_skills:
             status = "[bold red][DOMINANT][/]"
         elif skill_name in report.underused_skills:
@@ -344,15 +616,10 @@ def show_report(report: BalanceReport) -> None:
         else:
             status = "[green][OK][/]"
 
-        # Полоска-визуализация
         bar_len = int(usage * 30)
         bar = "█" * bar_len + "░" * (30 - bar_len)
 
-        usage_table.add_row(
-            skill_name,
-            f"{bar} {usage:.1%}",
-            status,
-        )
+        usage_table.add_row(skill_name, f"{bar} {usage:.1%}", status)
 
     console.print(usage_table)
     console.print()
@@ -372,15 +639,14 @@ def show_report(report: BalanceReport) -> None:
         rec_table.add_column("Дельта стоимости", justify="center")
         rec_table.add_column("Обоснование", max_width=50)
 
-        for rec in report.recommendations:
-            # Форматируем дельты с цветом
-            def fmt_delta(val: int) -> str:
-                if val > 0:
-                    return f"[green]+{val}[/]"
-                elif val < 0:
-                    return f"[red]{val}[/]"
-                return "[dim]0[/]"
+        def fmt_delta(val: int) -> str:
+            if val > 0:
+                return f"[green]+{val}[/]"
+            if val < 0:
+                return f"[red]{val}[/]"
+            return "[dim]0[/]"
 
+        for rec in report.recommendations:
             rec_table.add_row(
                 rec.skill_name,
                 fmt_delta(rec.damage_delta),
@@ -407,10 +673,10 @@ def show_report(report: BalanceReport) -> None:
         console.print(
             Panel(
                 "[bold cyan]Анализ синергий и графовые метрики[/bold cyan]",
-                border_style="cyan"
+                border_style="cyan",
             )
         )
-        
+
         if report.synergy_cycles:
             console.print("[bold yellow]Обнаружены циклические ротации (абьюз-лупы):[/bold yellow]")
             for cycle, min_weight in report.synergy_cycles:
@@ -421,243 +687,38 @@ def show_report(report: BalanceReport) -> None:
         if report.key_synergy_nodes:
             console.print("[bold yellow]Топ узлов по Betweenness Centrality (мосты):[/bold yellow]")
             for i, (node, score) in enumerate(report.key_synergy_nodes):
-                console.print(f"  {i+1}. [bold cyan]{node}[/bold cyan] [red][KEY_SYNERGY_NODE][/red] (score: {score:.3f})")
+                console.print(
+                    f"  {i + 1}. [bold cyan]{node}[/bold cyan] "
+                    f"[red][KEY_SYNERGY_NODE][/red] (score: {score:.3f})"
+                )
         console.print()
 
 
-# =========================================================================
-# 3. Сценарный анализ «Что, если?»
-# =========================================================================
-
-def _parse_value(raw: str, current: int) -> int:
-    """
-    Парсер ввода значений параметров навыков.
-
-    Логика:
-      - Строка начинается с '+' или '-': значение трактуется как дельта.
-        new = max(0, current + delta)
-      - Обычное число без знака: абсолютная перезапись.
-        new = max(0, val)
-      - Пустая строка: сохраняется текущее значение.
-
-    Args:
-        raw: Сырая строка ввода пользователя.
-        current: Текущее значение параметра.
-
-    Returns:
-        Новое целочисленное значение >= 0.
-    """
-    raw = raw.strip()
-    if not raw:
-        return current
-    if raw.startswith(("+", "-")):
-        try:
-            delta = int(raw)
-            return max(0, current + delta)
-        except ValueError:
-            return current
-    try:
-        return max(0, int(raw))
-    except ValueError:
-        return current
-
-
-def what_if_analysis() -> BalanceReport | None:
-    """
-    Интерактивный режим сценарного анализа «Что, если?».
-
-    Использует навыки из активного пресета (_current_preset).
-    Поддерживает ввод дельт (+3, -5) и абсолютных значений (22).
-    После редактирования предлагает сохранить изменения в JSON-файл.
-
-    Returns:
-        Новый отчёт BalanceReport или None при отмене.
-    """
-    global _current_preset
-
-    # Берём навыки из активного пресета (не из дефолтов!)
-    active_preset = _current_preset or ensure_default_rules()
-    skills = [s.model_copy(deep=True) for s in active_preset.skills]
-
-    console.print(
-        Panel(
-            "[bold]Режим сценарного анализа «Что, если?»[/bold]\n"
-            "Активный пресет: [cyan]{name}[/cyan]\n"
-            "Введите дельту (+3, -5) или абсолютное значение (22). Пусто — без изменений.".format(
-                name=active_preset.name
-            ),
-            title="Сценарный анализ",
-            border_style="cyan",
-        )
-    )
-    console.print()
-
-    # Таблица текущих навыков
-    skill_table = Table(
-        title="Текущие параметры навыков",
-        box=box.SIMPLE_HEAVY,
-        border_style="cyan",
-    )
-    skill_table.add_column("#", style="bold", justify="center")
-    skill_table.add_column("Навык", style="bold")
-    skill_table.add_column("Урон", justify="center")
-    skill_table.add_column("Стоимость", justify="center")
-    skill_table.add_column("Кулдаун", justify="center")
-    skill_table.add_column("Тип", justify="center")
-    skill_table.add_column("Эффект", justify="left")
-
-    for i, s in enumerate(skills):
-        effect_str = "—"
-        if s.applied_effect:
-            eff_type = s.applied_effect.effect_type
-            if eff_type == "Оглушение":
-                effect_str = f"[STUN] {s.applied_effect.duration}х"
-            elif eff_type == "ДоТ (периодический урон)":
-                effect_str = f"[DOT] {s.applied_effect.value} ед. {s.applied_effect.duration}х"
-            elif eff_type == "Щит":
-                effect_str = f"[SHIELD] {s.applied_effect.value} ед. {s.applied_effect.duration}х"
-            elif eff_type == "Усиление атаки":
-                effect_str = f"[BUFF_ATK] +{s.applied_effect.value} {s.applied_effect.duration}х"
-            elif eff_type == "Срез брони":
-                effect_str = f"[DEBUFF_DEF] -{s.applied_effect.value} {s.applied_effect.duration}х"
-
-        skill_table.add_row(
-            str(i + 1),
-            s.name,
-            str(s.damage),
-            str(s.cost),
-            str(s.cooldown),
-            s.skill_type.value,
-            effect_str,
-        )
-
-    console.print(skill_table)
-    console.print()
-
-    # Выбор навыка
-    choices = [str(i + 1) for i in range(len(skills))] + ["0"]
-    idx_str = Prompt.ask(
-        "[bold yellow]Выберите номер навыка для редактирования (0 — отмена)[/]",
-        choices=choices,
-        default="0",
-    )
-
-    if idx_str == "0":
-        console.print("[dim]Отмена сценарного анализа.[/dim]")
-        return None
-
-    skill_idx = int(idx_str) - 1
-    skill = skills[skill_idx]
-
-    console.print(
-        f"\n[bold]Редактирование навыка: [cyan]{skill.name}[/cyan][/bold]\n"
-        f"Введите дельту ([bold]+3[/bold], [bold]-5[/bold]) или "
-        f"абсолютное значение ([bold]22[/bold]). Пусто — без изменений.\n"
-    )
-
-    # Ввод новых параметров с поддержкой дельт
-    raw_damage = Prompt.ask(
-        f"  Урон [dim](текущий: {skill.damage})[/dim]",
-        default="",
-    )
-    raw_cost = Prompt.ask(
-        f"  Стоимость маны [dim](текущая: {skill.cost})[/dim]",
-        default="",
-    )
-    raw_cd = Prompt.ask(
-        f"  Кулдаун [dim](текущий: {skill.cooldown})[/dim]",
-        default="",
-    )
-
-    new_damage = _parse_value(raw_damage, skill.damage)
-    is_auto = (skill.delivery_type == "auto" or skill.resolution_type == "auto")
-    min_dmg = 1 if (skill.damage > 0 or not is_auto) else 0
-    new_damage = max(min_dmg, new_damage)
-
-    new_cost = _parse_value(raw_cost, skill.cost)
-    new_cd = _parse_value(raw_cd, skill.cooldown)
-
-    new_resource_costs = dict(skill.resource_costs)
-    if "mp" in new_resource_costs or new_cost > 0:
-        new_resource_costs["mp"] = new_cost
-
-    # Создаём модифицированный навык с сохранением всех универсальных полей
-    skills[skill_idx] = skill.model_copy(
-        update={
-            "damage": new_damage,
-            "cost": new_cost,
-            "cooldown": new_cd,
-            "resource_costs": new_resource_costs,
-        }
-    )
-
-    console.print(
-        Panel(
-            f"[bold green]Навык «{skill.name}» изменён:[/bold green]\n"
-            f"  Урон:       {skill.damage} → {skills[skill_idx].damage}\n"
-            f"  Стоимость:  {skill.cost} → {skills[skill_idx].cost}\n"
-            f"  Кулдаун:    {skill.cooldown} → {skills[skill_idx].cooldown}",
-            border_style="green",
-        )
-    )
-
-    # Предложение сохранить изменения в активный JSON-файл
-    save_choice = Prompt.ask(
-        "\n[bold yellow]Сохранить изменения в активный JSON-конфиг?[/bold yellow] [dim][y/N][/dim]",
-        default="n",
-    )
-    if save_choice.lower() == "y":
-        # Обновляем пресет и сохраняем
-        updated_preset = active_preset.model_copy(deep=True)
-        updated_preset.skills = skills
-        save_rules(updated_preset, DEFAULT_RULES_PATH)
-        _current_preset = updated_preset
-        console.print(
-            f"  [green][OK][/green] Изменения сохранены в [cyan]{DEFAULT_RULES_PATH.name}[/cyan]"
-        )
-    else:
-        console.print("  [dim][INFO] Изменения применяются только для текущего прогона.[/dim]")
-
-    console.print("\n[bold]Запуск повторного стресс-тестирования...[/bold]\n")
-
-    report = run_stress_test(skills=skills)
-    return report
-
-
-# =========================================================================
-# 4. Экспорт отчёта
-# =========================================================================
-
 def export_report(report: BalanceReport) -> None:
     """
-    Экспортирует отчёт СППР в файл (Markdown или JSON).
+    Запрашивает формат и экспортирует отчёт СППР в файл (Markdown, JSON или оба).
 
     Args:
         report: Объект BalanceReport для экспорта.
     """
-    console.print(
-        Panel(
-            "[bold green]1[/] │ Markdown (.md)\n"
-            "[bold green]2[/] │ JSON (.json)",
-            title="Формат экспорта",
-            border_style="green",
-        )
-    )
-
     fmt = Prompt.ask(
-        "[bold yellow]Выберите формат[/]",
-        choices=["1", "2"],
-        default="1",
+        "[bold yellow]Экспортировать отчёт в файл? "
+        "[1: Markdown (.md) / 2: JSON (.json) / 3: Оба / 0: Нет][/bold yellow]",
+        choices=["0", "1", "2", "3"],
+        default="0",
     )
 
     if fmt == "1":
         _export_markdown(report)
-    else:
+    elif fmt == "2":
+        _export_json(report)
+    elif fmt == "3":
+        _export_markdown(report)
         _export_json(report)
 
 
 def _export_markdown(report: BalanceReport) -> None:
-    """Экспортирует отчёт в формате Markdown."""
+    """Экспортирует отчёт в формате Markdown в директорию reports/ (или корень)."""
     lines: list[str] = [
         "# Отчёт СППР — ARES",
         "",
@@ -705,8 +766,8 @@ def _export_markdown(report: BalanceReport) -> None:
             lines.append(f"- Обоснование: {rec.reason}")
             lines.append("")
 
-    REPORTS_DIR.mkdir(parents=True, exist_ok=True)
-    path = REPORTS_DIR / "report.md"
+    out_dir = _get_reports_dir()
+    path = out_dir / "report.md"
     path.write_text("\n".join(lines), encoding="utf-8")
     console.print(
         f"[green][OK] Отчёт сохранён в файл: [bold]{path.resolve()}[/bold][/green]"
@@ -714,9 +775,9 @@ def _export_markdown(report: BalanceReport) -> None:
 
 
 def _export_json(report: BalanceReport) -> None:
-    """Экспортирует отчёт в формате JSON (используя Pydantic v2 model_dump)."""
-    REPORTS_DIR.mkdir(parents=True, exist_ok=True)
-    path = REPORTS_DIR / "report.json"
+    """Экспортирует отчёт в формате JSON в директорию reports/ (или корень)."""
+    out_dir = _get_reports_dir()
+    path = out_dir / "report.json"
     data = report.model_dump()
     path.write_text(
         json.dumps(data, ensure_ascii=False, indent=2),
@@ -727,167 +788,231 @@ def _export_json(report: BalanceReport) -> None:
     )
 
 
+def show_report_and_export() -> None:
+    """Пункт [3]: отображает текущий отчёт СППР и предлагает немедленный экспорт."""
+    if _current_report is None:
+        console.print(
+            Panel(
+                "[yellow]Отчёт ещё не сформирован.[/yellow]\n"
+                "Сначала запустите симуляцию (пункт 2).",
+                title="[INFO] Внимание",
+                border_style="yellow",
+            )
+        )
+        return
+
+    show_report(_current_report)
+    export_report(_current_report)
+
+
 # =========================================================================
-# 5. Загрузка конфигурации правил из JSON-файла
+# 4. Сценарный анализ «Что, если?»
 # =========================================================================
 
-def load_rules_interactive() -> bool:
+def _parse_value(raw: str, current: int) -> int:
     """
-    Интерактивная загрузка пресета правил из пользовательского JSON-файла.
+    Парсер ввода значений параметров навыков.
 
-    Запрашивает путь к файлу, валидирует его через RulesPreset,
-    обновляет глобальный _current_preset и сообщает о результате.
-    Перезагрузка среды CombatEnv произойдёт автоматически при следующем
-    вызове run_stress_test(), который считает обновлённый пресет.
+    Логика:
+      - Строка начинается с '+' или '-': значение трактуется как дельта.
+        new = max(0, current + delta)
+      - Обычное число без знака: абсолютная перезапись.
+        new = max(0, val)
+      - Пустая строка: сохраняется текущее значение.
+    """
+    raw = raw.strip()
+    if not raw:
+        return current
+    if raw.startswith(("+", "-")):
+        try:
+            delta = int(raw)
+            return max(0, current + delta)
+        except ValueError:
+            return current
+    try:
+        return max(0, int(raw))
+    except ValueError:
+        return current
+
+
+def what_if_analysis() -> BalanceReport | None:
+    """
+    Интерактивный режим сценарного анализа «Что, если?».
+
+    Отображает навыки активного пресета (включая damage_formula, resource_costs
+    и cooldown), позволяет внести дельты или абсолютные значения, сохранить
+    изменения и немедленно выполнить повторную симуляцию.
 
     Returns:
-        True — если пресет успешно загружен, False — при ошибке или отмене.
+        Новый отчёт BalanceReport или None при отмене.
     """
     global _current_preset
 
+    active_preset = _current_preset or ensure_default_rules()
+    source_skills = active_preset.skills or active_preset.player.skills
+    skills = [s.model_copy(deep=True) for s in source_skills]
+
     console.print(
         Panel(
-            "[bold]Загрузка конфигурации правил из JSON-файла[/bold]\n"
-            f"Текущий активный пресет: [cyan]{_current_preset.name if _current_preset else 'default'}[/cyan]\n"
-            f"Путь по умолчанию: [dim]{DEFAULT_RULES_PATH}[/dim]",
-            title="[5] Загрузка правил",
+            "[bold]Режим сценарного анализа «Что, если?»[/bold]\n"
+            f"Активный пресет: [cyan]{active_preset.name}[/cyan]\n"
+            "Введите дельту (+3, -5) или абсолютное значение (22). Пусто — без изменений.",
+            title="[4] Сценарный анализ",
             border_style="cyan",
         )
     )
     console.print()
 
-    path_str = Prompt.ask(
-        "[bold yellow]Путь к JSON-файлу правил[/bold yellow] "
-        f"[dim](Enter — загрузить {DEFAULT_RULES_PATH.name})[/dim]",
-        default=str(DEFAULT_RULES_PATH),
+    skill_table = Table(
+        title="Текущие параметры навыков",
+        box=box.SIMPLE_HEAVY,
+        border_style="cyan",
+    )
+    skill_table.add_column("#", style="bold", justify="center")
+    skill_table.add_column("Навык", style="bold")
+    skill_table.add_column("Урон / Формула", justify="center")
+    skill_table.add_column("Ресурсы", justify="center")
+    skill_table.add_column("Кулдаун", justify="center")
+    skill_table.add_column("Разрешение", justify="center")
+    skill_table.add_column("Эффект", justify="left")
+
+    for i, s in enumerate(skills):
+        effect_str = "—"
+        if s.applied_effect:
+            eff_type = s.applied_effect.effect_type
+            if eff_type == "Оглушение":
+                effect_str = f"[STUN] {s.applied_effect.duration}х"
+            elif eff_type == "ДоТ (периодический урон)":
+                effect_str = f"[DOT] {s.applied_effect.value} ед. {s.applied_effect.duration}х"
+            elif eff_type == "Щит":
+                effect_str = f"[SHIELD] {s.applied_effect.value} ед. {s.applied_effect.duration}х"
+            elif eff_type == "Усиление атаки":
+                effect_str = f"[BUFF_ATK] +{s.applied_effect.value} {s.applied_effect.duration}х"
+            elif eff_type == "Срез брони":
+                effect_str = f"[DEBUFF_DEF] -{s.applied_effect.value} {s.applied_effect.duration}х"
+
+        skill_table.add_row(
+            str(i + 1),
+            s.name,
+            _format_skill_damage(s),
+            _format_skill_costs(s),
+            str(s.cooldown),
+            s.resolution_type or s.delivery_type,
+            effect_str,
+        )
+
+    console.print(skill_table)
+    console.print()
+
+    choices = [str(i + 1) for i in range(len(skills))] + ["0"]
+    idx_str = Prompt.ask(
+        "[bold yellow]Выберите номер навыка для редактирования (0 — отмена)[/]",
+        choices=choices,
+        default="0",
     )
 
-    if not path_str.strip():
-        path_str = str(DEFAULT_RULES_PATH)
+    if idx_str == "0":
+        console.print("[dim]Отмена сценарного анализа.[/dim]")
+        return None
 
-    path = resolve_preset_path(path_str.strip())
+    skill_idx = int(idx_str) - 1
+    skill = skills[skill_idx]
 
-    if not path.exists():
-        console.print(
-            Panel(
-                f"[red]Файл не найден: {path}[/red]",
-                title="[ERROR] Ошибка загрузки",
-                border_style="red",
-            )
+    console.print(
+        f"\n[bold]Редактирование навыка: [cyan]{skill.name}[/cyan][/bold]\n"
+        f"Текущие ресурсы: [dim]{_format_skill_costs(skill)}[/dim]"
+        + (f" | Формула: [dim]{skill.damage_formula}[/dim]" if skill.damage_formula else "")
+        + "\nВведите дельту ([bold]+3[/bold], [bold]-5[/bold]) или "
+        "абсолютное значение ([bold]22[/bold]). Пусто — без изменений.\n"
+    )
+
+    raw_damage = Prompt.ask(f"  Базовый урон [dim](текущий: {skill.damage})[/dim]", default="")
+    raw_cost = Prompt.ask(f"  Стоимость MP [dim](текущая: {skill.cost})[/dim]", default="")
+    raw_cd = Prompt.ask(f"  Кулдаун [dim](текущий: {skill.cooldown})[/dim]", default="")
+
+    new_damage = _parse_value(raw_damage, skill.damage)
+    is_auto = skill.delivery_type == "auto" or skill.resolution_type == "auto"
+    min_dmg = 1 if (skill.damage > 0 or not is_auto) else 0
+    new_damage = max(min_dmg, new_damage)
+
+    new_cost = _parse_value(raw_cost, skill.cost)
+    new_cd = _parse_value(raw_cd, skill.cooldown)
+
+    new_resource_costs = dict(skill.resource_costs)
+    if "mp" in new_resource_costs or new_cost > 0:
+        new_resource_costs["mp"] = new_cost
+
+    skills[skill_idx] = skill.model_copy(
+        update={
+            "damage": new_damage,
+            "cost": new_cost,
+            "cooldown": new_cd,
+            "resource_costs": new_resource_costs,
+        }
+    )
+
+    console.print(
+        Panel(
+            f"[bold green]Навык «{skill.name}» изменён:[/bold green]\n"
+            f"  Урон:      {skill.damage} -> {skills[skill_idx].damage}\n"
+            f"  Ресурсы:   {_format_skill_costs(skill)} -> {_format_skill_costs(skills[skill_idx])}\n"
+            f"  Кулдаун:   {skill.cooldown} -> {skills[skill_idx].cooldown}",
+            border_style="green",
         )
-        return False
+    )
 
-    try:
-        preset = load_rules(path)
-        _current_preset = preset
-
-        loaded_skills = preset.skills or preset.player.skills
-
-        def _fmt_skill_summary(s: Skill) -> str:
-            dmg_str = s.damage_formula if s.damage_formula else str(s.damage)
-            cost_str = (
-                ", ".join(f"{k}:{v}" for k, v in s.resource_costs.items())
-                if s.resource_costs
-                else str(s.cost)
-            )
-            res_str = s.resolution_type or s.delivery_type
-            return (
-                f"  [dim]•[/dim] {s.name} [{res_str}] | урон: {dmg_str} | "
-                f"ресурсы: {cost_str} | КД: {s.cooldown}"
-            )
-
-        skill_list = "\n".join(_fmt_skill_summary(s) for s in loaded_skills)
-
+    save_choice = Prompt.ask(
+        f"\n[bold yellow]Сохранить изменения в {_current_preset_path.name}?[/bold yellow] [dim][y/N][/dim]",
+        default="n",
+    )
+    if save_choice.lower() == "y":
+        updated_preset = active_preset.model_copy(deep=True)
+        if updated_preset.skills:
+            updated_preset.skills = skills
+        else:
+            updated_preset.player.skills = skills
+        save_rules(updated_preset, _current_preset_path)
+        _current_preset = updated_preset
         console.print(
-            Panel(
-                f"[bold green][OK] Пресет «{preset.name}» успешно загружен.[/bold green]\n\n"
-                f"[bold]Боевая конфигурация:[/bold]\n"
-                f"  Лимит ходов:      {preset.combat_config.max_turns}\n"
-                f"  Действий за ход:  {preset.combat_config.max_actions_per_turn}\n"
-                f"  Реген маны:       {preset.combat_config.mp_regen} MP/ход\n"
-                f"  Стохастика:       {'вкл.' if preset.combat_config.is_stochastic else 'выкл.'}\n\n"
-                f"[bold]Навыки ({len(loaded_skills)} шт.):[/bold]\n"
-                f"{skill_list}\n\n"
-                f"[dim][INFO] CombatEnv будет перезагружена автоматически при следующем\n"
-                f"запуске стресс-тестирования (пункт 1).[/dim]",
-                title=f"[OK] Пресет загружен: {path.name}",
-                border_style="green",
-            )
+            f"  [green][OK][/green] Изменения сохранены в [cyan]{_current_preset_path.name}[/cyan]"
         )
-        return True
+    else:
+        console.print("  [dim][INFO] Изменения применяются только для текущего прогона.[/dim]")
 
-    except Exception as exc:
-        console.print(
-            Panel(
-                f"[red]Ошибка при разборе файла:[/red]\n{exc}",
-                title="[ERROR] Ошибка валидации JSON",
-                border_style="red",
-            )
-        )
-        return False
+    console.print("\n[bold]Запуск повторного стресс-тестирования...[/bold]\n")
+    return run_stress_test(skills=skills)
 
 
 # =========================================================================
-# 6. Автоматическое применение рекомендаций СППР (Авто-ребаланс)
+# 5. Авто-ребаланс (Пошаговый / Closed-Loop оптимизация)
 # =========================================================================
 
-def auto_rebalance_interactive() -> None:
-    """
-    Интерактивный интерфейс авто-ребаланса.
-    Считывает рекомендации из текущего отчета, предлагает режимы (нерфы/все),
-    применяет патч к пресету и запускает ретест.
-    """
+def _apply_step_rebalance(apply_frozen_buffs: bool) -> None:
+    """Выполняет один шаг авто-патчинга по рекомендациям текущего отчёта СППР."""
     global _current_report, _current_preset
 
     if _current_report is None or not _current_report.recommendations:
         console.print(
             Panel(
-                "[yellow]Нет доступных рекомендаций для авто-ребаланса.[/yellow]\n"
-                "Сначала запустите стресс-тестирование (пункт 1).",
+                "[yellow]Нет доступных рекомендаций для пошагового авто-ребаланса.[/yellow]\n"
+                "Сначала запустите стресс-тестирование (пункт 2).",
                 title="[INFO] Авто-ребаланс",
                 border_style="yellow",
             )
         )
         return
 
-    console.print(
-        Panel(
-            "[bold]Автоматическое применение рекомендаций СППР[/bold]\n"
-            "Выберите режим авто-патча:",
-            title="[6] Авто-ребаланс",
-            border_style="magenta",
-        )
-    )
-
-    console.print("  [bold green]1[/] | Безопасный режим (только нерфы доминантных ротаций)")
-    console.print("  [bold yellow]2[/] | Полный ребаланс (включая баффы неиспользуемых)")
-    console.print("  [bold red]0[/] | Отмена\n")
-
-    mode = Prompt.ask(
-        "[bold cyan]Выберите режим[/bold cyan]",
-        choices=["0", "1", "2"],
-        default="1",
-    )
-
-    if mode == "0":
-        console.print("[dim]Отмена авто-ребаланса.[/dim]")
-        return
-
-    apply_frozen_buffs = (mode == "2")
-    
     active_preset = _current_preset or ensure_default_rules()
-
     new_preset, diff_log = apply_balance_recommendations(
         preset=active_preset,
         report=_current_report,
-        apply_frozen_buffs=apply_frozen_buffs
+        apply_frozen_buffs=apply_frozen_buffs,
     )
 
     if not diff_log:
-        console.print("[yellow]Нет изменений для применения в выбранном режиме.[/yellow]")
+        console.print("[yellow][INFO] Нет изменений для применения в выбранном режиме.[/yellow]")
         return
 
-    # Выводим таблицу изменений
     diff_table = Table(
         title="Изменения в авто-патче",
         box=box.SIMPLE_HEAVY,
@@ -896,18 +1021,19 @@ def auto_rebalance_interactive() -> None:
     diff_table.add_column("Изменённые навыки", style="bold")
     for diff in diff_log:
         diff_table.add_row(diff)
-    
     console.print(diff_table)
 
     save_choice = Prompt.ask(
-        "\n[bold yellow]Сохранить авто-патч в текущий JSON-конфиг и запустить повторное тестирование?[/bold yellow] [dim][Y/n][/dim]",
+        f"\n[bold yellow]Сохранить авто-патч в {_current_preset_path.name} и запустить повторное тестирование?[/bold yellow] [dim][Y/n][/dim]",
         default="y",
     )
 
     if save_choice.lower() == "y":
-        save_rules(new_preset, DEFAULT_RULES_PATH)
+        save_rules(new_preset, _current_preset_path)
         _current_preset = new_preset
-        console.print(f"  [green][OK][/green] Патч успешно сохранён в [cyan]{DEFAULT_RULES_PATH.name}[/cyan]")
+        console.print(
+            f"  [green][OK][/green] Патч успешно сохранён в [cyan]{_current_preset_path.name}[/cyan]"
+        )
         console.print("\n[bold]Запуск повторного стресс-тестирования...[/bold]\n")
         _current_report = run_stress_test()
         show_report(_current_report)
@@ -915,180 +1041,170 @@ def auto_rebalance_interactive() -> None:
         console.print("[dim]Отмена сохранения.[/dim]")
 
 
+def _run_closed_loop_interactive() -> None:
+    """Запускает автономный цикл оптимизации Closed-Loop до сходимости или лимита итераций."""
+    global _current_preset
+    from ares.ares_core import run_closed_loop_optimization
+
+    active_preset = _current_preset or ensure_default_rules()
+    console.print(
+        Panel(
+            "[bold]Автономная оптимизация (Closed-Loop)[/bold]\n"
+            "Система будет итеративно обучать агента, собирать отчёты и нерфить эксплойты до стабилизации меты.",
+            title="[Closed-Loop]",
+            border_style="purple",
+        )
+    )
+
+    max_iter = IntPrompt.ask("[bold yellow]Введите лимит итераций[/bold yellow]", default=5)
+    console.print(f"\n[dim]Запуск {max_iter} итераций оптимизации...[/dim]")
+
+    _current_preset, _history = run_closed_loop_optimization(
+        preset=active_preset,
+        max_iterations=max_iter,
+        target_win_rate_range=(45.0, 55.0),
+    )
+
+    out_file = _get_reports_dir() / "optimized_rules.json"
+    save_rules(_current_preset, out_file)
+    console.print(f"\n[bold green][OK] Оптимизированный пресет сохранён в {out_file}[/bold green]")
+    console.print("[dim]Графики сходимости сохранены в reports/convergence_history.png[/dim]")
+
+
+def rebalance_menu() -> None:
+    """Подменю пункта [5]: пошаговый авто-патч или автономный Closed-Loop."""
+    console.print(
+        Panel(
+            "[bold]Автоматический ребаланс игровой системы[/bold]\n"
+            "  [bold green]1[/] | Пошаговый авто-патч: безопасный режим (только нерфы доминантных ротаций)\n"
+            "  [bold yellow]2[/] | Пошаговый авто-патч: полный ребаланс (включая баффы неиспользуемых умений)\n"
+            "  [bold magenta]3[/] | Автономная оптимизация (Closed-Loop Run до сходимости)\n"
+            "  [bold red]0[/] | Назад",
+            title="[5] Авто-ребаланс",
+            border_style="magenta",
+        )
+    )
+
+    mode = Prompt.ask(
+        "[bold cyan]Выберите режим[/bold cyan]",
+        choices=["0", "1", "2", "3"],
+        default="1",
+    )
+
+    if mode == "0":
+        return
+    if mode in ("1", "2"):
+        _apply_step_rebalance(apply_frozen_buffs=(mode == "2"))
+    elif mode == "3":
+        _run_closed_loop_interactive()
+
+
 # =========================================================================
-# Главный цикл приложения
+# Парсинг аргументов CLI и главный цикл приложения
 # =========================================================================
 
-def main() -> None:
+def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
+    """Разбирает аргументы командной строки ARES."""
+    parser = argparse.ArgumentParser(
+        prog="ARES",
+        description="ARES — Система Поддержки Принятия Решений для балансировки боевых систем RPG.",
+    )
+    parser.add_argument(
+        "--reliability",
+        action="store_true",
+        help="Запустить оценку надёжности ПО по ГОСТ 34.602-2020 (модели Миллса и Коркорэна) и завершить работу.",
+    )
+    parser.add_argument(
+        "--preset",
+        type=str,
+        default=None,
+        help="Путь или имя JSON-пресета правил для предварительной загрузки при старте.",
+    )
+    return parser.parse_args(argv)
+
+
+def main(argv: list[str] | None = None) -> None:
     """
     Точка входа ARES.
 
-    Отображает баннер и запускает интерактивный цикл главного меню.
+    Обрабатывает флаги CLI (--reliability, --preset), отображает баннер
+    и запускает 5-шаговый интерактивный цикл балансировки.
     """
-    global _current_report, _current_preset
+    global _current_report, _current_preset, _current_preset_path
+
+    args = parse_args(argv)
+
+    # Флаг --reliability: инженерная диагностика ГОСТ 34.602-2020 без входа в меню
+    if args.reliability:
+        from tests.reliability_test import run_reliability_suite
+        run_reliability_suite()
+        return
 
     show_banner()
 
-    # Загружаем активный пресет правил при старте
-    console.print(
-        Panel(
-            "[dim]Загрузка конфигурации правил...[/dim]",
-            border_style="dim",
-            box=box.ROUNDED,
-        )
-    )
+    # Загрузка стартового пресета (из --preset или default_rules.json)
     try:
-        _current_preset = ensure_default_rules()
-        console.print(
-            Panel(
-                f"[bold green]Система готова к работе.[/bold green]\n"
-                f"Активный пресет: [cyan]{_current_preset.name}[/cyan] | "
-                f"Навыков: {len(_current_preset.skills)} | "
-                f"Файл: [dim]{DEFAULT_RULES_PATH.name}[/dim]",
-                border_style="green",
-                box=box.ROUNDED,
-            )
-        )
+        if args.preset:
+            target = resolve_preset_path(args.preset)
+            if not target.exists():
+                raise FileNotFoundError(f"Файл пресета не найден: {target}")
+            _current_preset = load_rules(target)
+            _current_preset_path = target
+        else:
+            _current_preset = ensure_default_rules()
+            _current_preset_path = DEFAULT_RULES_PATH
     except Exception as exc:
         console.print(
-            f"[yellow][WARN] Не удалось загрузить {DEFAULT_RULES_PATH.name}: {exc}. "
-            f"Используются дефолтные параметры.[/yellow]"
+            f"[yellow][WARN] Не удалось загрузить пресет: {exc}. "
+            f"Загружается конфигурация по умолчанию.[/yellow]"
         )
+        _current_preset = ensure_default_rules()
+        _current_preset_path = DEFAULT_RULES_PATH
 
     while True:
         console.print()
+        show_status_header()
         choice = show_menu()
 
-
-        if choice == "8":
-            from tests.reliability_test import run_reliability_suite
-            try:
-                run_reliability_suite()
-            except Exception as e:
-                console.print(f"[red]Ошибка при оценке надежности ПО: {e}[/red]")
-
-        elif choice == "9":
-            from ares.tournament import run_round_robin_tournament
-            from ares.analytics import export_tournament_heatmap
-
-            try:
-                preset_path = resolve_preset_path("dnd_archetypes.json")
-                if not preset_path.exists():
-                    console.print("[red]Файл dnd_archetypes.json не найден![/red]")
-                    continue
-
-                console.print(Panel("[bold cyan]Запуск турнира между архетипами...[/bold cyan]", border_style="cyan"))
-                preset = load_rules(preset_path)
-                archetypes = getattr(preset, "enemies_pool", [])
-
-                if not archetypes:
-                    console.print("[red]В пресете нет врагов (enemies_pool) для турнира.[/red]")
-                    continue
-
-                res = run_round_robin_tournament(archetypes, preset.combat_config, n_episodes=100)
-                heatmap_path = export_tournament_heatmap(res["matrix"], res["archetype_names"])
-
-                console.print("\n[bold green]Турнир завершён![/bold green]")
-                console.print(f"Meta-Game Variance (Дисперсия): [yellow]{res['meta_variance']:.4f}[/yellow]")
-                console.print(f"Meta-Game Entropy: [yellow]{res['meta_entropy']:.4f}[/yellow]")
-                console.print(f"[dim]Тепловая карта сохранена в {heatmap_path}[/dim]")
-
-            except Exception as e:
-                console.print(f"[red]Ошибка при запуске турнира: {e}[/red]")
-
-        elif choice == "0":
+        if choice == "0":
             console.print(
                 "\n[bold cyan]До встречи! Да пребудет баланс с вами.[/bold cyan]\n"
             )
             break
 
-        elif choice == "7":
-            # Автономная оптимизация
-            from ares.ares_core import run_closed_loop_optimization
-
-            console.print(
-                Panel(
-                    "[bold]Фаза Автономной оптимизации (Closed-Loop)[/bold]\n"
-                    "Система будет итеративно обучать агента, собирать отчеты и нерфить эксплойты до стабилизации меты.",
-                    title="[ФАЗА 4] Closed-Loop",
-                    border_style="purple",
-                )
-            )
-
-            max_iter = IntPrompt.ask("[bold yellow]Введите лимит итераций[/bold yellow]", default=5)
-            console.print(f"\n[dim]Запуск {max_iter} итераций оптимизации...[/dim]")
-
-            _current_preset, history = run_closed_loop_optimization(
-                preset=_current_preset,
-                max_iterations=max_iter,
-                target_win_rate_range=(45.0, 55.0)
-            )
-
-            # Сохранение обновлённого пресета в reports/
-            out_file = REPORTS_DIR / "optimized_rules.json"
-            save_rules(_current_preset, out_file)
-            console.print(f"\n[bold green]Оптимизированный пресет сохранен в {out_file}[/bold green]")
-            console.print("[dim]Графики сходимости сохранены в reports/convergence_history.png[/dim]")
-
         elif choice == "1":
-            # Стресс-тестирование с активным пресетом
             try:
-                _current_report = run_stress_test()
-                show_report(_current_report)
-            except Exception as e:
-                console.print(f"[red]Ошибка при тестировании: {e}[/red]")
+                load_rules_interactive()
+            except Exception as exc:
+                console.print(f"[red][ERROR] Ошибка при загрузке пресета: {exc}[/red]")
 
         elif choice == "2":
-            # Просмотр отчёта
-            if _current_report is None:
-                console.print(
-                    Panel(
-                        "[yellow]Отчёт ещё не сформирован.[/yellow]\n"
-                        "Сначала запустите стресс-тестирование (пункт 1).",
-                        title="[INFO] Внимание",
-                        border_style="yellow",
-                    )
-                )
-            else:
-                show_report(_current_report)
+            try:
+                run_simulation_menu()
+            except Exception as exc:
+                console.print(f"[red][ERROR] Ошибка при выполнении симуляции: {exc}[/red]")
 
         elif choice == "3":
-            # Сценарный анализ
+            try:
+                show_report_and_export()
+            except Exception as exc:
+                console.print(f"[red][ERROR] Ошибка при отображении/экспорте отчёта: {exc}[/red]")
+
+        elif choice == "4":
             try:
                 new_report = what_if_analysis()
                 if new_report is not None:
                     _current_report = new_report
                     show_report(_current_report)
-            except Exception as e:
-                console.print(f"[red]Ошибка при сценарном анализе: {e}[/red]")
-
-        elif choice == "4":
-            # Экспорт
-            if _current_report is None:
-                console.print(
-                    Panel(
-                        "[yellow]Нечего экспортировать.[/yellow]\n"
-                        "Сначала запустите стресс-тестирование (пункт 1).",
-                        title="[INFO] Внимание",
-                        border_style="yellow",
-                    )
-                )
-            else:
-                export_report(_current_report)
+            except Exception as exc:
+                console.print(f"[red][ERROR] Ошибка при сценарном анализе: {exc}[/red]")
 
         elif choice == "5":
-            # Загрузка правил из JSON
             try:
-                load_rules_interactive()
-            except Exception as e:
-                console.print(f"[red]Ошибка при загрузке правил: {e}[/red]")
+                rebalance_menu()
+            except Exception as exc:
+                console.print(f"[red][ERROR] Ошибка при авто-ребалансе: {exc}[/red]")
 
-        elif choice == "6":
-            # Авто-ребаланс
-            try:
-                auto_rebalance_interactive()
-            except Exception as e:
-                console.print(f"[red]Ошибка при авто-ребалансе: {e}[/red]")
 
 if __name__ == "__main__":
     main()
