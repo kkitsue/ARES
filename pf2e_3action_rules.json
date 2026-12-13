@@ -1,0 +1,442 @@
+{
+  "name": "Pathfinder 2e — 3-Action Economy Benchmark",
+  "combat_config": {
+    "max_turns": 30,
+    "mp_regen": 5,
+    "is_stochastic": true,
+    "max_actions_per_turn": 3
+  },
+  "player": {
+    "name": "Боевой Маг-Следопыт",
+    "hp": 110,
+    "max_hp": 110,
+    "mp": 30,
+    "max_mp": 30,
+    "attack": 0,
+    "defense": 0,
+    "ac": 16,
+    "save_bonus": 4,
+    "attack_bonus": 6,
+    "resources": {
+      "action_points": 3,
+      "mp": 30
+    },
+    "max_resources": {
+      "action_points": 3,
+      "mp": 30
+    },
+    "resource_regen": {
+      "action_points": 3,
+      "mp": 5
+    },
+    "skills": [
+      {
+        "name": "Быстрый удар клинком (1 ОД)",
+        "cost": 0,
+        "damage": 6,
+        "damage_formula": "1d6 + 3",
+        "cooldown": 0,
+        "skill_type": "Физ.",
+        "crit_chance": 0.05,
+        "damage_variance": 0.15,
+        "applied_effect": null,
+        "target_self": false,
+        "delivery_type": "attack_roll",
+        "resolution_type": "d20_over",
+        "resolution_params": {},
+        "resource_costs": {
+          "action_points": 1
+        },
+        "dc": 13,
+        "half_on_save": true
+      },
+      {
+        "name": "Поднятие щита (1 ОД)",
+        "cost": 4,
+        "damage": 0,
+        "damage_formula": null,
+        "cooldown": 1,
+        "skill_type": "Физ.",
+        "crit_chance": 0.0,
+        "damage_variance": 0.0,
+        "applied_effect": {
+          "name": "Боевая стойка",
+          "effect_type": "Щит",
+          "value": 14,
+          "duration": 1
+        },
+        "target_self": true,
+        "delivery_type": "auto",
+        "resolution_type": "auto",
+        "resolution_params": {},
+        "resource_costs": {
+          "action_points": 1,
+          "mp": 4
+        },
+        "dc": 13,
+        "half_on_save": true
+      },
+      {
+        "name": "Чародейская вспышка (2 ОД)",
+        "cost": 10,
+        "damage": 15,
+        "damage_formula": "2d10 + 4",
+        "cooldown": 1,
+        "skill_type": "Маг.",
+        "crit_chance": 0.05,
+        "damage_variance": 0.15,
+        "applied_effect": {
+          "name": "Пламя чар",
+          "effect_type": "ДоТ (периодический урон)",
+          "value": 4,
+          "duration": 2
+        },
+        "target_self": false,
+        "delivery_type": "saving_throw",
+        "resolution_type": "saving_throw",
+        "resolution_params": {},
+        "resource_costs": {
+          "action_points": 2,
+          "mp": 10
+        },
+        "dc": 14,
+        "half_on_save": true
+      },
+      {
+        "name": "Прицельный прокол (2 ОД)",
+        "cost": 6,
+        "damage": 15,
+        "damage_formula": "2d8 + attack_bonus",
+        "cooldown": 2,
+        "skill_type": "Физ.",
+        "crit_chance": 0.1,
+        "damage_variance": 0.15,
+        "applied_effect": {
+          "name": "Пробитая защита",
+          "effect_type": "Срез брони",
+          "value": 3,
+          "duration": 2
+        },
+        "target_self": false,
+        "delivery_type": "attack_roll",
+        "resolution_type": "d20_over",
+        "resolution_params": {},
+        "resource_costs": {
+          "action_points": 2,
+          "mp": 6
+        },
+        "dc": 13,
+        "half_on_save": true
+      },
+      {
+        "name": "Абсолютный разлом (3 ОД)",
+        "cost": 18,
+        "damage": 28,
+        "damage_formula": "4d8 + 10",
+        "cooldown": 3,
+        "skill_type": "Маг.",
+        "crit_chance": 0.05,
+        "damage_variance": 0.15,
+        "applied_effect": {
+          "name": "Громовое оглушение",
+          "effect_type": "Оглушение",
+          "value": 0,
+          "duration": 1
+        },
+        "target_self": false,
+        "delivery_type": "saving_throw",
+        "resolution_type": "saving_throw",
+        "resolution_params": {},
+        "resource_costs": {
+          "action_points": 3,
+          "mp": 18
+        },
+        "dc": 15,
+        "half_on_save": true
+      }
+    ],
+    "cooldowns": [],
+    "active_effects": [],
+    "shield": 0
+  },
+  "enemy": {
+    "name": "Рыцарь-Чемпион Бездны",
+    "hp": 115,
+    "max_hp": 115,
+    "mp": 30,
+    "max_mp": 30,
+    "attack": 0,
+    "defense": 0,
+    "ac": 16,
+    "save_bonus": 4,
+    "attack_bonus": 6,
+    "resources": {
+      "action_points": 3,
+      "mp": 30
+    },
+    "max_resources": {
+      "action_points": 3,
+      "mp": 30
+    },
+    "resource_regen": {
+      "action_points": 3,
+      "mp": 5
+    },
+    "skills": [
+      {
+        "name": "Быстрый удар клинком (1 ОД)",
+        "cost": 0,
+        "damage": 6,
+        "damage_formula": "1d6 + 3",
+        "cooldown": 0,
+        "skill_type": "Физ.",
+        "crit_chance": 0.05,
+        "damage_variance": 0.15,
+        "applied_effect": null,
+        "target_self": false,
+        "delivery_type": "attack_roll",
+        "resolution_type": "d20_over",
+        "resolution_params": {},
+        "resource_costs": {
+          "action_points": 1
+        },
+        "dc": 13,
+        "half_on_save": true
+      },
+      {
+        "name": "Поднятие щита (1 ОД)",
+        "cost": 4,
+        "damage": 0,
+        "damage_formula": null,
+        "cooldown": 1,
+        "skill_type": "Физ.",
+        "crit_chance": 0.0,
+        "damage_variance": 0.0,
+        "applied_effect": {
+          "name": "Боевая стойка",
+          "effect_type": "Щит",
+          "value": 14,
+          "duration": 1
+        },
+        "target_self": true,
+        "delivery_type": "auto",
+        "resolution_type": "auto",
+        "resolution_params": {},
+        "resource_costs": {
+          "action_points": 1,
+          "mp": 4
+        },
+        "dc": 13,
+        "half_on_save": true
+      },
+      {
+        "name": "Чародейская вспышка (2 ОД)",
+        "cost": 10,
+        "damage": 15,
+        "damage_formula": "2d10 + 4",
+        "cooldown": 1,
+        "skill_type": "Маг.",
+        "crit_chance": 0.05,
+        "damage_variance": 0.15,
+        "applied_effect": {
+          "name": "Пламя чар",
+          "effect_type": "ДоТ (периодический урон)",
+          "value": 4,
+          "duration": 2
+        },
+        "target_self": false,
+        "delivery_type": "saving_throw",
+        "resolution_type": "saving_throw",
+        "resolution_params": {},
+        "resource_costs": {
+          "action_points": 2,
+          "mp": 10
+        },
+        "dc": 14,
+        "half_on_save": true
+      },
+      {
+        "name": "Прицельный прокол (2 ОД)",
+        "cost": 6,
+        "damage": 15,
+        "damage_formula": "2d8 + attack_bonus",
+        "cooldown": 2,
+        "skill_type": "Физ.",
+        "crit_chance": 0.1,
+        "damage_variance": 0.15,
+        "applied_effect": {
+          "name": "Пробитая защита",
+          "effect_type": "Срез брони",
+          "value": 3,
+          "duration": 2
+        },
+        "target_self": false,
+        "delivery_type": "attack_roll",
+        "resolution_type": "d20_over",
+        "resolution_params": {},
+        "resource_costs": {
+          "action_points": 2,
+          "mp": 6
+        },
+        "dc": 13,
+        "half_on_save": true
+      },
+      {
+        "name": "Абсолютный разлом (3 ОД)",
+        "cost": 18,
+        "damage": 28,
+        "damage_formula": "4d8 + 10",
+        "cooldown": 3,
+        "skill_type": "Маг.",
+        "crit_chance": 0.05,
+        "damage_variance": 0.15,
+        "applied_effect": {
+          "name": "Громовое оглушение",
+          "effect_type": "Оглушение",
+          "value": 0,
+          "duration": 1
+        },
+        "target_self": false,
+        "delivery_type": "saving_throw",
+        "resolution_type": "saving_throw",
+        "resolution_params": {},
+        "resource_costs": {
+          "action_points": 3,
+          "mp": 18
+        },
+        "dc": 15,
+        "half_on_save": true
+      }
+    ],
+    "cooldowns": [],
+    "active_effects": [],
+    "shield": 0
+  },
+  "skills": [
+    {
+      "name": "Быстрый удар клинком (1 ОД)",
+      "cost": 0,
+      "damage": 6,
+      "damage_formula": "1d6 + 3",
+      "cooldown": 0,
+      "skill_type": "Физ.",
+      "crit_chance": 0.05,
+      "damage_variance": 0.15,
+      "applied_effect": null,
+      "target_self": false,
+      "delivery_type": "attack_roll",
+      "resolution_type": "d20_over",
+      "resolution_params": {},
+      "resource_costs": {
+        "action_points": 1
+      },
+      "dc": 13,
+      "half_on_save": true
+    },
+    {
+      "name": "Поднятие щита (1 ОД)",
+      "cost": 4,
+      "damage": 0,
+      "damage_formula": null,
+      "cooldown": 1,
+      "skill_type": "Физ.",
+      "crit_chance": 0.0,
+      "damage_variance": 0.0,
+      "applied_effect": {
+        "name": "Боевая стойка",
+        "effect_type": "Щит",
+        "value": 14,
+        "duration": 1
+      },
+      "target_self": true,
+      "delivery_type": "auto",
+      "resolution_type": "auto",
+      "resolution_params": {},
+      "resource_costs": {
+        "action_points": 1,
+        "mp": 4
+      },
+      "dc": 13,
+      "half_on_save": true
+    },
+    {
+      "name": "Чародейская вспышка (2 ОД)",
+      "cost": 10,
+      "damage": 15,
+      "damage_formula": "2d10 + 4",
+      "cooldown": 1,
+      "skill_type": "Маг.",
+      "crit_chance": 0.05,
+      "damage_variance": 0.15,
+      "applied_effect": {
+        "name": "Пламя чар",
+        "effect_type": "ДоТ (периодический урон)",
+        "value": 4,
+        "duration": 2
+      },
+      "target_self": false,
+      "delivery_type": "saving_throw",
+      "resolution_type": "saving_throw",
+      "resolution_params": {},
+      "resource_costs": {
+        "action_points": 2,
+        "mp": 10
+      },
+      "dc": 14,
+      "half_on_save": true
+    },
+    {
+      "name": "Прицельный прокол (2 ОД)",
+      "cost": 6,
+      "damage": 15,
+      "damage_formula": "2d8 + attack_bonus",
+      "cooldown": 2,
+      "skill_type": "Физ.",
+      "crit_chance": 0.1,
+      "damage_variance": 0.15,
+      "applied_effect": {
+        "name": "Пробитая защита",
+        "effect_type": "Срез брони",
+        "value": 3,
+        "duration": 2
+      },
+      "target_self": false,
+      "delivery_type": "attack_roll",
+      "resolution_type": "d20_over",
+      "resolution_params": {},
+      "resource_costs": {
+        "action_points": 2,
+        "mp": 6
+      },
+      "dc": 13,
+      "half_on_save": true
+    },
+    {
+      "name": "Абсолютный разлом (3 ОД)",
+      "cost": 18,
+      "damage": 28,
+      "damage_formula": "4d8 + 10",
+      "cooldown": 3,
+      "skill_type": "Маг.",
+      "crit_chance": 0.05,
+      "damage_variance": 0.15,
+      "applied_effect": {
+        "name": "Громовое оглушение",
+        "effect_type": "Оглушение",
+        "value": 0,
+        "duration": 1
+      },
+      "target_self": false,
+      "delivery_type": "saving_throw",
+      "resolution_type": "saving_throw",
+      "resolution_params": {},
+      "resource_costs": {
+        "action_points": 3,
+        "mp": 18
+      },
+      "dc": 15,
+      "half_on_save": true
+    }
+  ],
+  "enemies_pool": []
+}

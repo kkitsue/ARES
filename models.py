@@ -11,12 +11,21 @@ from __future__ import annotations
 from enum import Enum
 from typing import Any, Optional
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 
 # ---------------------------------------------------------------------------
 # Типы и константы
 # ---------------------------------------------------------------------------
+
+VALID_RESOLUTION_TYPES = frozenset({
+    "d20_over",
+    "saving_throw",
+    "d100_under",
+    "dice_pool",
+    "auto",
+})
+
 
 class SkillType(str, Enum):
     """Тип навыка (определяет логику применения или визуализацию)."""
@@ -59,7 +68,7 @@ class Skill(BaseModel):
 
     Attributes:
         name: Название навыка (отображается в UI).
-        cost: Стоимость применения в единицах маны/энергии.
+        cost: Стоимость применения в единицах маны/энергии (устаревшее поле, синхронизируется с resource_costs).
         damage: Базовый урон навыка.
         cooldown: Время перезарядки навыка в ходах (0 = нет кулдауна).
         skill_type: Тип навыка (физический / магический).
@@ -67,6 +76,13 @@ class Skill(BaseModel):
         damage_variance: Разброс урона (например, 0.15 означает ±15%).
         applied_effect: Опциональный статус-эффект, накладываемый навыком.
         target_self: Флаг, накладывать ли эффект на себя (полезно для баффов/щитов).
+        delivery_type: Устаревший тип доставки (attack_roll, saving_throw, auto).
+        dc: Сложность спасброска (для saving_throw).
+        half_on_save: Получает ли цель половинный урон при успешном спасброске.
+        resource_costs: Словарь затрат ресурсов (например, {'action_points': 2, 'mp': 10}).
+        damage_formula: Дайсовая формула урона (например, '2d8 + attack_bonus').
+        resolution_type: Декларативный способ разрешения действия (d20_over, saving_throw, d100_under, dice_pool, auto).
+        resolution_params: Дополнительные параметры проверки (target_roll, pool_size, die_faces и др.).
     """
     name: str = Field(..., description="Название навыка")
     cost: int = Field(0, ge=0, description="Стоимость маны/энергии")
@@ -82,6 +98,49 @@ class Skill(BaseModel):
     delivery_type: str = Field("attack_roll", description="Тип применения: attack_roll, saving_throw, auto")
     dc: int = Field(13, description="Сложность спасброска (если type = saving_throw)")
     half_on_save: bool = Field(True, description="Половинный урон при успешном спасброске")
+    resource_costs: dict[str, int] = Field(
+        default_factory=dict, description="Стоимость по ресурсам"
+    )
+    damage_formula: Optional[str] = Field(
+        None, description="Дайсовая формула расчёта урона (если None — используется плоский damage)"
+    )
+    resolution_type: Optional[str] = Field(
+        None, description="Способ разрешения: d20_over, saving_throw, d100_under, dice_pool, auto"
+    )
+    resolution_params: dict[str, Any] = Field(
+        default_factory=dict, description="Параметры проверки попадания/эффекта"
+    )
+
+    @model_validator(mode="after")
+    def _sync_legacy_and_universal_fields(self) -> Skill:
+        """Синхронизирует устаревшие поля (cost, delivery_type) с универсальными."""
+        for res_name, res_cost in self.resource_costs.items():
+            if res_cost < 0:
+                raise ValueError(f"Стоимость ресурса '{res_name}' не может быть отрицательной: {res_cost}")
+
+        if not self.resource_costs and self.cost > 0:
+            self.resource_costs = {"mp": self.cost}
+        elif "mp" in self.resource_costs and self.cost == 0:
+            self.cost = self.resource_costs["mp"]
+
+        if self.resolution_type is None:
+            legacy_map = {
+                "attack_roll": "d20_over",
+                "saving_throw": "saving_throw",
+                "auto": "auto",
+            }
+            self.resolution_type = legacy_map.get(self.delivery_type, self.delivery_type)
+
+        if self.resolution_type not in VALID_RESOLUTION_TYPES:
+            raise ValueError(
+                f"Неподдерживаемый resolution_type '{self.resolution_type}'. "
+                f"Ожидается одно из: {sorted(VALID_RESOLUTION_TYPES)}"
+            )
+
+        if self.resolution_type == "auto":
+            self.delivery_type = "auto"
+
+        return self
 
 
 # ---------------------------------------------------------------------------
@@ -107,6 +166,9 @@ class Actor(BaseModel):
         cooldowns: Текущие таймеры кулдаунов для каждого навыка.
         active_effects: Текущие статус-эффекты на бойце.
         shield: Текущая прочность активного щита.
+        resources: Текущие значения пулов ресурсов (mp, action_points, stamina, willpower и т.д.).
+        max_resources: Максимальные значения пулов ресурсов.
+        resource_regen: Величина восстановления каждого ресурса в начале хода.
     """
     name: str = Field(..., description="Имя персонажа")
     hp: int = Field(..., gt=0, description="Текущее HP")
@@ -126,6 +188,42 @@ class Actor(BaseModel):
         default_factory=list, description="Активные эффекты"
     )
     shield: int = Field(0, ge=0, description="Прочность щита")
+    resources: dict[str, int] = Field(
+        default_factory=dict, description="Текущие пулы ресурсов"
+    )
+    max_resources: dict[str, int] = Field(
+        default_factory=dict, description="Максимальные пулы ресурсов"
+    )
+    resource_regen: dict[str, int] = Field(
+        default_factory=dict, description="Восстановление ресурсов в начале хода"
+    )
+
+    @model_validator(mode="after")
+    def _sync_legacy_resources(self) -> Actor:
+        """Автоматически синхронизирует поля mp/max_mp и словарь resources/max_resources."""
+        if not self.resources:
+            self.resources = {"mp": self.mp}
+            if not self.max_resources:
+                self.max_resources = {"mp": self.max_mp}
+        else:
+            if (self.mp > 0 or self.max_mp > 0) and "mp" not in self.resources:
+                self.resources["mp"] = self.mp
+                self.max_resources.setdefault("mp", self.max_mp)
+
+            for res_name, cur_val in self.resources.items():
+                if cur_val < 0:
+                    raise ValueError(f"Значение ресурса '{res_name}' не может быть отрицательным: {cur_val}")
+                self.max_resources.setdefault(res_name, cur_val)
+
+            if "mp" in self.resources:
+                self.mp = self.resources["mp"]
+                self.max_mp = self.max_resources.get("mp", self.max_mp)
+
+        for res_name, max_val in self.max_resources.items():
+            if max_val < 0:
+                raise ValueError(f"Максимум ресурса '{res_name}' не может быть отрицательным: {max_val}")
+
+        return self
 
     def init_cooldowns(self) -> None:
         """Инициализирует массив кулдаунов нулями по числу навыков."""
@@ -146,10 +244,14 @@ class CombatConfig(BaseModel):
         max_turns: Максимальное количество ходов (раундов) в бою.
         mp_regen: Количество маны, восстанавливаемой каждый ход.
         is_stochastic: Флаг стохастических механик (инициатива, криты, разброс урона).
+        max_actions_per_turn: Максимальное количество микро-действий бойца за один ход.
     """
     max_turns: int = Field(50, gt=0, description="Лимит ходов на бой")
     mp_regen: int = Field(5, ge=0, description="Реген маны за ход")
     is_stochastic: bool = Field(True, description="Включен ли фактор случайности")
+    max_actions_per_turn: int = Field(
+        default=1, ge=1, le=10, description="Максимум действий за один ход"
+    )
 
 
 # ---------------------------------------------------------------------------

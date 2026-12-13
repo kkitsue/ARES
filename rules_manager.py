@@ -59,16 +59,18 @@ class RulesPreset(BaseModel):
     enemies_pool: list[Actor] = Field(default_factory=list, description="Пул возможных противников")
 
     def build_player(self) -> Actor:
-        """Возвращает нового актёра-игрока с навыками из пресета."""
+        """Возвращает нового актёра-игрока с актуальными навыками."""
         p = self.player.model_copy(deep=True)
-        p.skills = [s.model_copy(deep=True) for s in self.skills]
+        if self.skills:
+            p.skills = [s.model_copy(deep=True) for s in self.skills]
         p.init_cooldowns()
         return p
 
     def build_enemy(self) -> Actor:
-        """Возвращает нового актёра-врага с навыками из пресета."""
+        """Возвращает нового актёра-врага с актуальными навыками."""
         e = self.enemy.model_copy(deep=True)
-        e.skills = [s.model_copy(deep=True) for s in self.skills]
+        if self.skills:
+            e.skills = [s.model_copy(deep=True) for s in self.skills]
         e.init_cooldowns()
         return e
 
@@ -198,11 +200,14 @@ def apply_balance_recommendations(
         # Применяем дельты
         new_dmg = skill.damage + rec.damage_delta
         # Если навык был атакующим (урон > 0 или не auto), clamp 1, иначе 0
-        min_dmg = 1 if (old_dmg > 0 or skill.delivery_type != 'auto') else 0
+        is_auto = (skill.delivery_type == "auto" or skill.resolution_type == "auto")
+        min_dmg = 1 if (old_dmg > 0 or not is_auto) else 0
         skill.damage = max(min_dmg, new_dmg)
-        
+
         skill.cooldown = max(0, skill.cooldown + rec.cooldown_delta)
         skill.cost = max(0, skill.cost + rec.cost_delta)
+        if "mp" in skill.resource_costs or skill.cost > 0:
+            skill.resource_costs["mp"] = skill.cost
 
         # Формируем строку диффа
         diff_str = f"[bold cyan]{skill.name}[/bold cyan]: "

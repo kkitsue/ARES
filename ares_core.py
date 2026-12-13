@@ -67,13 +67,13 @@ def train_agent(
     Обучает агента MaskablePPO.
     """
     if preset:
-        player = preset.player
-        enemy = preset.enemy
+        player = preset.build_player()
+        enemy = preset.build_enemy()
         config = preset.combat_config
-        enemies_pool = getattr(preset, "enemies_pool", None) or [preset.enemy]
-        
+        enemies_pool = getattr(preset, "enemies_pool", None) or [enemy]
+
     enemies_pool = enemies_pool or ([enemy] if enemy else [default_enemy()])
-    
+
     env = CombatEnv(
         player=player or default_player(),
         enemy=enemy or default_enemy(),
@@ -126,11 +126,11 @@ def evaluate_agent(
     Оценивает обученного агента.
     """
     if preset:
-        player = preset.player
-        enemy = preset.enemy
+        player = preset.build_player()
+        enemy = preset.build_enemy()
         config = preset.combat_config
-        enemies_pool = getattr(preset, "enemies_pool", None) or [preset.enemy]
-        
+        enemies_pool = getattr(preset, "enemies_pool", None) or [enemy]
+
     enemies_pool = enemies_pool or ([enemy] if enemy else [default_enemy()])
     results: dict[str, Any] = {}
 
@@ -163,7 +163,8 @@ def evaluate_agent(
 
             obs, _ = wrapped_env.reset()
             done = False
-            turns = 0
+            truncated = False
+            reward = 0.0
             enemy_stunned_turns = 0
             episode_actions = []
 
@@ -173,8 +174,7 @@ def evaluate_agent(
 
                 obs, reward, terminated, truncated, info = wrapped_env.step(int(action))
                 done = terminated or truncated
-                turns += 1
-                
+
                 if info.get("enemy_stunned_this_turn", False):
                     enemy_stunned_turns += 1
 
@@ -188,17 +188,19 @@ def evaluate_agent(
                     skill_counts[action_idx] += 1
                     total_actions += 1
 
+            rounds_elapsed = max(1, env.sim.turn if truncated else env.sim.turn + 1)
+
             # Определяем результат
             if reward > 0:
                 wins += 1
                 total_stun_turns_in_wins += enemy_stunned_turns
-                total_turns_in_wins += turns
-                
+                total_turns_in_wins += rounds_elapsed
+
                 # Записываем переходы только для победных матчей
                 for i in range(len(episode_actions) - 1):
-                    transition_counts[(episode_actions[i], episode_actions[i+1])] += 1
+                    transition_counts[(episode_actions[i], episode_actions[i + 1])] += 1
 
-            total_turns.append(turns)
+            total_turns.append(rounds_elapsed)
 
             wrapped_env.close()
 
@@ -621,27 +623,22 @@ def run_closed_loop_optimization(
             
             # 1. Быстрое дообучение (10000 шагов)
             model = train_agent(
-                player=current_preset.player,
-                enemy=current_preset.enemy,
-                config=current_preset.combat_config,
+                preset=current_preset,
                 total_timesteps=10000,
-                enemies_pool=getattr(current_preset, "enemies_pool", [])
             )
-            
+
             # 2. Оценка
             update_ui("Оценка против пула врагов...")
             eval_results = evaluate_agent(
                 model=model,
-                player=current_preset.player,
-                enemy=current_preset.enemy,
-                config=current_preset.combat_config,
+                preset=current_preset,
                 n_episodes=200,
-                enemies_pool=getattr(current_preset, "enemies_pool", [])
             )
-            
+
             # 3. Анализ СППР
             update_ui("Генерация отчета СППР...")
-            report = generate_balance_report(eval_results, current_preset.skills)
+            skills_for_report = current_preset.skills or current_preset.player.skills
+            report = generate_balance_report(eval_results, skills_for_report)
             
             # Сбор метрик
             wr_random = report.win_rate_vs_random

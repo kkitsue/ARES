@@ -166,7 +166,7 @@ def run_stress_test(
     else:
         player = active_preset.build_player()
         enemy = active_preset.build_enemy()
-        current_skills = active_preset.skills
+        current_skills = active_preset.skills or player.skills
 
     config = active_preset.combat_config
     total_steps = 20_000
@@ -568,23 +568,25 @@ def what_if_analysis() -> BalanceReport | None:
     )
 
     new_damage = _parse_value(raw_damage, skill.damage)
-    min_dmg = 1 if (skill.damage > 0 or skill.delivery_type != 'auto') else 0
+    is_auto = (skill.delivery_type == "auto" or skill.resolution_type == "auto")
+    min_dmg = 1 if (skill.damage > 0 or not is_auto) else 0
     new_damage = max(min_dmg, new_damage)
-    
+
     new_cost = _parse_value(raw_cost, skill.cost)
     new_cd = _parse_value(raw_cd, skill.cooldown)
 
-    # Создаём модифицированный навык
-    skills[skill_idx] = Skill(
-        name=skill.name,
-        damage=new_damage,
-        cost=new_cost,
-        cooldown=new_cd,
-        skill_type=skill.skill_type,
-        crit_chance=skill.crit_chance,
-        damage_variance=skill.damage_variance,
-        applied_effect=skill.applied_effect,
-        target_self=skill.target_self,
+    new_resource_costs = dict(skill.resource_costs)
+    if "mp" in new_resource_costs or new_cost > 0:
+        new_resource_costs["mp"] = new_cost
+
+    # Создаём модифицированный навык с сохранением всех универсальных полей
+    skills[skill_idx] = skill.model_copy(
+        update={
+            "damage": new_damage,
+            "cost": new_cost,
+            "cooldown": new_cd,
+            "resource_costs": new_resource_costs,
+        }
     )
 
     console.print(
@@ -775,20 +777,32 @@ def load_rules_interactive() -> bool:
         preset = load_rules(path)
         _current_preset = preset
 
-        # Формируем сводку загруженного пресета
-        skill_list = "\n".join(
-            f"  [dim]•[/dim] {s.name} | урон: {s.damage} | стоимость: {s.cost} | КД: {s.cooldown}"
-            for s in preset.skills
-        )
+        loaded_skills = preset.skills or preset.player.skills
+
+        def _fmt_skill_summary(s: Skill) -> str:
+            dmg_str = s.damage_formula if s.damage_formula else str(s.damage)
+            cost_str = (
+                ", ".join(f"{k}:{v}" for k, v in s.resource_costs.items())
+                if s.resource_costs
+                else str(s.cost)
+            )
+            res_str = s.resolution_type or s.delivery_type
+            return (
+                f"  [dim]•[/dim] {s.name} [{res_str}] | урон: {dmg_str} | "
+                f"ресурсы: {cost_str} | КД: {s.cooldown}"
+            )
+
+        skill_list = "\n".join(_fmt_skill_summary(s) for s in loaded_skills)
 
         console.print(
             Panel(
                 f"[bold green][OK] Пресет «{preset.name}» успешно загружен.[/bold green]\n\n"
                 f"[bold]Боевая конфигурация:[/bold]\n"
-                f"  Лимит ходов:  {preset.combat_config.max_turns}\n"
-                f"  Реген маны:   {preset.combat_config.mp_regen} MP/ход\n"
-                f"  Стохастика:   {'вкл.' if preset.combat_config.is_stochastic else 'выкл.'}\n\n"
-                f"[bold]Навыки ({len(preset.skills)} шт.):[/bold]\n"
+                f"  Лимит ходов:      {preset.combat_config.max_turns}\n"
+                f"  Действий за ход:  {preset.combat_config.max_actions_per_turn}\n"
+                f"  Реген маны:       {preset.combat_config.mp_regen} MP/ход\n"
+                f"  Стохастика:       {'вкл.' if preset.combat_config.is_stochastic else 'выкл.'}\n\n"
+                f"[bold]Навыки ({len(loaded_skills)} шт.):[/bold]\n"
                 f"{skill_list}\n\n"
                 f"[dim][INFO] CombatEnv будет перезагружена автоматически при следующем\n"
                 f"запуске стресс-тестирования (пункт 1).[/dim]",

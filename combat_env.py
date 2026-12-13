@@ -1,22 +1,24 @@
 """
-combat_env.py — Кастомная среда Gymnasium с поддержкой Action Masking для ARES.
+combat_env.py — Универсальная среда Gymnasium с поддержкой Action Masking для ARES.
 
-Оборачивает CombatSimulator в gym.Env интерфейс:
-  - Нормализованный вектор наблюдений (Box).
-  - Дискретное пространство действий (навыки + пропуск хода).
+Оборачивает CombatSimulator в интерфейс gym.Env:
+  - Динамический нормализованный вектор наблюдений (Box), включающий все пулы ресурсов.
+  - Дискретное пространство действий (навыки + пропуск / завершение хода).
   - Метод action_masks() для интеграции с MaskablePPO через ActionMasker.
-  - Полный раунд за один step: ход игрока → проверка → ход врага → проверка.
+  - Поддержка однодейственной (D&D, d100) и многодейственной (Pathfinder 3-AP) экономики.
 """
 
 from __future__ import annotations
 
+import random
 from typing import Any
 
 import gymnasium as gym
 import numpy as np
 from gymnasium import spaces
 
-from models import Actor, CombatConfig, default_config, default_enemy, default_player
+from dice_engine import estimate_formula_expected_value
+from models import Actor, CombatConfig, Skill, default_config, default_enemy, default_player
 from simulator import CombatSimulator
 
 
@@ -24,16 +26,11 @@ class CombatEnv(gym.Env):
     """
     Gymnasium-среда для пошагового 1v1 RPG-боя.
 
-    Один вызов step() = полный раунд:
-      1. Агент (игрок) применяет выбранное действие.
-      2. Проверка: если враг повержен → +1.0, terminated.
-      3. Если враг жив — враг делает ход (в зависимости от enemy_type).
-      4. Проверка: если игрок повержен → -1.0, terminated.
-      5. Если оба живы — штраф -0.01 за затягивание.
-      6. Обновление кулдаунов и регенерация маны обоих бойцов.
-
-    Метод action_masks() возвращает булев массив допустимых действий,
-    который затем используется обёрткой ActionMasker из sb3-contrib.
+    Поддерживает как классический цикл (1 действие за ход), так и экономику
+    множественных микро-действий (max_actions_per_turn > 1):
+      - Если выбран навык (не «Пропуск хода»), число действий в ходе < max_actions_per_turn
+        и в action_masks() остался хотя бы один доступный навык — ход игрока продолжается.
+      - Иначе управление передаётся врагу, а по завершении его хода закрывается раунд.
     """
 
     metadata = {"render_modes": ["human"]}
@@ -55,9 +52,10 @@ class CombatEnv(gym.Env):
             player: Шаблон актёра-игрока (если None — используется default).
             enemy: Шаблон актёра-врага (если None — используется default).
             config: Конфигурация боя.
-            render_mode: Режим отрисовки (пока не используется).
+            render_mode: Режим отрисовки.
             enemy_type: Тип поведения врага ("random", "greedy", "mirror").
             enemy_model: Обученная модель для режима "mirror".
+            enemies_pool: Пул врагов для случайной выборки при сбросе эпизода.
         """
         super().__init__()
 
@@ -65,27 +63,30 @@ class CombatEnv(gym.Env):
         self.enemy_type = enemy_type
         self.enemy_model = enemy_model
 
-        # Инициализируем шаблоны бойцов
         self._player_template = player or default_player()
         self._enemy_template = enemy or default_enemy()
         self._config = config or default_config()
 
-        # Создаём симулятор
+        self.enemies_pool = enemies_pool if enemies_pool else [self._enemy_template]
+
         self.sim = CombatSimulator(
             player=self._player_template,
             enemy=self._enemy_template,
             config=self._config,
         )
 
-        self.enemies_pool = enemies_pool if enemies_pool else [self._enemy_template]
-        # Количество навыков (одинаковое у игрока, по шаблону)
         self.num_skills = len(self._player_template.skills)
+        self.actions_taken_this_turn: int = 0
+
+        # Динамический сбор всех уникальных ключей ресурсов из пресета
+        self.resource_keys = self._discover_resource_keys()
 
         # Размер вектора наблюдений:
-        #   4 (HP/MP) + num_skills (кулдауны) + 6 (статусы)
-        self.obs_size = 8 + self.num_skills + 6
+        #   3 (HP, AC, save игрока) + R (ресурсы игрока)
+        # + 3 (HP, AC, save врага)  + R (ресурсы врага)
+        # + num_skills (кулдауны) + 6 (статусы) + 1 (прогресс действий за ход)
+        self.obs_size = 6 + 2 * len(self.resource_keys) + self.num_skills + 6 + 1
 
-        # Пространство наблюдений — нормализованные значения [0, 1]
         self.observation_space = spaces.Box(
             low=0.0,
             high=1.0,
@@ -93,8 +94,21 @@ class CombatEnv(gym.Env):
             dtype=np.float32,
         )
 
-        # Пространство действий: num_skills навыков + 1 пропуск хода
+        # Пространство действий: num_skills навыков + 1 завершение/пропуск хода
         self.action_space = spaces.Discrete(self.num_skills + 1)
+
+    def _discover_resource_keys(self) -> list[str]:
+        """Собирает детерминированный отсортированный список всех типов ресурсов в пресете."""
+        keys: set[str] = set()
+        actors_to_scan = [self._player_template, self._enemy_template, *self.enemies_pool]
+        for actor in actors_to_scan:
+            keys.update(actor.resources.keys())
+            keys.update(actor.max_resources.keys())
+            for skill in actor.skills:
+                keys.update(skill.resource_costs.keys())
+        if not keys:
+            keys.add("mp")
+        return sorted(keys)
 
     # ------------------------------------------------------------------
     # Формирование вектора наблюдений
@@ -105,16 +119,23 @@ class CombatEnv(gym.Env):
         Формирует нормализованный вектор наблюдений из текущего состояния боя (для игрока).
         """
         state = self.sim.get_state()
+        p_res = state["player_resources"]
+        e_res = state["enemy_resources"]
+        max_actions = max(1, getattr(self._config, "max_actions_per_turn", 1))
+        turn_progress = min(1.0, self.actions_taken_this_turn / max_actions)
+
         obs = [
             state["player_hp"],
-            state["player_mp"],
             state["player_ac"],
             state["player_save_bonus"],
+        ]
+        obs.extend(p_res.get(k, 0.0) for k in self.resource_keys)
+        obs.extend([
             state["enemy_hp"],
-            state["enemy_mp"],
             state["enemy_ac"],
             state["enemy_save_bonus"],
-        ]
+        ])
+        obs.extend(e_res.get(k, 0.0) for k in self.resource_keys)
         obs.extend(state["player_cooldowns"])
         obs.extend([
             state["player_stunned"],
@@ -123,25 +144,38 @@ class CombatEnv(gym.Env):
             state["enemy_stunned"],
             state["enemy_shield"],
             state["enemy_dot_turns"],
+            turn_progress,
         ])
-        return np.array(obs, dtype=np.float32)
+        return np.clip(np.array(obs, dtype=np.float32), 0.0, 1.0)
 
-    def _get_enemy_obs(self) -> np.ndarray:
+    def _get_enemy_obs(self, enemy_actions_taken: int = 0) -> np.ndarray:
         """
         Формирует нормализованный вектор наблюдений от лица врага (для Mirror режима).
         """
         state = self.sim.get_state()
+        p_res = state["player_resources"]
+        e_res = state["enemy_resources"]
+        max_actions = max(1, getattr(self._config, "max_actions_per_turn", 1))
+        turn_progress = min(1.0, enemy_actions_taken / max_actions)
+
+        # Выравниваем длину кулдаунов врага до num_skills для совместимости с политикой агента
+        enemy_cds = list(state["enemy_cooldowns"][: self.num_skills])
+        while len(enemy_cds) < self.num_skills:
+            enemy_cds.append(0.0)
+
         obs = [
             state["enemy_hp"],
-            state["enemy_mp"],
             state["enemy_ac"],
             state["enemy_save_bonus"],
+        ]
+        obs.extend(e_res.get(k, 0.0) for k in self.resource_keys)
+        obs.extend([
             state["player_hp"],
-            state["player_mp"],
             state["player_ac"],
             state["player_save_bonus"],
-        ]
-        obs.extend(state["enemy_cooldowns"])
+        ])
+        obs.extend(p_res.get(k, 0.0) for k in self.resource_keys)
+        obs.extend(enemy_cds)
         obs.extend([
             state["enemy_stunned"],
             state["enemy_shield"],
@@ -149,8 +183,9 @@ class CombatEnv(gym.Env):
             state["player_stunned"],
             state["player_shield"],
             state["player_dot_turns"],
+            turn_progress,
         ])
-        return np.array(obs, dtype=np.float32)
+        return np.clip(np.array(obs, dtype=np.float32), 0.0, 1.0)
 
     # ------------------------------------------------------------------
     # Маска действий для MaskablePPO
@@ -164,51 +199,93 @@ class CombatEnv(gym.Env):
         return np.array(mask, dtype=bool)
 
     # ------------------------------------------------------------------
-    # Ход противника
+    # Оценка урона навыков и ход противника
     # ------------------------------------------------------------------
+
+    def _estimate_skill_damage(self, actor: Actor, skill: Skill) -> float:
+        """Возвращает ожидаемый урон навыка для жадной стратегии бота."""
+        if skill.damage > 0:
+            return float(skill.damage)
+        if skill.damage_formula:
+            ctx = self.sim._build_formula_context(actor, actor.attack)
+            return estimate_formula_expected_value(skill.damage_formula, ctx)
+        if getattr(skill, "resolution_type", None) == "dice_pool":
+            params = skill.resolution_params or {}
+            pool_size = int(params.get("pool_size", 5))
+            die_faces = int(params.get("die_faces", 10))
+            thresh = int(params.get("success_threshold", 8))
+            prob = max(0.0, (die_faces - thresh + 1) / max(1, die_faces))
+            return pool_size * prob * float(params.get("damage_per_success", 5))
+        return 0.0
+
+    def _select_enemy_action(self, enemy_mask: list[bool], step_idx: int) -> int:
+        """Выбирает индекс действия для противника согласно enemy_type."""
+        enemy_num_skills = len(self.sim.enemy.skills)
+        valid_indices = [i for i, v in enumerate(enemy_mask) if v]
+
+        if self.enemy_type == "greedy":
+            best_action = enemy_num_skills
+            best_damage = -1.0
+            for i, is_valid in enumerate(enemy_mask):
+                if is_valid and i < enemy_num_skills:
+                    est_dmg = self._estimate_skill_damage(self.sim.enemy, self.sim.enemy.skills[i])
+                    if est_dmg > best_damage:
+                        best_damage = est_dmg
+                        best_action = i
+            return best_action
+
+        if self.enemy_type == "mirror" and self.enemy_model is not None:
+            enemy_obs = self._get_enemy_obs(enemy_actions_taken=step_idx)
+            mirror_mask = list(enemy_mask[: self.num_skills])
+            while len(mirror_mask) < self.num_skills:
+                mirror_mask.append(False)
+            mirror_mask.append(True)
+            enemy_action, _ = self.enemy_model.predict(
+                enemy_obs,
+                deterministic=True,
+                action_masks=np.array(mirror_mask, dtype=bool),
+            )
+            return int(enemy_action)
+
+        return int(self.np_random.choice(valid_indices))
 
     def _enemy_turn(self) -> tuple[float, int, bool]:
         """
-        Логика выбора и выполнения действия врагом.
+        Логика выбора и выполнения одного или нескольких (max_actions_per_turn) действий врагом.
+
         Returns:
-            (урон, индекс действия, был ли оглушен)
+            (суммарный_урон, индекс_последнего_действия, был_ли_оглушён)
         """
         is_stunned = self.sim.start_turn_phase(self.sim.enemy)
-        
-        if is_stunned:
-            enemy_action = self.num_skills
-        else:
+        enemy_num_skills = len(self.sim.enemy.skills)
+
+        if self.sim.enemy.hp <= 0 or is_stunned:
+            return 0, enemy_num_skills, is_stunned
+
+        max_actions = max(1, getattr(self._config, "max_actions_per_turn", 1))
+        total_damage = 0
+        last_action = enemy_num_skills
+
+        for step_idx in range(max_actions):
             enemy_mask = self.sim.get_valid_actions(self.sim.enemy)
-            valid_indices = [i for i, v in enumerate(enemy_mask) if v]
+            if not any(enemy_mask[:enemy_num_skills]):
+                break
 
-            if self.enemy_type == "greedy":
-                best_action = len(enemy_mask) - 1
-                best_damage = -1
-                for i, is_valid in enumerate(enemy_mask):
-                    if is_valid and i < self.num_skills:
-                        if self.sim.enemy.skills[i].damage > best_damage:
-                            best_damage = self.sim.enemy.skills[i].damage
-                            best_action = i
-                enemy_action = best_action
-            elif self.enemy_type == "mirror" and self.enemy_model is not None:
-                enemy_obs = self._get_enemy_obs()
-                enemy_action, _ = self.enemy_model.predict(
-                    enemy_obs,
-                    deterministic=True,
-                    action_masks=np.array(enemy_mask, dtype=bool)
-                )
-            else: # "random"
-                enemy_action = self.np_random.choice(valid_indices)
+            enemy_action = self._select_enemy_action(enemy_mask, step_idx)
+            last_action = int(enemy_action)
 
-        # Выполняем действие только если враг жив (мог умереть от DoT)
-        if self.sim.enemy.hp > 0:
-            enemy_damage = self.sim.execute_action(
+            if enemy_action >= enemy_num_skills:
+                break
+
+            dmg = self.sim.execute_action(
                 self.sim.enemy, self.sim.player, int(enemy_action)
             )
-        else:
-            enemy_damage = 0
-            
-        return enemy_damage, int(enemy_action), is_stunned
+            total_damage += dmg
+
+            if self.sim.player.hp <= 0:
+                break
+
+        return total_damage, last_action, is_stunned
 
     # ------------------------------------------------------------------
     # Сброс среды
@@ -222,105 +299,118 @@ class CombatEnv(gym.Env):
     ) -> tuple[np.ndarray, dict[str, Any]]:
         """
         Сбрасывает среду в начальное состояние.
-        Если включен стохастизм, бросается инициатива.
+        При непустом enemies_pool случайно выбирает врага из пула.
         """
         super().reset(seed=seed, options=options)
-        
-        import random
+
+        self.actions_taken_this_turn = 0
         self.sim._enemy_template = random.choice(self.enemies_pool).model_copy(deep=True)
-            
-        self.sim.rng.seed(self.np_random.integers(0, 2**32 - 1))
+
+        seed_val = int(self.np_random.integers(0, 2**32 - 1))
+        self.sim.seed(seed_val)
         self.sim.reset()
-        
-        info = {}
-        # Бросок инициативы, если включены стохастические механики
-        if self._config.is_stochastic:
-            if self.np_random.random() < 0.5:
-                # Враг ходит первым
-                dmg, act, stunned = self._enemy_turn()
-                info["initiative"] = "enemy"
-                info["first_enemy_action"] = act
-                info["first_enemy_damage"] = dmg
-                
-                # Завершаем ход врага (тики баффов/дебаффов, кулдауны, мана)
-                self.sim.end_turn_phase(self.sim.enemy)
-                self.sim.tick_cooldowns(self.sim.enemy)
-                self.sim.regen_mp(self.sim.enemy)
-            else:
-                info["initiative"] = "player"
+
+        info: dict[str, Any] = {}
+        if self._config.is_stochastic and self.np_random.random() < 0.5:
+            dmg, act, _stunned = self._enemy_turn()
+            info["initiative"] = "enemy"
+            info["first_enemy_action"] = act
+            info["first_enemy_damage"] = dmg
+
+            self.sim.end_turn_phase(self.sim.enemy)
+            self.sim.tick_cooldowns(self.sim.enemy)
+            self.sim.regen_mp(self.sim.enemy)
         else:
             info["initiative"] = "player"
 
         return self._get_obs(), info
 
     # ------------------------------------------------------------------
-    # Шаг среды (полный раунд)
+    # Шаг среды (микро-действие или полный раунд)
     # ------------------------------------------------------------------
 
     def step(
         self, action: int
     ) -> tuple[np.ndarray, float, bool, bool, dict[str, Any]]:
         """
-        Выполняет полный раунд боя.
+        Выполняет действие игрока. Если включена экономика нескольких действий
+        (max_actions_per_turn > 1) и ход не исчерпан — возвращает управление агенту;
+        иначе передаёт ход врагу и закрывает раунд.
         """
         reward = 0.0
         terminated = False
         truncated = False
         info: dict[str, Any] = {}
+        max_actions = max(1, getattr(self._config, "max_actions_per_turn", 1))
 
-        # --- 1. Ход игрока ---
-        p_stunned = self.sim.start_turn_phase(self.sim.player)
-        info["player_stunned_this_turn"] = p_stunned
-        
-        if self.sim.player.hp <= 0:
-            # Умер от DoT
-            reward = -1.0
-            terminated = True
-            return self._get_obs(), reward, terminated, truncated, info
-            
-        if p_stunned:
-            action = self.num_skills
-            
+        # --- 1. Фаза начала хода игрока (только на первом действии в ходе) ---
+        if self.actions_taken_this_turn == 0:
+            p_stunned = self.sim.start_turn_phase(self.sim.player)
+            info["player_stunned_this_turn"] = p_stunned
+
+            if self.sim.player.hp <= 0:
+                self.actions_taken_this_turn = 0
+                return self._get_obs(), -1.0, True, False, info
+
+            if p_stunned:
+                action = self.num_skills
+        else:
+            info["player_stunned_this_turn"] = False
+
+        # --- 2. Выполнение действия игрока ---
+        is_skip = (int(action) >= self.num_skills)
         player_damage = self.sim.execute_action(
-            self.sim.player, self.sim.enemy, action
+            self.sim.player, self.sim.enemy, int(action)
         )
-        info["player_action"] = action
+        info["player_action"] = int(action)
         info["player_damage"] = player_damage
 
-        # --- 2. Проверка: враг повержен? ---
-        if self.sim.enemy.hp <= 0:
-            reward = 1.0
-            terminated = True
-            return self._get_obs(), reward, terminated, truncated, info
+        if not is_skip:
+            self.actions_taken_this_turn += 1
 
-        # --- 3. Ход врага ---
+        # --- 3. Проверка: враг повержен? ---
+        if self.sim.enemy.hp <= 0:
+            self.actions_taken_this_turn = 0
+            info["turn_continued"] = False
+            return self._get_obs(), 1.0, True, False, info
+
+        # --- 4. Проверка продолжения хода игрока (многодейственная экономика) ---
+        mask_after = self.action_masks()
+        has_valid_skill = bool(np.any(mask_after[: self.num_skills]))
+        if (not is_skip) and (self.actions_taken_this_turn < max_actions) and has_valid_skill:
+            info["turn_continued"] = True
+            return self._get_obs(), 0.0, False, False, info
+
+        # --- 5. Передача хода врагу ---
+        self.actions_taken_this_turn = 0
+        info["turn_continued"] = False
+
         enemy_damage, enemy_action, e_stunned = self._enemy_turn()
         info["enemy_action"] = enemy_action
         info["enemy_damage"] = enemy_damage
         info["enemy_stunned_this_turn"] = e_stunned
 
-        # --- 4. Проверка: игрок повержен? ---
-        if self.sim.player.hp <= 0:
-            reward = -1.0
-            terminated = True
-            return self._get_obs(), reward, terminated, truncated, info
+        # --- 6. Проверка: враг погиб от DoT или игрок повержен? ---
+        if self.sim.enemy.hp <= 0:
+            return self._get_obs(), 1.0, True, False, info
 
-        # --- 5. Оба живы — штраф за затягивание ---
+        if self.sim.player.hp <= 0:
+            return self._get_obs(), -1.0, True, False, info
+
+        # --- 7. Оба живы — штраф за затягивание раунда ---
         reward = -0.01
 
-        # --- 6. Конец раунда (эффекты, кулдауны, мана) ---
+        # --- 8. Конец раунда (эффекты, кулдауны, реген маны) ---
         self.sim.end_turn_phase(self.sim.player)
         self.sim.end_turn_phase(self.sim.enemy)
-        
+
         self.sim.tick_cooldowns(self.sim.player)
         self.sim.tick_cooldowns(self.sim.enemy)
         self.sim.regen_mp(self.sim.player)
         self.sim.regen_mp(self.sim.enemy)
 
-        # Увеличиваем счётчик ходов
         self.sim.turn += 1
 
-        # Проверка лимита ходов
         if self.sim.turn >= self.sim.config.max_turns:
             truncated = True
             reward = -0.5
