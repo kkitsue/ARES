@@ -17,9 +17,9 @@ import gymnasium as gym
 import numpy as np
 from gymnasium import spaces
 
-from dice_engine import estimate_formula_expected_value
-from models import Actor, CombatConfig, Skill, default_config, default_enemy, default_player
-from simulator import CombatSimulator
+from ares.dice_engine import estimate_formula_expected_value
+from ares.models import Actor, CombatConfig, Skill, default_config, default_enemy, default_player
+from ares.simulator import CombatSimulator
 
 
 class CombatEnv(gym.Env):

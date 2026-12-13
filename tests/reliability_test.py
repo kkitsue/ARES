@@ -1,13 +1,19 @@
 import json
 import random
+import sys
 import time
 from pathlib import Path
+
+ROOT_DIR = Path(__file__).resolve().parent.parent
+if str(ROOT_DIR) not in sys.path:
+    sys.path.insert(0, str(ROOT_DIR))
+
 from pydantic import ValidationError
 from rich.console import Console
 from rich.table import Table
 
-from rules_manager import load_rules, DEFAULT_RULES_PATH, RulesPreset
-from combat_env import CombatEnv
+from ares.rules_manager import load_rules, DEFAULT_RULES_PATH, REPORTS_DIR, RulesPreset
+from ares.combat_env import CombatEnv
 
 console = Console()
 
@@ -128,32 +134,32 @@ def corcoran_reliability_test(preset: RulesPreset, K: int = 500) -> dict:
 
 def run_reliability_suite():
     console.print("[bold cyan]=== Модуль оценки надежности ПО (ГОСТ 34.602-2020) ===[/bold cyan]")
-    
+
     preset = load_rules(DEFAULT_RULES_PATH)
-    
-    console.print("\\n[1] Запуск модели Миллса (засев дефектов)...")
+
+    console.print("\n[1] Запуск модели Миллса (засев дефектов)...")
     mills_metrics = mills_reliability_test(preset)
-    
+
     console.print("[2] Запуск модели Коркорэна (имитационное тестирование)...")
     corc_metrics = corcoran_reliability_test(preset, K=500)
-    
-    # Generate Report
+
+    # Формирование отчёта
     report = {
         "mills_model": mills_metrics,
         "corcoran_model": corc_metrics,
         "timestamp": time.time()
     }
-    
-    out_dir = Path("reports")
-    out_dir.mkdir(exist_ok=True)
-    with open(out_dir / "reliability_report.json", "w", encoding="utf-8") as f:
+
+    REPORTS_DIR.mkdir(parents=True, exist_ok=True)
+    report_path = REPORTS_DIR / "reliability_report.json"
+    with open(report_path, "w", encoding="utf-8") as f:
         json.dump(report, f, indent=4, ensure_ascii=False)
-        
-    # Print Table
+
+    # Вывод таблицы
     table = Table(title="Метрики надежности ПО", border_style="cyan")
     table.add_column("Метрика", style="bold")
     table.add_column("Значение")
-    
+
     table.add_row("Засеяно дефектов (S)", str(mills_metrics["S_seeded"]))
     table.add_row("Обнаружено засеянных (s)", str(mills_metrics["s_detected"]))
     table.add_row("Собственных дефектов (n)", str(mills_metrics["n_inherent"]))
@@ -164,10 +170,10 @@ def run_reliability_suite():
     table.add_row("Успешных циклов", str(corc_metrics["K_success"]))
     table.add_row("Сбоев", str(corc_metrics["K_fail"]))
     table.add_row("Эксплуатационная надежность (R)", f"{corc_metrics['R_probability']:.2%}")
-    
+
     console.print()
     console.print(table)
-    console.print(f"\\n[green][OK] Отчет сохранен в reports/reliability_report.json[/green]")
+    console.print("\n[green][OK] Отчет сохранен в reports/reliability_report.json[/green]")
 
 if __name__ == "__main__":
     run_reliability_suite()

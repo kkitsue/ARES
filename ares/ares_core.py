@@ -20,8 +20,8 @@ import numpy as np
 from sb3_contrib import MaskablePPO
 from sb3_contrib.common.wrappers import ActionMasker
 
-from combat_env import CombatEnv
-from models import (
+from ares.combat_env import CombatEnv
+from ares.models import (
     Actor,
     BalanceRecommendation,
     BalanceReport,
@@ -261,7 +261,7 @@ def generate_balance_report(
     Returns:
         Объект BalanceReport с метриками и рекомендациями.
     """
-    from models import default_skills
+    from ares.models import default_skills
     skills = skills_list or default_skills()
 
     # Извлекаем метрики из результатов оценки
@@ -557,7 +557,7 @@ def generate_balance_report(
 
     # --- Экспорт графа синергий ---
     try:
-        from analytics import export_synergy_graph
+        from ares.analytics import export_synergy_graph
         export_synergy_graph(total_transitions)
     except Exception as e:
         print(f'[WARN] Не удалось экспортировать граф синергий: {e}')
@@ -578,23 +578,21 @@ def generate_balance_report(
     )
 
 
-
-
 # ---------------------------------------------------------------------------
 # АВТОНОМНАЯ ОПТИМИЗАЦИЯ (Closed-Loop Rebalancing)
 # ---------------------------------------------------------------------------
 
 def run_closed_loop_optimization(
-    preset: "RulesPreset", 
-    max_iterations: int = 5, 
+    preset: "RulesPreset",
+    max_iterations: int = 5,
     target_win_rate_range: tuple[float, float] = (45.0, 55.0)
 ) -> tuple["RulesPreset", list[dict]]:
     """
     Запускает автономный цикл оптимизации баланса (Обучение -> Оценка -> Ребаланс).
     Цикл завершается досрочно, если достигнуто состояние [EQUILIBRIUM_REACHED].
     """
-    from rules_manager import apply_balance_recommendations
-    from analytics import calculate_entropy, export_convergence_history
+    from ares.rules_manager import REPORTS_DIR, apply_balance_recommendations, save_rules
+    from ares.analytics import calculate_entropy, export_convergence_history
     import time
     from rich.console import Console
     from rich.live import Live
@@ -685,7 +683,8 @@ def run_closed_loop_optimization(
             )
             time.sleep(1)
             
-    # Экспорт истории
-    export_convergence_history(history)
-    
+    # Экспорт истории сходимости и сохранение итогового пресета в reports/
+    export_convergence_history(history, reports_dir=str(REPORTS_DIR))
+    save_rules(current_preset, REPORTS_DIR / "optimized_rules.json")
+
     return current_preset, history

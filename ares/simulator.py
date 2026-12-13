@@ -16,8 +16,8 @@ from typing import Optional
 
 import numpy as np
 
-from dice_engine import roll_dice_pool, roll_formula
-from models import Actor, CombatConfig, Skill
+from ares.dice_engine import roll_dice_pool, roll_formula
+from ares.models import Actor, CombatConfig, Skill
 
 
 class CombatSimulator:

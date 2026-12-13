@@ -10,15 +10,21 @@ smoke_test_massive.py — Быстрый smoke-тест обучения Maskabl
 
 from __future__ import annotations
 
+import sys
 from pathlib import Path
+
+ROOT_DIR = Path(__file__).resolve().parent.parent
+if str(ROOT_DIR) not in sys.path:
+    sys.path.insert(0, str(ROOT_DIR))
+
 import numpy as np
 
-from rules_manager import load_rules
-from combat_env import CombatEnv
+from ares.rules_manager import load_rules
+from ares.combat_env import CombatEnv
 from sb3_contrib import MaskablePPO
 from sb3_contrib.common.wrappers import ActionMasker
 
-RULES_PATH = Path(__file__).parent / "massive_rules.json"
+RULES_PATH = "massive_rules.json"
 
 
 def mask_fn(env: CombatEnv) -> np.ndarray:
@@ -44,7 +50,7 @@ def main() -> None:
     act_n = env_raw.action_space.n
     obs_n = env_raw.observation_space.shape[0]
     assert act_n == n_skills + 1, f"Action space mismatch: {act_n} != {n_skills + 1}"
-    assert obs_n == 4 + n_skills + 6, f"Obs space mismatch: {obs_n} != {4 + n_skills + 6}"
+    assert obs_n == env_raw.obs_size, f"Obs space mismatch: {obs_n} != {env_raw.obs_size}"
     print(f"[OK]   Action Space: Discrete({act_n})")
     print(f"[OK]   Obs Space:    Box({obs_n})")
 

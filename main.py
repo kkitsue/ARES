@@ -33,7 +33,7 @@ from rich.prompt import IntPrompt, Prompt
 from rich.table import Table
 from rich.text import Text
 
-from models import (
+from ares.models import (
     BalanceReport,
     Skill,
     SkillType,
@@ -42,12 +42,14 @@ from models import (
     default_player,
     default_skills,
 )
-from rules_manager import (
+from ares.rules_manager import (
     DEFAULT_RULES_PATH,
+    REPORTS_DIR,
     RulesPreset,
     apply_balance_recommendations,
     ensure_default_rules,
     load_rules,
+    resolve_preset_path,
     save_rules,
 )
 
@@ -147,7 +149,7 @@ def run_stress_test(
     """
     global _current_preset
     # Ленивый импорт, чтобы не замедлять загрузку меню
-    from ares_core import evaluate_agent, generate_balance_report, train_agent
+    from ares.ares_core import evaluate_agent, generate_balance_report, train_agent
 
     # Берём активный пресет
     active_preset = preset or _current_preset or ensure_default_rules()
@@ -703,7 +705,8 @@ def _export_markdown(report: BalanceReport) -> None:
             lines.append(f"- Обоснование: {rec.reason}")
             lines.append("")
 
-    path = Path("report.md")
+    REPORTS_DIR.mkdir(parents=True, exist_ok=True)
+    path = REPORTS_DIR / "report.md"
     path.write_text("\n".join(lines), encoding="utf-8")
     console.print(
         f"[green][OK] Отчёт сохранён в файл: [bold]{path.resolve()}[/bold][/green]"
@@ -712,7 +715,8 @@ def _export_markdown(report: BalanceReport) -> None:
 
 def _export_json(report: BalanceReport) -> None:
     """Экспортирует отчёт в формате JSON (используя Pydantic v2 model_dump)."""
-    path = Path("report.json")
+    REPORTS_DIR.mkdir(parents=True, exist_ok=True)
+    path = REPORTS_DIR / "report.json"
     data = report.model_dump()
     path.write_text(
         json.dumps(data, ensure_ascii=False, indent=2),
@@ -761,7 +765,7 @@ def load_rules_interactive() -> bool:
     if not path_str.strip():
         path_str = str(DEFAULT_RULES_PATH)
 
-    path = Path(path_str.strip())
+    path = resolve_preset_path(path_str.strip())
 
     if not path.exists():
         console.print(
@@ -957,41 +961,38 @@ def main() -> None:
 
 
         if choice == "8":
-            from reliability_test import run_reliability_suite
+            from tests.reliability_test import run_reliability_suite
             try:
                 run_reliability_suite()
             except Exception as e:
                 console.print(f"[red]Ошибка при оценке надежности ПО: {e}[/red]")
 
         elif choice == "9":
-            import json
-            from tournament import run_round_robin_tournament
-            from analytics import export_tournament_heatmap
-            from rules_manager import load_rules
-            from pathlib import Path
-            
+            from ares.tournament import run_round_robin_tournament
+            from ares.analytics import export_tournament_heatmap
+
             try:
-                preset_path = Path("dnd_archetypes.json")
+                preset_path = resolve_preset_path("dnd_archetypes.json")
                 if not preset_path.exists():
                     console.print("[red]Файл dnd_archetypes.json не найден![/red]")
                     continue
-                    
+
                 console.print(Panel("[bold cyan]Запуск турнира между архетипами...[/bold cyan]", border_style="cyan"))
                 preset = load_rules(preset_path)
                 archetypes = getattr(preset, "enemies_pool", [])
-                
+
                 if not archetypes:
                     console.print("[red]В пресете нет врагов (enemies_pool) для турнира.[/red]")
                     continue
-                    
+
                 res = run_round_robin_tournament(archetypes, preset.combat_config, n_episodes=100)
                 heatmap_path = export_tournament_heatmap(res["matrix"], res["archetype_names"])
-                
-                console.print(f"\n[bold green]Турнир завершён![/bold green]")
+
+                console.print("\n[bold green]Турнир завершён![/bold green]")
                 console.print(f"Meta-Game Variance (Дисперсия): [yellow]{res['meta_variance']:.4f}[/yellow]")
                 console.print(f"Meta-Game Entropy: [yellow]{res['meta_entropy']:.4f}[/yellow]")
                 console.print(f"[dim]Тепловая карта сохранена в {heatmap_path}[/dim]")
-                
+
             except Exception as e:
                 console.print(f"[red]Ошибка при запуске турнира: {e}[/red]")
 
@@ -1003,10 +1004,8 @@ def main() -> None:
 
         elif choice == "7":
             # Автономная оптимизация
-            from rich.prompt import IntPrompt
-            from ares_core import run_closed_loop_optimization
-            from rules_manager import save_rules
-            
+            from ares.ares_core import run_closed_loop_optimization
+
             console.print(
                 Panel(
                     "[bold]Фаза Автономной оптимизации (Closed-Loop)[/bold]\n"
@@ -1015,18 +1014,18 @@ def main() -> None:
                     border_style="purple",
                 )
             )
-            
+
             max_iter = IntPrompt.ask("[bold yellow]Введите лимит итераций[/bold yellow]", default=5)
             console.print(f"\n[dim]Запуск {max_iter} итераций оптимизации...[/dim]")
-            
+
             _current_preset, history = run_closed_loop_optimization(
                 preset=_current_preset,
                 max_iterations=max_iter,
                 target_win_rate_range=(45.0, 55.0)
             )
-            
-            # Сохранение обновленного пресета
-            out_file = Path("optimized_rules.json")
+
+            # Сохранение обновлённого пресета в reports/
+            out_file = REPORTS_DIR / "optimized_rules.json"
             save_rules(_current_preset, out_file)
             console.print(f"\n[bold green]Оптимизированный пресет сохранен в {out_file}[/bold green]")
             console.print("[dim]Графики сходимости сохранены в reports/convergence_history.png[/dim]")

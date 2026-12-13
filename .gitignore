@@ -38,6 +38,8 @@ venv.bak/
 # Logs & temporary files
 *.log
 scratch/
+inputs.txt
+test.txt
 
 # Models & checkpoints: keep .gitkeep and main trained agent
 models/*

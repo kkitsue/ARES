@@ -3,7 +3,8 @@
   "combat_config": {
     "max_turns": 30,
     "mp_regen": 10,
-    "is_stochastic": true
+    "is_stochastic": true,
+    "max_actions_per_turn": 1
   },
   "player": {
     "name": "Игрок",
@@ -29,7 +30,11 @@
         "target_self": false,
         "delivery_type": "attack_roll",
         "dc": 13,
-        "half_on_save": true
+        "half_on_save": true,
+        "resource_costs": {},
+        "damage_formula": null,
+        "resolution_type": "d20_over",
+        "resolution_params": {}
       },
       {
         "name": "Рубящий удар",
@@ -43,7 +48,13 @@
         "target_self": false,
         "delivery_type": "attack_roll",
         "dc": 13,
-        "half_on_save": true
+        "half_on_save": true,
+        "resource_costs": {
+          "mp": 5
+        },
+        "damage_formula": null,
+        "resolution_type": "d20_over",
+        "resolution_params": {}
       },
       {
         "name": "Двойной удар",
@@ -57,7 +68,13 @@
         "target_self": false,
         "delivery_type": "attack_roll",
         "dc": 13,
-        "half_on_save": true
+        "half_on_save": true,
+        "resource_costs": {
+          "mp": 10
+        },
+        "damage_formula": null,
+        "resolution_type": "d20_over",
+        "resolution_params": {}
       },
       {
         "name": "Сокрушающий удар",
@@ -71,7 +88,13 @@
         "target_self": false,
         "delivery_type": "attack_roll",
         "dc": 13,
-        "half_on_save": true
+        "half_on_save": true,
+        "resource_costs": {
+          "mp": 15
+        },
+        "damage_formula": null,
+        "resolution_type": "d20_over",
+        "resolution_params": {}
       },
       {
         "name": "Раскол брони",
@@ -90,7 +113,13 @@
         "target_self": false,
         "delivery_type": "attack_roll",
         "dc": 13,
-        "half_on_save": true
+        "half_on_save": true,
+        "resource_costs": {
+          "mp": 10
+        },
+        "damage_formula": null,
+        "resolution_type": "d20_over",
+        "resolution_params": {}
       },
       {
         "name": "Оглушающий удар",
@@ -109,7 +138,13 @@
         "target_self": false,
         "delivery_type": "attack_roll",
         "dc": 13,
-        "half_on_save": true
+        "half_on_save": true,
+        "resource_costs": {
+          "mp": 15
+        },
+        "damage_formula": null,
+        "resolution_type": "d20_over",
+        "resolution_params": {}
       },
       {
         "name": "Свирепый натиск",
@@ -123,7 +158,13 @@
         "target_self": false,
         "delivery_type": "attack_roll",
         "dc": 13,
-        "half_on_save": true
+        "half_on_save": true,
+        "resource_costs": {
+          "mp": 20
+        },
+        "damage_formula": null,
+        "resolution_type": "d20_over",
+        "resolution_params": {}
       },
       {
         "name": "Вихрь клинков",
@@ -137,7 +178,13 @@
         "target_self": false,
         "delivery_type": "attack_roll",
         "dc": 13,
-        "half_on_save": true
+        "half_on_save": true,
+        "resource_costs": {
+          "mp": 20
+        },
+        "damage_formula": null,
+        "resolution_type": "d20_over",
+        "resolution_params": {}
       },
       {
         "name": "Казнь",
@@ -151,7 +198,13 @@
         "target_self": false,
         "delivery_type": "attack_roll",
         "dc": 13,
-        "half_on_save": true
+        "half_on_save": true,
+        "resource_costs": {
+          "mp": 25
+        },
+        "damage_formula": null,
+        "resolution_type": "d20_over",
+        "resolution_params": {}
       },
       {
         "name": "Геройский удар",
@@ -165,7 +218,13 @@
         "target_self": false,
         "delivery_type": "attack_roll",
         "dc": 13,
-        "half_on_save": true
+        "half_on_save": true,
+        "resource_costs": {
+          "mp": 30
+        },
+        "damage_formula": null,
+        "resolution_type": "d20_over",
+        "resolution_params": {}
       },
       {
         "name": "Искра",
@@ -179,7 +238,13 @@
         "target_self": false,
         "delivery_type": "attack_roll",
         "dc": 13,
-        "half_on_save": true
+        "half_on_save": true,
+        "resource_costs": {
+          "mp": 5
+        },
+        "damage_formula": null,
+        "resolution_type": "d20_over",
+        "resolution_params": {}
       },
       {
         "name": "Огненный заряд",
@@ -193,7 +258,13 @@
         "target_self": false,
         "delivery_type": "attack_roll",
         "dc": 13,
-        "half_on_save": true
+        "half_on_save": true,
+        "resource_costs": {
+          "mp": 10
+        },
+        "damage_formula": null,
+        "resolution_type": "d20_over",
+        "resolution_params": {}
       },
       {
         "name": "Огненный шар",
@@ -212,7 +283,13 @@
         "target_self": false,
         "delivery_type": "attack_roll",
         "dc": 13,
-        "half_on_save": true
+        "half_on_save": true,
+        "resource_costs": {
+          "mp": 20
+        },
+        "damage_formula": null,
+        "resolution_type": "d20_over",
+        "resolution_params": {}
       },
       {
         "name": "Пылающая стрела",
@@ -231,7 +308,13 @@
         "target_self": false,
         "delivery_type": "attack_roll",
         "dc": 13,
-        "half_on_save": true
+        "half_on_save": true,
+        "resource_costs": {
+          "mp": 15
+        },
+        "damage_formula": null,
+        "resolution_type": "d20_over",
+        "resolution_params": {}
       },
       {
         "name": "Огненная буря",
@@ -250,7 +333,13 @@
         "target_self": false,
         "delivery_type": "attack_roll",
         "dc": 13,
-        "half_on_save": true
+        "half_on_save": true,
+        "resource_costs": {
+          "mp": 35
+        },
+        "damage_formula": null,
+        "resolution_type": "d20_over",
+        "resolution_params": {}
       },
       {
         "name": "Пиробомба",
@@ -264,7 +353,13 @@
         "target_self": false,
         "delivery_type": "attack_roll",
         "dc": 13,
-        "half_on_save": true
+        "half_on_save": true,
+        "resource_costs": {
+          "mp": 25
+        },
+        "damage_formula": null,
+        "resolution_type": "d20_over",
+        "resolution_params": {}
       },
       {
         "name": "Жертвенный огонь",
@@ -283,7 +378,13 @@
         "target_self": false,
         "delivery_type": "attack_roll",
         "dc": 13,
-        "half_on_save": true
+        "half_on_save": true,
+        "resource_costs": {
+          "mp": 40
+        },
+        "damage_formula": null,
+        "resolution_type": "d20_over",
+        "resolution_params": {}
       },
       {
         "name": "Метеор",
@@ -297,7 +398,13 @@
         "target_self": false,
         "delivery_type": "attack_roll",
         "dc": 13,
-        "half_on_save": true
+        "half_on_save": true,
+        "resource_costs": {
+          "mp": 55
+        },
+        "damage_formula": null,
+        "resolution_type": "d20_over",
+        "resolution_params": {}
       },
       {
         "name": "Ледяная игла",
@@ -311,7 +418,13 @@
         "target_self": false,
         "delivery_type": "attack_roll",
         "dc": 13,
-        "half_on_save": true
+        "half_on_save": true,
+        "resource_costs": {
+          "mp": 5
+        },
+        "damage_formula": null,
+        "resolution_type": "d20_over",
+        "resolution_params": {}
       },
       {
         "name": "Ледяная стрела",
@@ -330,7 +443,13 @@
         "target_self": false,
         "delivery_type": "attack_roll",
         "dc": 13,
-        "half_on_save": true
+        "half_on_save": true,
+        "resource_costs": {
+          "mp": 15
+        },
+        "damage_formula": null,
+        "resolution_type": "d20_over",
+        "resolution_params": {}
       },
       {
         "name": "Ледяная цепь",
@@ -349,7 +468,13 @@
         "target_self": false,
         "delivery_type": "attack_roll",
         "dc": 13,
-        "half_on_save": true
+        "half_on_save": true,
+        "resource_costs": {
+          "mp": 20
+        },
+        "damage_formula": null,
+        "resolution_type": "d20_over",
+        "resolution_params": {}
       },
       {
         "name": "Ледяные оковы",
@@ -368,7 +493,13 @@
         "target_self": false,
         "delivery_type": "attack_roll",
         "dc": 13,
-        "half_on_save": true
+        "half_on_save": true,
+        "resource_costs": {
+          "mp": 25
+        },
+        "damage_formula": null,
+        "resolution_type": "d20_over",
+        "resolution_params": {}
       },
       {
         "name": "Ледяной щит",
@@ -387,7 +518,13 @@
         "target_self": true,
         "delivery_type": "attack_roll",
         "dc": 13,
-        "half_on_save": true
+        "half_on_save": true,
+        "resource_costs": {
+          "mp": 25
+        },
+        "damage_formula": null,
+        "resolution_type": "d20_over",
+        "resolution_params": {}
       },
       {
         "name": "Ледяная броня",
@@ -406,7 +543,13 @@
         "target_self": true,
         "delivery_type": "attack_roll",
         "dc": 13,
-        "half_on_save": true
+        "half_on_save": true,
+        "resource_costs": {
+          "mp": 20
+        },
+        "damage_formula": null,
+        "resolution_type": "d20_over",
+        "resolution_params": {}
       },
       {
         "name": "Ледяное копьё",
@@ -420,7 +563,13 @@
         "target_self": false,
         "delivery_type": "attack_roll",
         "dc": 13,
-        "half_on_save": true
+        "half_on_save": true,
+        "resource_costs": {
+          "mp": 30
+        },
+        "damage_formula": null,
+        "resolution_type": "d20_over",
+        "resolution_params": {}
       },
       {
         "name": "Буран",
@@ -439,7 +588,13 @@
         "target_self": false,
         "delivery_type": "attack_roll",
         "dc": 13,
-        "half_on_save": true
+        "half_on_save": true,
+        "resource_costs": {
+          "mp": 45
+        },
+        "damage_formula": null,
+        "resolution_type": "d20_over",
+        "resolution_params": {}
       },
       {
         "name": "Ядовитый укол",
@@ -458,7 +613,13 @@
         "target_self": false,
         "delivery_type": "attack_roll",
         "dc": 13,
-        "half_on_save": true
+        "half_on_save": true,
+        "resource_costs": {
+          "mp": 5
+        },
+        "damage_formula": null,
+        "resolution_type": "d20_over",
+        "resolution_params": {}
       },
       {
         "name": "Ядовитый клинок",
@@ -477,7 +638,13 @@
         "target_self": false,
         "delivery_type": "attack_roll",
         "dc": 13,
-        "half_on_save": true
+        "half_on_save": true,
+        "resource_costs": {
+          "mp": 10
+        },
+        "damage_formula": null,
+        "resolution_type": "d20_over",
+        "resolution_params": {}
       },
       {
         "name": "Рассечение",
@@ -496,7 +663,13 @@
         "target_self": false,
         "delivery_type": "attack_roll",
         "dc": 13,
-        "half_on_save": true
+        "half_on_save": true,
+        "resource_costs": {
+          "mp": 15
+        },
+        "damage_formula": null,
+        "resolution_type": "d20_over",
+        "resolution_params": {}
       },
       {
         "name": "Смертельный яд",
@@ -515,7 +688,13 @@
         "target_self": false,
         "delivery_type": "attack_roll",
         "dc": 13,
-        "half_on_save": true
+        "half_on_save": true,
+        "resource_costs": {
+          "mp": 20
+        },
+        "damage_formula": null,
+        "resolution_type": "d20_over",
+        "resolution_params": {}
       },
       {
         "name": "Ночная охота",
@@ -529,7 +708,13 @@
         "target_self": false,
         "delivery_type": "attack_roll",
         "dc": 13,
-        "half_on_save": true
+        "half_on_save": true,
+        "resource_costs": {
+          "mp": 15
+        },
+        "damage_formula": null,
+        "resolution_type": "d20_over",
+        "resolution_params": {}
       },
       {
         "name": "Теневой рывок",
@@ -543,7 +728,13 @@
         "target_self": false,
         "delivery_type": "attack_roll",
         "dc": 13,
-        "half_on_save": true
+        "half_on_save": true,
+        "resource_costs": {
+          "mp": 20
+        },
+        "damage_formula": null,
+        "resolution_type": "d20_over",
+        "resolution_params": {}
       },
       {
         "name": "Боевой клич",
@@ -562,7 +753,13 @@
         "target_self": true,
         "delivery_type": "attack_roll",
         "dc": 13,
-        "half_on_save": true
+        "half_on_save": true,
+        "resource_costs": {
+          "mp": 20
+        },
+        "damage_formula": null,
+        "resolution_type": "d20_over",
+        "resolution_params": {}
       },
       {
         "name": "Смертельный удар",
@@ -576,7 +773,13 @@
         "target_self": false,
         "delivery_type": "attack_roll",
         "dc": 13,
-        "half_on_save": true
+        "half_on_save": true,
+        "resource_costs": {
+          "mp": 30
+        },
+        "damage_formula": null,
+        "resolution_type": "d20_over",
+        "resolution_params": {}
       },
       {
         "name": "Магическая искра",
@@ -590,7 +793,13 @@
         "target_self": false,
         "delivery_type": "attack_roll",
         "dc": 13,
-        "half_on_save": true
+        "half_on_save": true,
+        "resource_costs": {
+          "mp": 5
+        },
+        "damage_formula": null,
+        "resolution_type": "d20_over",
+        "resolution_params": {}
       },
       {
         "name": "Луч света",
@@ -604,7 +813,13 @@
         "target_self": false,
         "delivery_type": "attack_roll",
         "dc": 13,
-        "half_on_save": true
+        "half_on_save": true,
+        "resource_costs": {
+          "mp": 10
+        },
+        "damage_formula": null,
+        "resolution_type": "d20_over",
+        "resolution_params": {}
       },
       {
         "name": "Астральный барьер",
@@ -623,7 +838,13 @@
         "target_self": true,
         "delivery_type": "attack_roll",
         "dc": 13,
-        "half_on_save": true
+        "half_on_save": true,
+        "resource_costs": {
+          "mp": 25
+        },
+        "damage_formula": null,
+        "resolution_type": "d20_over",
+        "resolution_params": {}
       },
       {
         "name": "Каменная стойка",
@@ -642,7 +863,13 @@
         "target_self": true,
         "delivery_type": "attack_roll",
         "dc": 13,
-        "half_on_save": true
+        "half_on_save": true,
+        "resource_costs": {
+          "mp": 15
+        },
+        "damage_formula": null,
+        "resolution_type": "d20_over",
+        "resolution_params": {}
       },
       {
         "name": "Благословение",
@@ -661,7 +888,13 @@
         "target_self": true,
         "delivery_type": "attack_roll",
         "dc": 13,
-        "half_on_save": true
+        "half_on_save": true,
+        "resource_costs": {
+          "mp": 20
+        },
+        "damage_formula": null,
+        "resolution_type": "d20_over",
+        "resolution_params": {}
       },
       {
         "name": "Священный щит",
@@ -680,7 +913,13 @@
         "target_self": true,
         "delivery_type": "attack_roll",
         "dc": 13,
-        "half_on_save": true
+        "half_on_save": true,
+        "resource_costs": {
+          "mp": 35
+        },
+        "damage_formula": null,
+        "resolution_type": "d20_over",
+        "resolution_params": {}
       },
       {
         "name": "Возмездие",
@@ -694,7 +933,13 @@
         "target_self": false,
         "delivery_type": "attack_roll",
         "dc": 13,
-        "half_on_save": true
+        "half_on_save": true,
+        "resource_costs": {
+          "mp": 30
+        },
+        "damage_formula": null,
+        "resolution_type": "d20_over",
+        "resolution_params": {}
       },
       {
         "name": "Свет Справедливости",
@@ -708,7 +953,13 @@
         "target_self": false,
         "delivery_type": "attack_roll",
         "dc": 13,
-        "half_on_save": true
+        "half_on_save": true,
+        "resource_costs": {
+          "mp": 40
+        },
+        "damage_formula": null,
+        "resolution_type": "d20_over",
+        "resolution_params": {}
       },
       {
         "name": "Тёмный импульс",
@@ -727,7 +978,13 @@
         "target_self": false,
         "delivery_type": "attack_roll",
         "dc": 13,
-        "half_on_save": true
+        "half_on_save": true,
+        "resource_costs": {
+          "mp": 20
+        },
+        "damage_formula": null,
+        "resolution_type": "d20_over",
+        "resolution_params": {}
       },
       {
         "name": "Хаотический взрыв",
@@ -741,7 +998,13 @@
         "target_self": false,
         "delivery_type": "attack_roll",
         "dc": 13,
-        "half_on_save": true
+        "half_on_save": true,
+        "resource_costs": {
+          "mp": 30
+        },
+        "damage_formula": null,
+        "resolution_type": "d20_over",
+        "resolution_params": {}
       },
       {
         "name": "Поглощение душ",
@@ -760,7 +1023,13 @@
         "target_self": false,
         "delivery_type": "attack_roll",
         "dc": 13,
-        "half_on_save": true
+        "half_on_save": true,
+        "resource_costs": {
+          "mp": 25
+        },
+        "damage_formula": null,
+        "resolution_type": "d20_over",
+        "resolution_params": {}
       },
       {
         "name": "Разрыв реальности",
@@ -774,7 +1043,13 @@
         "target_self": false,
         "delivery_type": "attack_roll",
         "dc": 13,
-        "half_on_save": true
+        "half_on_save": true,
+        "resource_costs": {
+          "mp": 40
+        },
+        "damage_formula": null,
+        "resolution_type": "d20_over",
+        "resolution_params": {}
       },
       {
         "name": "Проклятие распада",
@@ -793,7 +1068,13 @@
         "target_self": false,
         "delivery_type": "attack_roll",
         "dc": 13,
-        "half_on_save": true
+        "half_on_save": true,
+        "resource_costs": {
+          "mp": 30
+        },
+        "damage_formula": null,
+        "resolution_type": "d20_over",
+        "resolution_params": {}
       },
       {
         "name": "Темпоральный удар",
@@ -812,7 +1093,13 @@
         "target_self": false,
         "delivery_type": "attack_roll",
         "dc": 13,
-        "half_on_save": true
+        "half_on_save": true,
+        "resource_costs": {
+          "mp": 45
+        },
+        "damage_formula": null,
+        "resolution_type": "d20_over",
+        "resolution_params": {}
       },
       {
         "name": "Уничтожение",
@@ -826,7 +1113,13 @@
         "target_self": false,
         "delivery_type": "attack_roll",
         "dc": 13,
-        "half_on_save": true
+        "half_on_save": true,
+        "resource_costs": {
+          "mp": 60
+        },
+        "damage_formula": null,
+        "resolution_type": "d20_over",
+        "resolution_params": {}
       },
       {
         "name": "Апокалипсис",
@@ -840,7 +1133,13 @@
         "target_self": false,
         "delivery_type": "attack_roll",
         "dc": 13,
-        "half_on_save": true
+        "half_on_save": true,
+        "resource_costs": {
+          "mp": 80
+        },
+        "damage_formula": null,
+        "resolution_type": "d20_over",
+        "resolution_params": {}
       }
     ],
     "cooldowns": [
@@ -896,7 +1195,14 @@
       0
     ],
     "active_effects": [],
-    "shield": 0
+    "shield": 0,
+    "resources": {
+      "mp": 150
+    },
+    "max_resources": {
+      "mp": 150
+    },
+    "resource_regen": {}
   },
   "enemy": {
     "name": "Враг",
@@ -922,7 +1228,11 @@
         "target_self": false,
         "delivery_type": "attack_roll",
         "dc": 13,
-        "half_on_save": true
+        "half_on_save": true,
+        "resource_costs": {},
+        "damage_formula": null,
+        "resolution_type": "d20_over",
+        "resolution_params": {}
       },
       {
         "name": "Рубящий удар",
@@ -936,7 +1246,13 @@
         "target_self": false,
         "delivery_type": "attack_roll",
         "dc": 13,
-        "half_on_save": true
+        "half_on_save": true,
+        "resource_costs": {
+          "mp": 5
+        },
+        "damage_formula": null,
+        "resolution_type": "d20_over",
+        "resolution_params": {}
       },
       {
         "name": "Двойной удар",
@@ -950,7 +1266,13 @@
         "target_self": false,
         "delivery_type": "attack_roll",
         "dc": 13,
-        "half_on_save": true
+        "half_on_save": true,
+        "resource_costs": {
+          "mp": 10
+        },
+        "damage_formula": null,
+        "resolution_type": "d20_over",
+        "resolution_params": {}
       },
       {
         "name": "Сокрушающий удар",
@@ -964,7 +1286,13 @@
         "target_self": false,
         "delivery_type": "attack_roll",
         "dc": 13,
-        "half_on_save": true
+        "half_on_save": true,
+        "resource_costs": {
+          "mp": 15
+        },
+        "damage_formula": null,
+        "resolution_type": "d20_over",
+        "resolution_params": {}
       },
       {
         "name": "Раскол брони",
@@ -983,7 +1311,13 @@
         "target_self": false,
         "delivery_type": "attack_roll",
         "dc": 13,
-        "half_on_save": true
+        "half_on_save": true,
+        "resource_costs": {
+          "mp": 10
+        },
+        "damage_formula": null,
+        "resolution_type": "d20_over",
+        "resolution_params": {}
       },
       {
         "name": "Оглушающий удар",
@@ -1002,7 +1336,13 @@
         "target_self": false,
         "delivery_type": "attack_roll",
         "dc": 13,
-        "half_on_save": true
+        "half_on_save": true,
+        "resource_costs": {
+          "mp": 15
+        },
+        "damage_formula": null,
+        "resolution_type": "d20_over",
+        "resolution_params": {}
       },
       {
         "name": "Свирепый натиск",
@@ -1016,7 +1356,13 @@
         "target_self": false,
         "delivery_type": "attack_roll",
         "dc": 13,
-        "half_on_save": true
+        "half_on_save": true,
+        "resource_costs": {
+          "mp": 20
+        },
+        "damage_formula": null,
+        "resolution_type": "d20_over",
+        "resolution_params": {}
       },
       {
         "name": "Вихрь клинков",
@@ -1030,7 +1376,13 @@
         "target_self": false,
         "delivery_type": "attack_roll",
         "dc": 13,
-        "half_on_save": true
+        "half_on_save": true,
+        "resource_costs": {
+          "mp": 20
+        },
+        "damage_formula": null,
+        "resolution_type": "d20_over",
+        "resolution_params": {}
       },
       {
         "name": "Казнь",
@@ -1044,7 +1396,13 @@
         "target_self": false,
         "delivery_type": "attack_roll",
         "dc": 13,
-        "half_on_save": true
+        "half_on_save": true,
+        "resource_costs": {
+          "mp": 25
+        },
+        "damage_formula": null,
+        "resolution_type": "d20_over",
+        "resolution_params": {}
       },
       {
         "name": "Геройский удар",
@@ -1058,7 +1416,13 @@
         "target_self": false,
         "delivery_type": "attack_roll",
         "dc": 13,
-        "half_on_save": true
+        "half_on_save": true,
+        "resource_costs": {
+          "mp": 30
+        },
+        "damage_formula": null,
+        "resolution_type": "d20_over",
+        "resolution_params": {}
       },
       {
         "name": "Искра",
@@ -1072,7 +1436,13 @@
         "target_self": false,
         "delivery_type": "attack_roll",
         "dc": 13,
-        "half_on_save": true
+        "half_on_save": true,
+        "resource_costs": {
+          "mp": 5
+        },
+        "damage_formula": null,
+        "resolution_type": "d20_over",
+        "resolution_params": {}
       },
       {
         "name": "Огненный заряд",
@@ -1086,7 +1456,13 @@
         "target_self": false,
         "delivery_type": "attack_roll",
         "dc": 13,
-        "half_on_save": true
+        "half_on_save": true,
+        "resource_costs": {
+          "mp": 10
+        },
+        "damage_formula": null,
+        "resolution_type": "d20_over",
+        "resolution_params": {}
       },
       {
         "name": "Огненный шар",
@@ -1105,7 +1481,13 @@
         "target_self": false,
         "delivery_type": "attack_roll",
         "dc": 13,
-        "half_on_save": true
+        "half_on_save": true,
+        "resource_costs": {
+          "mp": 20
+        },
+        "damage_formula": null,
+        "resolution_type": "d20_over",
+        "resolution_params": {}
       },
       {
         "name": "Пылающая стрела",
@@ -1124,7 +1506,13 @@
         "target_self": false,
         "delivery_type": "attack_roll",
         "dc": 13,
-        "half_on_save": true
+        "half_on_save": true,
+        "resource_costs": {
+          "mp": 15
+        },
+        "damage_formula": null,
+        "resolution_type": "d20_over",
+        "resolution_params": {}
       },
       {
         "name": "Огненная буря",
@@ -1143,7 +1531,13 @@
         "target_self": false,
         "delivery_type": "attack_roll",
         "dc": 13,
-        "half_on_save": true
+        "half_on_save": true,
+        "resource_costs": {
+          "mp": 35
+        },
+        "damage_formula": null,
+        "resolution_type": "d20_over",
+        "resolution_params": {}
       },
       {
         "name": "Пиробомба",
@@ -1157,7 +1551,13 @@
         "target_self": false,
         "delivery_type": "attack_roll",
         "dc": 13,
-        "half_on_save": true
+        "half_on_save": true,
+        "resource_costs": {
+          "mp": 25
+        },
+        "damage_formula": null,
+        "resolution_type": "d20_over",
+        "resolution_params": {}
       },
       {
         "name": "Жертвенный огонь",
@@ -1176,7 +1576,13 @@
         "target_self": false,
         "delivery_type": "attack_roll",
         "dc": 13,
-        "half_on_save": true
+        "half_on_save": true,
+        "resource_costs": {
+          "mp": 40
+        },
+        "damage_formula": null,
+        "resolution_type": "d20_over",
+        "resolution_params": {}
       },
       {
         "name": "Метеор",
@@ -1190,7 +1596,13 @@
         "target_self": false,
         "delivery_type": "attack_roll",
         "dc": 13,
-        "half_on_save": true
+        "half_on_save": true,
+        "resource_costs": {
+          "mp": 55
+        },
+        "damage_formula": null,
+        "resolution_type": "d20_over",
+        "resolution_params": {}
       },
       {
         "name": "Ледяная игла",
@@ -1204,7 +1616,13 @@
         "target_self": false,
         "delivery_type": "attack_roll",
         "dc": 13,
-        "half_on_save": true
+        "half_on_save": true,
+        "resource_costs": {
+          "mp": 5
+        },
+        "damage_formula": null,
+        "resolution_type": "d20_over",
+        "resolution_params": {}
       },
       {
         "name": "Ледяная стрела",
@@ -1223,7 +1641,13 @@
         "target_self": false,
         "delivery_type": "attack_roll",
         "dc": 13,
-        "half_on_save": true
+        "half_on_save": true,
+        "resource_costs": {
+          "mp": 15
+        },
+        "damage_formula": null,
+        "resolution_type": "d20_over",
+        "resolution_params": {}
       },
       {
         "name": "Ледяная цепь",
@@ -1242,7 +1666,13 @@
         "target_self": false,
         "delivery_type": "attack_roll",
         "dc": 13,
-        "half_on_save": true
+        "half_on_save": true,
+        "resource_costs": {
+          "mp": 20
+        },
+        "damage_formula": null,
+        "resolution_type": "d20_over",
+        "resolution_params": {}
       },
       {
         "name": "Ледяные оковы",
@@ -1261,7 +1691,13 @@
         "target_self": false,
         "delivery_type": "attack_roll",
         "dc": 13,
-        "half_on_save": true
+        "half_on_save": true,
+        "resource_costs": {
+          "mp": 25
+        },
+        "damage_formula": null,
+        "resolution_type": "d20_over",
+        "resolution_params": {}
       },
       {
         "name": "Ледяной щит",
@@ -1280,7 +1716,13 @@
         "target_self": true,
         "delivery_type": "attack_roll",
         "dc": 13,
-        "half_on_save": true
+        "half_on_save": true,
+        "resource_costs": {
+          "mp": 25
+        },
+        "damage_formula": null,
+        "resolution_type": "d20_over",
+        "resolution_params": {}
       },
       {
         "name": "Ледяная броня",
@@ -1299,7 +1741,13 @@
         "target_self": true,
         "delivery_type": "attack_roll",
         "dc": 13,
-        "half_on_save": true
+        "half_on_save": true,
+        "resource_costs": {
+          "mp": 20
+        },
+        "damage_formula": null,
+        "resolution_type": "d20_over",
+        "resolution_params": {}
       },
       {
         "name": "Ледяное копьё",
@@ -1313,7 +1761,13 @@
         "target_self": false,
         "delivery_type": "attack_roll",
         "dc": 13,
-        "half_on_save": true
+        "half_on_save": true,
+        "resource_costs": {
+          "mp": 30
+        },
+        "damage_formula": null,
+        "resolution_type": "d20_over",
+        "resolution_params": {}
       },
       {
         "name": "Буран",
@@ -1332,7 +1786,13 @@
         "target_self": false,
         "delivery_type": "attack_roll",
         "dc": 13,
-        "half_on_save": true
+        "half_on_save": true,
+        "resource_costs": {
+          "mp": 45
+        },
+        "damage_formula": null,
+        "resolution_type": "d20_over",
+        "resolution_params": {}
       },
       {
         "name": "Ядовитый укол",
@@ -1351,7 +1811,13 @@
         "target_self": false,
         "delivery_type": "attack_roll",
         "dc": 13,
-        "half_on_save": true
+        "half_on_save": true,
+        "resource_costs": {
+          "mp": 5
+        },
+        "damage_formula": null,
+        "resolution_type": "d20_over",
+        "resolution_params": {}
       },
       {
         "name": "Ядовитый клинок",
@@ -1370,7 +1836,13 @@
         "target_self": false,
         "delivery_type": "attack_roll",
         "dc": 13,
-        "half_on_save": true
+        "half_on_save": true,
+        "resource_costs": {
+          "mp": 10
+        },
+        "damage_formula": null,
+        "resolution_type": "d20_over",
+        "resolution_params": {}
       },
       {
         "name": "Рассечение",
@@ -1389,7 +1861,13 @@
         "target_self": false,
         "delivery_type": "attack_roll",
         "dc": 13,
-        "half_on_save": true
+        "half_on_save": true,
+        "resource_costs": {
+          "mp": 15
+        },
+        "damage_formula": null,
+        "resolution_type": "d20_over",
+        "resolution_params": {}
       },
       {
         "name": "Смертельный яд",
@@ -1408,7 +1886,13 @@
         "target_self": false,
         "delivery_type": "attack_roll",
         "dc": 13,
-        "half_on_save": true
+        "half_on_save": true,
+        "resource_costs": {
+          "mp": 20
+        },
+        "damage_formula": null,
+        "resolution_type": "d20_over",
+        "resolution_params": {}
       },
       {
         "name": "Ночная охота",
@@ -1422,7 +1906,13 @@
         "target_self": false,
         "delivery_type": "attack_roll",
         "dc": 13,
-        "half_on_save": true
+        "half_on_save": true,
+        "resource_costs": {
+          "mp": 15
+        },
+        "damage_formula": null,
+        "resolution_type": "d20_over",
+        "resolution_params": {}
       },
       {
         "name": "Теневой рывок",
@@ -1436,7 +1926,13 @@
         "target_self": false,
         "delivery_type": "attack_roll",
         "dc": 13,
-        "half_on_save": true
+        "half_on_save": true,
+        "resource_costs": {
+          "mp": 20
+        },
+        "damage_formula": null,
+        "resolution_type": "d20_over",
+        "resolution_params": {}
       },
       {
         "name": "Боевой клич",
@@ -1455,7 +1951,13 @@
         "target_self": true,
         "delivery_type": "attack_roll",
         "dc": 13,
-        "half_on_save": true
+        "half_on_save": true,
+        "resource_costs": {
+          "mp": 20
+        },
+        "damage_formula": null,
+        "resolution_type": "d20_over",
+        "resolution_params": {}
       },
       {
         "name": "Смертельный удар",
@@ -1469,7 +1971,13 @@
         "target_self": false,
         "delivery_type": "attack_roll",
         "dc": 13,
-        "half_on_save": true
+        "half_on_save": true,
+        "resource_costs": {
+          "mp": 30
+        },
+        "damage_formula": null,
+        "resolution_type": "d20_over",
+        "resolution_params": {}
       },
       {
         "name": "Магическая искра",
@@ -1483,7 +1991,13 @@
         "target_self": false,
         "delivery_type": "attack_roll",
         "dc": 13,
-        "half_on_save": true
+        "half_on_save": true,
+        "resource_costs": {
+          "mp": 5
+        },
+        "damage_formula": null,
+        "resolution_type": "d20_over",
+        "resolution_params": {}
       },
       {
         "name": "Луч света",
@@ -1497,7 +2011,13 @@
         "target_self": false,
         "delivery_type": "attack_roll",
         "dc": 13,
-        "half_on_save": true
+        "half_on_save": true,
+        "resource_costs": {
+          "mp": 10
+        },
+        "damage_formula": null,
+        "resolution_type": "d20_over",
+        "resolution_params": {}
       },
       {
         "name": "Астральный барьер",
@@ -1516,7 +2036,13 @@
         "target_self": true,
         "delivery_type": "attack_roll",
         "dc": 13,
-        "half_on_save": true
+        "half_on_save": true,
+        "resource_costs": {
+          "mp": 25
+        },
+        "damage_formula": null,
+        "resolution_type": "d20_over",
+        "resolution_params": {}
       },
       {
         "name": "Каменная стойка",
@@ -1535,7 +2061,13 @@
         "target_self": true,
         "delivery_type": "attack_roll",
         "dc": 13,
-        "half_on_save": true
+        "half_on_save": true,
+        "resource_costs": {
+          "mp": 15
+        },
+        "damage_formula": null,
+        "resolution_type": "d20_over",
+        "resolution_params": {}
       },
       {
         "name": "Благословение",
@@ -1554,7 +2086,13 @@
         "target_self": true,
         "delivery_type": "attack_roll",
         "dc": 13,
-        "half_on_save": true
+        "half_on_save": true,
+        "resource_costs": {
+          "mp": 20
+        },
+        "damage_formula": null,
+        "resolution_type": "d20_over",
+        "resolution_params": {}
       },
       {
         "name": "Священный щит",
@@ -1573,7 +2111,13 @@
         "target_self": true,
         "delivery_type": "attack_roll",
         "dc": 13,
-        "half_on_save": true
+        "half_on_save": true,
+        "resource_costs": {
+          "mp": 35
+        },
+        "damage_formula": null,
+        "resolution_type": "d20_over",
+        "resolution_params": {}
       },
       {
         "name": "Возмездие",
@@ -1587,7 +2131,13 @@
         "target_self": false,
         "delivery_type": "attack_roll",
         "dc": 13,
-        "half_on_save": true
+        "half_on_save": true,
+        "resource_costs": {
+          "mp": 30
+        },
+        "damage_formula": null,
+        "resolution_type": "d20_over",
+        "resolution_params": {}
       },
       {
         "name": "Свет Справедливости",
@@ -1601,7 +2151,13 @@
         "target_self": false,
         "delivery_type": "attack_roll",
         "dc": 13,
-        "half_on_save": true
+        "half_on_save": true,
+        "resource_costs": {
+          "mp": 40
+        },
+        "damage_formula": null,
+        "resolution_type": "d20_over",
+        "resolution_params": {}
       },
       {
         "name": "Тёмный импульс",
@@ -1620,7 +2176,13 @@
         "target_self": false,
         "delivery_type": "attack_roll",
         "dc": 13,
-        "half_on_save": true
+        "half_on_save": true,
+        "resource_costs": {
+          "mp": 20
+        },
+        "damage_formula": null,
+        "resolution_type": "d20_over",
+        "resolution_params": {}
       },
       {
         "name": "Хаотический взрыв",
@@ -1634,7 +2196,13 @@
         "target_self": false,
         "delivery_type": "attack_roll",
         "dc": 13,
-        "half_on_save": true
+        "half_on_save": true,
+        "resource_costs": {
+          "mp": 30
+        },
+        "damage_formula": null,
+        "resolution_type": "d20_over",
+        "resolution_params": {}
       },
       {
         "name": "Поглощение душ",
@@ -1653,7 +2221,13 @@
         "target_self": false,
         "delivery_type": "attack_roll",
         "dc": 13,
-        "half_on_save": true
+        "half_on_save": true,
+        "resource_costs": {
+          "mp": 25
+        },
+        "damage_formula": null,
+        "resolution_type": "d20_over",
+        "resolution_params": {}
       },
       {
         "name": "Разрыв реальности",
@@ -1667,7 +2241,13 @@
         "target_self": false,
         "delivery_type": "attack_roll",
         "dc": 13,
-        "half_on_save": true
+        "half_on_save": true,
+        "resource_costs": {
+          "mp": 40
+        },
+        "damage_formula": null,
+        "resolution_type": "d20_over",
+        "resolution_params": {}
       },
       {
         "name": "Проклятие распада",
@@ -1686,7 +2266,13 @@
         "target_self": false,
         "delivery_type": "attack_roll",
         "dc": 13,
-        "half_on_save": true
+        "half_on_save": true,
+        "resource_costs": {
+          "mp": 30
+        },
+        "damage_formula": null,
+        "resolution_type": "d20_over",
+        "resolution_params": {}
       },
       {
         "name": "Темпоральный удар",
@@ -1705,7 +2291,13 @@
         "target_self": false,
         "delivery_type": "attack_roll",
         "dc": 13,
-        "half_on_save": true
+        "half_on_save": true,
+        "resource_costs": {
+          "mp": 45
+        },
+        "damage_formula": null,
+        "resolution_type": "d20_over",
+        "resolution_params": {}
       },
       {
         "name": "Уничтожение",
@@ -1719,7 +2311,13 @@
         "target_self": false,
         "delivery_type": "attack_roll",
         "dc": 13,
-        "half_on_save": true
+        "half_on_save": true,
+        "resource_costs": {
+          "mp": 60
+        },
+        "damage_formula": null,
+        "resolution_type": "d20_over",
+        "resolution_params": {}
       },
       {
         "name": "Апокалипсис",
@@ -1733,7 +2331,13 @@
         "target_self": false,
         "delivery_type": "attack_roll",
         "dc": 13,
-        "half_on_save": true
+        "half_on_save": true,
+        "resource_costs": {
+          "mp": 80
+        },
+        "damage_formula": null,
+        "resolution_type": "d20_over",
+        "resolution_params": {}
       }
     ],
     "cooldowns": [
@@ -1789,13 +2393,20 @@
       0
     ],
     "active_effects": [],
-    "shield": 0
+    "shield": 0,
+    "resources": {
+      "mp": 150
+    },
+    "max_resources": {
+      "mp": 150
+    },
+    "resource_regen": {}
   },
   "skills": [
     {
       "name": "Быстрый выпад",
       "cost": 0,
-      "damage": 26,
+      "damage": 24,
       "cooldown": 0,
       "skill_type": "Физ.",
       "crit_chance": 0.1,
@@ -1804,12 +2415,16 @@
       "target_self": false,
       "delivery_type": "attack_roll",
       "dc": 13,
-      "half_on_save": true
+      "half_on_save": true,
+      "resource_costs": {},
+      "damage_formula": null,
+      "resolution_type": "d20_over",
+      "resolution_params": {}
     },
     {
       "name": "Рубящий удар",
-      "cost": 2,
-      "damage": 36,
+      "cost": 3,
+      "damage": 33,
       "cooldown": 1,
       "skill_type": "Физ.",
       "crit_chance": 0.1,
@@ -1818,13 +2433,19 @@
       "target_self": false,
       "delivery_type": "attack_roll",
       "dc": 13,
-      "half_on_save": true
+      "half_on_save": true,
+      "resource_costs": {
+        "mp": 3
+      },
+      "damage_formula": null,
+      "resolution_type": "d20_over",
+      "resolution_params": {}
     },
     {
       "name": "Двойной удар",
-      "cost": 13,
+      "cost": 7,
       "damage": 42,
-      "cooldown": 4,
+      "cooldown": 2,
       "skill_type": "Физ.",
       "crit_chance": 0.15,
       "damage_variance": 0.15,
@@ -1832,12 +2453,18 @@
       "target_self": false,
       "delivery_type": "attack_roll",
       "dc": 13,
-      "half_on_save": true
+      "half_on_save": true,
+      "resource_costs": {
+        "mp": 7
+      },
+      "damage_formula": null,
+      "resolution_type": "d20_over",
+      "resolution_params": {}
     },
     {
       "name": "Сокрушающий удар",
-      "cost": 8,
-      "damage": 58,
+      "cost": 10,
+      "damage": 53,
       "cooldown": 2,
       "skill_type": "Физ.",
       "crit_chance": 0.12,
@@ -1846,12 +2473,18 @@
       "target_self": false,
       "delivery_type": "attack_roll",
       "dc": 13,
-      "half_on_save": true
+      "half_on_save": true,
+      "resource_costs": {
+        "mp": 10
+      },
+      "damage_formula": null,
+      "resolution_type": "d20_over",
+      "resolution_params": {}
     },
     {
       "name": "Раскол брони",
-      "cost": 6,
-      "damage": 28,
+      "cost": 7,
+      "damage": 26,
       "cooldown": 3,
       "skill_type": "Физ.",
       "crit_chance": 0.1,
@@ -1865,12 +2498,18 @@
       "target_self": false,
       "delivery_type": "attack_roll",
       "dc": 13,
-      "half_on_save": true
+      "half_on_save": true,
+      "resource_costs": {
+        "mp": 7
+      },
+      "damage_formula": null,
+      "resolution_type": "d20_over",
+      "resolution_params": {}
     },
     {
       "name": "Оглушающий удар",
-      "cost": 11,
-      "damage": 18,
+      "cost": 13,
+      "damage": 17,
       "cooldown": 6,
       "skill_type": "Физ.",
       "crit_chance": 0.1,
@@ -1884,12 +2523,18 @@
       "target_self": false,
       "delivery_type": "attack_roll",
       "dc": 13,
-      "half_on_save": true
+      "half_on_save": true,
+      "resource_costs": {
+        "mp": 13
+      },
+      "damage_formula": null,
+      "resolution_type": "d20_over",
+      "resolution_params": {}
     },
     {
       "name": "Свирепый натиск",
-      "cost": 11,
-      "damage": 52,
+      "cost": 13,
+      "damage": 48,
       "cooldown": 3,
       "skill_type": "Физ.",
       "crit_chance": 0.2,
@@ -1898,12 +2543,18 @@
       "target_self": false,
       "delivery_type": "attack_roll",
       "dc": 13,
-      "half_on_save": true
+      "half_on_save": true,
+      "resource_costs": {
+        "mp": 13
+      },
+      "damage_formula": null,
+      "resolution_type": "d20_over",
+      "resolution_params": {}
     },
     {
       "name": "Вихрь клинков",
-      "cost": 11,
-      "damage": 45,
+      "cost": 13,
+      "damage": 41,
       "cooldown": 4,
       "skill_type": "Физ.",
       "crit_chance": 0.15,
@@ -1912,13 +2563,19 @@
       "target_self": false,
       "delivery_type": "attack_roll",
       "dc": 13,
-      "half_on_save": true
+      "half_on_save": true,
+      "resource_costs": {
+        "mp": 13
+      },
+      "damage_formula": null,
+      "resolution_type": "d20_over",
+      "resolution_params": {}
     },
     {
       "name": "Казнь",
       "cost": 19,
-      "damage": 68,
-      "cooldown": 6,
+      "damage": 62,
+      "cooldown": 5,
       "skill_type": "Физ.",
       "crit_chance": 0.25,
       "damage_variance": 0.3,
@@ -1926,13 +2583,19 @@
       "target_self": false,
       "delivery_type": "attack_roll",
       "dc": 13,
-      "half_on_save": true
+      "half_on_save": true,
+      "resource_costs": {
+        "mp": 19
+      },
+      "damage_formula": null,
+      "resolution_type": "d20_over",
+      "resolution_params": {}
     },
     {
       "name": "Геройский удар",
-      "cost": 36,
+      "cost": 30,
       "damage": 51,
-      "cooldown": 10,
+      "cooldown": 8,
       "skill_type": "Физ.",
       "crit_chance": 0.3,
       "damage_variance": 0.2,
@@ -1940,12 +2603,18 @@
       "target_self": false,
       "delivery_type": "attack_roll",
       "dc": 13,
-      "half_on_save": true
+      "half_on_save": true,
+      "resource_costs": {
+        "mp": 30
+      },
+      "damage_formula": null,
+      "resolution_type": "d20_over",
+      "resolution_params": {}
     },
     {
       "name": "Искра",
-      "cost": 2,
-      "damage": 22,
+      "cost": 3,
+      "damage": 20,
       "cooldown": 0,
       "skill_type": "Маг.",
       "crit_chance": 0.05,
@@ -1954,12 +2623,18 @@
       "target_self": false,
       "delivery_type": "attack_roll",
       "dc": 13,
-      "half_on_save": true
+      "half_on_save": true,
+      "resource_costs": {
+        "mp": 3
+      },
+      "damage_formula": null,
+      "resolution_type": "d20_over",
+      "resolution_params": {}
     },
     {
       "name": "Огненный заряд",
-      "cost": 6,
-      "damage": 36,
+      "cost": 7,
+      "damage": 33,
       "cooldown": 1,
       "skill_type": "Маг.",
       "crit_chance": 0.05,
@@ -1968,12 +2643,18 @@
       "target_self": false,
       "delivery_type": "attack_roll",
       "dc": 13,
-      "half_on_save": true
+      "half_on_save": true,
+      "resource_costs": {
+        "mp": 7
+      },
+      "damage_formula": null,
+      "resolution_type": "d20_over",
+      "resolution_params": {}
     },
     {
       "name": "Огненный шар",
-      "cost": 11,
-      "damage": 49,
+      "cost": 13,
+      "damage": 45,
       "cooldown": 0,
       "skill_type": "Маг.",
       "crit_chance": 0.05,
@@ -1987,12 +2668,18 @@
       "target_self": false,
       "delivery_type": "attack_roll",
       "dc": 13,
-      "half_on_save": true
+      "half_on_save": true,
+      "resource_costs": {
+        "mp": 13
+      },
+      "damage_formula": null,
+      "resolution_type": "d20_over",
+      "resolution_params": {}
     },
     {
       "name": "Пылающая стрела",
-      "cost": 8,
-      "damage": 39,
+      "cost": 10,
+      "damage": 36,
       "cooldown": 2,
       "skill_type": "Маг.",
       "crit_chance": 0.05,
@@ -2006,13 +2693,19 @@
       "target_self": false,
       "delivery_type": "attack_roll",
       "dc": 13,
-      "half_on_save": true
+      "half_on_save": true,
+      "resource_costs": {
+        "mp": 10
+      },
+      "damage_formula": null,
+      "resolution_type": "d20_over",
+      "resolution_params": {}
     },
     {
       "name": "Огненная буря",
-      "cost": 26,
-      "damage": 48,
-      "cooldown": 6,
+      "cost": 29,
+      "damage": 44,
+      "cooldown": 5,
       "skill_type": "Маг.",
       "crit_chance": 0.05,
       "damage_variance": 0.1,
@@ -2025,12 +2718,18 @@
       "target_self": false,
       "delivery_type": "attack_roll",
       "dc": 13,
-      "half_on_save": true
+      "half_on_save": true,
+      "resource_costs": {
+        "mp": 29
+      },
+      "damage_formula": null,
+      "resolution_type": "d20_over",
+      "resolution_params": {}
     },
     {
       "name": "Пиробомба",
-      "cost": 13,
-      "damage": 58,
+      "cost": 16,
+      "damage": 53,
       "cooldown": 3,
       "skill_type": "Маг.",
       "crit_chance": 0.1,
@@ -2039,13 +2738,19 @@
       "target_self": false,
       "delivery_type": "attack_roll",
       "dc": 13,
-      "half_on_save": true
+      "half_on_save": true,
+      "resource_costs": {
+        "mp": 16
+      },
+      "damage_formula": null,
+      "resolution_type": "d20_over",
+      "resolution_params": {}
     },
     {
       "name": "Жертвенный огонь",
-      "cost": 47,
+      "cost": 41,
       "damage": 42,
-      "cooldown": 11,
+      "cooldown": 9,
       "skill_type": "Маг.",
       "crit_chance": 0.05,
       "damage_variance": 0.1,
@@ -2058,12 +2763,18 @@
       "target_self": false,
       "delivery_type": "attack_roll",
       "dc": 13,
-      "half_on_save": true
+      "half_on_save": true,
+      "resource_costs": {
+        "mp": 41
+      },
+      "damage_formula": null,
+      "resolution_type": "d20_over",
+      "resolution_params": {}
     },
     {
       "name": "Метеор",
-      "cost": 41,
-      "damage": 74,
+      "cost": 51,
+      "damage": 68,
       "cooldown": 10,
       "skill_type": "Маг.",
       "crit_chance": 0.05,
@@ -2072,12 +2783,18 @@
       "target_self": false,
       "delivery_type": "attack_roll",
       "dc": 13,
-      "half_on_save": true
+      "half_on_save": true,
+      "resource_costs": {
+        "mp": 51
+      },
+      "damage_formula": null,
+      "resolution_type": "d20_over",
+      "resolution_params": {}
     },
     {
       "name": "Ледяная игла",
-      "cost": 2,
-      "damage": 19,
+      "cost": 3,
+      "damage": 18,
       "cooldown": 0,
       "skill_type": "Маг.",
       "crit_chance": 0.05,
@@ -2086,13 +2803,19 @@
       "target_self": false,
       "delivery_type": "attack_roll",
       "dc": 13,
-      "half_on_save": true
+      "half_on_save": true,
+      "resource_costs": {
+        "mp": 3
+      },
+      "damage_formula": null,
+      "resolution_type": "d20_over",
+      "resolution_params": {}
     },
     {
       "name": "Ледяная стрела",
-      "cost": 24,
-      "damage": 17,
-      "cooldown": 7,
+      "cost": 21,
+      "damage": 20,
+      "cooldown": 6,
       "skill_type": "Маг.",
       "crit_chance": 0.05,
       "damage_variance": 0.1,
@@ -2105,13 +2828,19 @@
       "target_self": false,
       "delivery_type": "attack_roll",
       "dc": 13,
-      "half_on_save": true
+      "half_on_save": true,
+      "resource_costs": {
+        "mp": 21
+      },
+      "damage_formula": null,
+      "resolution_type": "d20_over",
+      "resolution_params": {}
     },
     {
       "name": "Ледяная цепь",
-      "cost": 23,
-      "damage": 22,
-      "cooldown": 9,
+      "cost": 25,
+      "damage": 20,
+      "cooldown": 8,
       "skill_type": "Маг.",
       "crit_chance": 0.05,
       "damage_variance": 0.1,
@@ -2124,12 +2853,18 @@
       "target_self": false,
       "delivery_type": "attack_roll",
       "dc": 13,
-      "half_on_save": true
+      "half_on_save": true,
+      "resource_costs": {
+        "mp": 25
+      },
+      "damage_formula": null,
+      "resolution_type": "d20_over",
+      "resolution_params": {}
     },
     {
       "name": "Ледяные оковы",
-      "cost": 18,
-      "damage": 25,
+      "cost": 22,
+      "damage": 23,
       "cooldown": 9,
       "skill_type": "Маг.",
       "crit_chance": 0.05,
@@ -2143,12 +2878,18 @@
       "target_self": false,
       "delivery_type": "attack_roll",
       "dc": 13,
-      "half_on_save": true
+      "half_on_save": true,
+      "resource_costs": {
+        "mp": 22
+      },
+      "damage_formula": null,
+      "resolution_type": "d20_over",
+      "resolution_params": {}
     },
     {
       "name": "Ледяной щит",
-      "cost": 13,
-      "damage": 3,
+      "cost": 16,
+      "damage": 2,
       "cooldown": 3,
       "skill_type": "Маг.",
       "crit_chance": 0.05,
@@ -2162,12 +2903,18 @@
       "target_self": true,
       "delivery_type": "attack_roll",
       "dc": 13,
-      "half_on_save": true
+      "half_on_save": true,
+      "resource_costs": {
+        "mp": 16
+      },
+      "damage_formula": null,
+      "resolution_type": "d20_over",
+      "resolution_params": {}
     },
     {
       "name": "Ледяная броня",
-      "cost": 11,
-      "damage": 3,
+      "cost": 13,
+      "damage": 2,
       "cooldown": 4,
       "skill_type": "Маг.",
       "crit_chance": 0.05,
@@ -2181,12 +2928,18 @@
       "target_self": true,
       "delivery_type": "attack_roll",
       "dc": 13,
-      "half_on_save": true
+      "half_on_save": true,
+      "resource_costs": {
+        "mp": 13
+      },
+      "damage_formula": null,
+      "resolution_type": "d20_over",
+      "resolution_params": {}
     },
     {
       "name": "Ледяное копьё",
-      "cost": 19,
-      "damage": 66,
+      "cost": 23,
+      "damage": 60,
       "cooldown": 4,
       "skill_type": "Маг.",
       "crit_chance": 0.05,
@@ -2195,13 +2948,19 @@
       "target_self": false,
       "delivery_type": "attack_roll",
       "dc": 13,
-      "half_on_save": true
+      "half_on_save": true,
+      "resource_costs": {
+        "mp": 23
+      },
+      "damage_formula": null,
+      "resolution_type": "d20_over",
+      "resolution_params": {}
     },
     {
       "name": "Буран",
-      "cost": 48,
+      "cost": 45,
       "damage": 57,
-      "cooldown": 9,
+      "cooldown": 8,
       "skill_type": "Маг.",
       "crit_chance": 0.05,
       "damage_variance": 0.1,
@@ -2214,12 +2973,18 @@
       "target_self": false,
       "delivery_type": "attack_roll",
       "dc": 13,
-      "half_on_save": true
+      "half_on_save": true,
+      "resource_costs": {
+        "mp": 45
+      },
+      "damage_formula": null,
+      "resolution_type": "d20_over",
+      "resolution_params": {}
     },
     {
       "name": "Ядовитый укол",
-      "cost": 2,
-      "damage": 15,
+      "cost": 3,
+      "damage": 14,
       "cooldown": 1,
       "skill_type": "Физ.",
       "crit_chance": 0.1,
@@ -2233,13 +2998,19 @@
       "target_self": false,
       "delivery_type": "attack_roll",
       "dc": 13,
-      "half_on_save": true
+      "half_on_save": true,
+      "resource_costs": {
+        "mp": 3
+      },
+      "damage_formula": null,
+      "resolution_type": "d20_over",
+      "resolution_params": {}
     },
     {
       "name": "Ядовитый клинок",
-      "cost": 13,
+      "cost": 7,
       "damage": 20,
-      "cooldown": 3,
+      "cooldown": 1,
       "skill_type": "Физ.",
       "crit_chance": 0.1,
       "damage_variance": 0.15,
@@ -2252,12 +3023,18 @@
       "target_self": false,
       "delivery_type": "attack_roll",
       "dc": 13,
-      "half_on_save": true
+      "half_on_save": true,
+      "resource_costs": {
+        "mp": 7
+      },
+      "damage_formula": null,
+      "resolution_type": "d20_over",
+      "resolution_params": {}
     },
     {
       "name": "Рассечение",
-      "cost": 8,
-      "damage": 39,
+      "cost": 10,
+      "damage": 36,
       "cooldown": 2,
       "skill_type": "Физ.",
       "crit_chance": 0.1,
@@ -2271,12 +3048,18 @@
       "target_self": false,
       "delivery_type": "attack_roll",
       "dc": 13,
-      "half_on_save": true
+      "half_on_save": true,
+      "resource_costs": {
+        "mp": 10
+      },
+      "damage_formula": null,
+      "resolution_type": "d20_over",
+      "resolution_params": {}
     },
     {
       "name": "Смертельный яд",
-      "cost": 13,
-      "damage": 28,
+      "cost": 16,
+      "damage": 26,
       "cooldown": 4,
       "skill_type": "Физ.",
       "crit_chance": 0.1,
@@ -2290,12 +3073,18 @@
       "target_self": false,
       "delivery_type": "attack_roll",
       "dc": 13,
-      "half_on_save": true
+      "half_on_save": true,
+      "resource_costs": {
+        "mp": 16
+      },
+      "damage_formula": null,
+      "resolution_type": "d20_over",
+      "resolution_params": {}
     },
     {
       "name": "Ночная охота",
-      "cost": 8,
-      "damage": 49,
+      "cost": 10,
+      "damage": 45,
       "cooldown": 2,
       "skill_type": "Физ.",
       "crit_chance": 0.25,
@@ -2304,12 +3093,18 @@
       "target_self": false,
       "delivery_type": "attack_roll",
       "dc": 13,
-      "half_on_save": true
+      "half_on_save": true,
+      "resource_costs": {
+        "mp": 10
+      },
+      "damage_formula": null,
+      "resolution_type": "d20_over",
+      "resolution_params": {}
     },
     {
       "name": "Теневой рывок",
-      "cost": 11,
-      "damage": 58,
+      "cost": 13,
+      "damage": 53,
       "cooldown": 3,
       "skill_type": "Физ.",
       "crit_chance": 0.2,
@@ -2318,12 +3113,18 @@
       "target_self": false,
       "delivery_type": "attack_roll",
       "dc": 13,
-      "half_on_save": true
+      "half_on_save": true,
+      "resource_costs": {
+        "mp": 13
+      },
+      "damage_formula": null,
+      "resolution_type": "d20_over",
+      "resolution_params": {}
     },
     {
       "name": "Боевой клич",
-      "cost": 11,
-      "damage": 3,
+      "cost": 13,
+      "damage": 2,
       "cooldown": 3,
       "skill_type": "Физ.",
       "crit_chance": 0.1,
@@ -2337,12 +3138,18 @@
       "target_self": true,
       "delivery_type": "attack_roll",
       "dc": 13,
-      "half_on_save": true
+      "half_on_save": true,
+      "resource_costs": {
+        "mp": 13
+      },
+      "damage_formula": null,
+      "resolution_type": "d20_over",
+      "resolution_params": {}
     },
     {
       "name": "Смертельный удар",
-      "cost": 19,
-      "damage": 62,
+      "cost": 23,
+      "damage": 57,
       "cooldown": 5,
       "skill_type": "Физ.",
       "crit_chance": 0.3,
@@ -2351,12 +3158,18 @@
       "target_self": false,
       "delivery_type": "attack_roll",
       "dc": 13,
-      "half_on_save": true
+      "half_on_save": true,
+      "resource_costs": {
+        "mp": 23
+      },
+      "damage_formula": null,
+      "resolution_type": "d20_over",
+      "resolution_params": {}
     },
     {
       "name": "Магическая искра",
-      "cost": 2,
-      "damage": 19,
+      "cost": 3,
+      "damage": 18,
       "cooldown": 0,
       "skill_type": "Маг.",
       "crit_chance": 0.05,
@@ -2365,12 +3178,18 @@
       "target_self": false,
       "delivery_type": "attack_roll",
       "dc": 13,
-      "half_on_save": true
+      "half_on_save": true,
+      "resource_costs": {
+        "mp": 3
+      },
+      "damage_formula": null,
+      "resolution_type": "d20_over",
+      "resolution_params": {}
     },
     {
       "name": "Луч света",
-      "cost": 6,
-      "damage": 30,
+      "cost": 7,
+      "damage": 28,
       "cooldown": 1,
       "skill_type": "Маг.",
       "crit_chance": 0.05,
@@ -2379,12 +3198,18 @@
       "target_self": false,
       "delivery_type": "attack_roll",
       "dc": 13,
-      "half_on_save": true
+      "half_on_save": true,
+      "resource_costs": {
+        "mp": 7
+      },
+      "damage_formula": null,
+      "resolution_type": "d20_over",
+      "resolution_params": {}
     },
     {
       "name": "Астральный барьер",
-      "cost": 13,
-      "damage": 3,
+      "cost": 16,
+      "damage": 2,
       "cooldown": 3,
       "skill_type": "Маг.",
       "crit_chance": 0.05,
@@ -2398,13 +3223,19 @@
       "target_self": true,
       "delivery_type": "attack_roll",
       "dc": 13,
-      "half_on_save": true
+      "half_on_save": true,
+      "resource_costs": {
+        "mp": 16
+      },
+      "damage_formula": null,
+      "resolution_type": "d20_over",
+      "resolution_params": {}
     },
     {
       "name": "Каменная стойка",
-      "cost": 11,
-      "damage": 3,
-      "cooldown": 4,
+      "cost": 10,
+      "damage": 2,
+      "cooldown": 3,
       "skill_type": "Маг.",
       "crit_chance": 0.05,
       "damage_variance": 0.1,
@@ -2417,12 +3248,18 @@
       "target_self": true,
       "delivery_type": "attack_roll",
       "dc": 13,
-      "half_on_save": true
+      "half_on_save": true,
+      "resource_costs": {
+        "mp": 10
+      },
+      "damage_formula": null,
+      "resolution_type": "d20_over",
+      "resolution_params": {}
     },
     {
       "name": "Благословение",
-      "cost": 11,
-      "damage": 3,
+      "cost": 13,
+      "damage": 2,
       "cooldown": 3,
       "skill_type": "Маг.",
       "crit_chance": 0.05,
@@ -2436,12 +3273,18 @@
       "target_self": true,
       "delivery_type": "attack_roll",
       "dc": 13,
-      "half_on_save": true
+      "half_on_save": true,
+      "resource_costs": {
+        "mp": 13
+      },
+      "damage_formula": null,
+      "resolution_type": "d20_over",
+      "resolution_params": {}
     },
     {
       "name": "Священный щит",
-      "cost": 19,
-      "damage": 3,
+      "cost": 23,
+      "damage": 2,
       "cooldown": 4,
       "skill_type": "Маг.",
       "crit_chance": 0.05,
@@ -2455,12 +3298,18 @@
       "target_self": true,
       "delivery_type": "attack_roll",
       "dc": 13,
-      "half_on_save": true
+      "half_on_save": true,
+      "resource_costs": {
+        "mp": 23
+      },
+      "damage_formula": null,
+      "resolution_type": "d20_over",
+      "resolution_params": {}
     },
     {
       "name": "Возмездие",
-      "cost": 19,
-      "damage": 72,
+      "cost": 23,
+      "damage": 66,
       "cooldown": 5,
       "skill_type": "Маг.",
       "crit_chance": 0.05,
@@ -2469,12 +3318,18 @@
       "target_self": false,
       "delivery_type": "attack_roll",
       "dc": 13,
-      "half_on_save": true
+      "half_on_save": true,
+      "resource_costs": {
+        "mp": 23
+      },
+      "damage_formula": null,
+      "resolution_type": "d20_over",
+      "resolution_params": {}
     },
     {
       "name": "Свет Справедливости",
-      "cost": 26,
-      "damage": 68,
+      "cost": 32,
+      "damage": 62,
       "cooldown": 8,
       "skill_type": "Маг.",
       "crit_chance": 0.05,
@@ -2483,12 +3338,18 @@
       "target_self": false,
       "delivery_type": "attack_roll",
       "dc": 13,
-      "half_on_save": true
+      "half_on_save": true,
+      "resource_costs": {
+        "mp": 32
+      },
+      "damage_formula": null,
+      "resolution_type": "d20_over",
+      "resolution_params": {}
     },
     {
       "name": "Тёмный импульс",
-      "cost": 11,
-      "damage": 52,
+      "cost": 13,
+      "damage": 48,
       "cooldown": 2,
       "skill_type": "Маг.",
       "crit_chance": 0.05,
@@ -2502,12 +3363,18 @@
       "target_self": false,
       "delivery_type": "attack_roll",
       "dc": 13,
-      "half_on_save": true
+      "half_on_save": true,
+      "resource_costs": {
+        "mp": 13
+      },
+      "damage_formula": null,
+      "resolution_type": "d20_over",
+      "resolution_params": {}
     },
     {
       "name": "Хаотический взрыв",
-      "cost": 19,
-      "damage": 72,
+      "cost": 23,
+      "damage": 66,
       "cooldown": 4,
       "skill_type": "Маг.",
       "crit_chance": 0.05,
@@ -2516,13 +3383,19 @@
       "target_self": false,
       "delivery_type": "attack_roll",
       "dc": 13,
-      "half_on_save": true
+      "half_on_save": true,
+      "resource_costs": {
+        "mp": 23
+      },
+      "damage_formula": null,
+      "resolution_type": "d20_over",
+      "resolution_params": {}
     },
     {
       "name": "Поглощение душ",
       "cost": 19,
-      "damage": 33,
-      "cooldown": 5,
+      "damage": 35,
+      "cooldown": 4,
       "skill_type": "Маг.",
       "crit_chance": 0.05,
       "damage_variance": 0.1,
@@ -2535,12 +3408,18 @@
       "target_self": false,
       "delivery_type": "attack_roll",
       "dc": 13,
-      "half_on_save": true
+      "half_on_save": true,
+      "resource_costs": {
+        "mp": 19
+      },
+      "damage_formula": null,
+      "resolution_type": "d20_over",
+      "resolution_params": {}
     },
     {
       "name": "Разрыв реальности",
-      "cost": 26,
-      "damage": 68,
+      "cost": 32,
+      "damage": 62,
       "cooldown": 6,
       "skill_type": "Маг.",
       "crit_chance": 0.05,
@@ -2549,12 +3428,18 @@
       "target_self": false,
       "delivery_type": "attack_roll",
       "dc": 13,
-      "half_on_save": true
+      "half_on_save": true,
+      "resource_costs": {
+        "mp": 32
+      },
+      "damage_formula": null,
+      "resolution_type": "d20_over",
+      "resolution_params": {}
     },
     {
       "name": "Проклятие распада",
-      "cost": 16,
-      "damage": 39,
+      "cost": 20,
+      "damage": 36,
       "cooldown": 4,
       "skill_type": "Маг.",
       "crit_chance": 0.05,
@@ -2568,13 +3453,19 @@
       "target_self": false,
       "delivery_type": "attack_roll",
       "dc": 13,
-      "half_on_save": true
+      "half_on_save": true,
+      "resource_costs": {
+        "mp": 20
+      },
+      "damage_formula": null,
+      "resolution_type": "d20_over",
+      "resolution_params": {}
     },
     {
       "name": "Темпоральный удар",
-      "cost": 44,
-      "damage": 31,
-      "cooldown": 12,
+      "cost": 51,
+      "damage": 29,
+      "cooldown": 11,
       "skill_type": "Маг.",
       "crit_chance": 0.05,
       "damage_variance": 0.1,
@@ -2587,7 +3478,13 @@
       "target_self": false,
       "delivery_type": "attack_roll",
       "dc": 13,
-      "half_on_save": true
+      "half_on_save": true,
+      "resource_costs": {
+        "mp": 51
+      },
+      "damage_formula": null,
+      "resolution_type": "d20_over",
+      "resolution_params": {}
     },
     {
       "name": "Уничтожение",
@@ -2601,12 +3498,18 @@
       "target_self": false,
       "delivery_type": "attack_roll",
       "dc": 13,
-      "half_on_save": true
+      "half_on_save": true,
+      "resource_costs": {
+        "mp": 57
+      },
+      "damage_formula": null,
+      "resolution_type": "d20_over",
+      "resolution_params": {}
     },
     {
       "name": "Апокалипсис",
-      "cost": 72,
-      "damage": 81,
+      "cost": 89,
+      "damage": 74,
       "cooldown": 9,
       "skill_type": "Маг.",
       "crit_chance": 0.2,
@@ -2615,7 +3518,13 @@
       "target_self": false,
       "delivery_type": "attack_roll",
       "dc": 13,
-      "half_on_save": true
+      "half_on_save": true,
+      "resource_costs": {
+        "mp": 89
+      },
+      "damage_formula": null,
+      "resolution_type": "d20_over",
+      "resolution_params": {}
     }
   ],
   "enemies_pool": []

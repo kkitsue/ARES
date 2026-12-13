@@ -2,25 +2,25 @@ import math
 from collections import defaultdict
 from rich.console import Console
 
-from models import Actor, CombatConfig
-from rules_manager import RulesPreset
-from ares_core import train_agent, evaluate_agent
+from ares.models import Actor, CombatConfig
+from ares.rules_manager import RulesPreset
+from ares.ares_core import train_agent, evaluate_agent
 
 console = Console()
 
+
 def run_round_robin_tournament(archetypes: list[Actor], config: CombatConfig, n_episodes: int = 100) -> dict:
     """
-    Simulates battles between all pairs (Archetype A vs Archetype B, including mirror A vs A).
-    Calculates pairwise Win Rate matrix.
-    Computes Meta-Game Entropy and Nash Equilibrium / Winrate Variance across archetypes.
+    Проводит круговой турнир между всеми парами архетипов (включая зеркальные матчи).
+    Рассчитывает матрицу Win Rate, дисперсию винрейтов и энтропию меты.
     """
     n = len(archetypes)
     matrix = [[0.0 for _ in range(n)] for _ in range(n)]
-    
-    # Fast evaluation loop
+
+    # Оценочный цикл по парам архетипов
     for i, p1 in enumerate(archetypes):
         for j, p2 in enumerate(archetypes):
-            console.print(f"\\n[cyan]Матч: {p1.name} (Агент) VS {p2.name} (Бот)[/cyan]")
+            console.print(f"\n[cyan]Матч: {p1.name} (Агент) VS {p2.name} (Бот)[/cyan]")
             
             preset = RulesPreset(
                 name="temp",

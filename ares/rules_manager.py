@@ -15,7 +15,7 @@ from pathlib import Path
 
 from pydantic import BaseModel, Field
 
-from models import (
+from ares.models import (
     Actor,
     BalanceReport,
     CombatConfig,
@@ -27,8 +27,46 @@ from models import (
 )
 
 
-# Путь к файлу правил по умолчанию рядом с main.py
-DEFAULT_RULES_PATH = Path(__file__).parent / "default_rules.json"
+# Базовые директории проекта
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
+PRESETS_DIR = PROJECT_ROOT / "presets"
+REPORTS_DIR = PROJECT_ROOT / "reports"
+
+# Путь к файлу правил по умолчанию внутри presets/
+DEFAULT_RULES_PATH = PRESETS_DIR / "default_rules.json"
+
+
+# ---------------------------------------------------------------------------
+# Разрешение путей к пресетам
+# ---------------------------------------------------------------------------
+
+def resolve_preset_path(path: str | Path, for_write: bool = False) -> Path:
+    """
+    Разрешает путь к JSON-файлу пресета правил.
+
+    Если передано голое имя файла (например, "dnd_archetypes.json" или "default_rules.json"),
+    проверяет сначала буквальный путь, а затем директорию presets/<filename>.
+
+    Args:
+        path: Путь или имя файла пресета.
+        for_write: Режим записи (при отсутствии файла в обоих местах
+                   сохраняет по буквальному пути, если не указано иное).
+
+    Returns:
+        Разрешённый объект Path.
+    """
+    raw = Path(path)
+    if raw.exists():
+        return raw
+
+    if raw.parent == Path("."):
+        preset_candidate = PRESETS_DIR / raw.name
+        if preset_candidate.exists():
+            return preset_candidate
+        if not for_write:
+            return preset_candidate
+
+    return raw
 
 
 # ---------------------------------------------------------------------------
@@ -83,13 +121,16 @@ def save_rules(preset: RulesPreset, path: str | Path) -> None:
     """
     Сохраняет пресет правил в JSON-файл.
 
+    Для голых имён файлов, уже существующих в presets/, автоматически
+    обновляет соответствующий файл внутри presets/.
+
     Args:
         preset: Объект RulesPreset для сохранения.
-        path: Путь к выходному файлу.
+        path: Путь или имя выходного файла.
     """
-    path = Path(path)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    with open(path, "w", encoding="utf-8") as f:
+    resolved = resolve_preset_path(path, for_write=True)
+    resolved.parent.mkdir(parents=True, exist_ok=True)
+    with open(resolved, "w", encoding="utf-8") as f:
         f.write(preset.model_dump_json(indent=2))
         f.write("\n")
 
@@ -98,21 +139,22 @@ def load_rules(path: str | Path) -> RulesPreset:
     """
     Загружает пресет правил из JSON-файла.
 
+    Автоматически проверяет буквальный путь и директорию presets/<filename>.
     Если файл не существует, генерирует дефолтный пресет и сохраняет его.
 
     Args:
-        path: Путь к файлу пресета.
+        path: Путь или имя файла пресета.
 
     Returns:
         Загруженный или сгенерированный объект RulesPreset.
     """
-    path = Path(path)
-    if not path.exists():
+    resolved = resolve_preset_path(path, for_write=False)
+    if not resolved.exists():
         preset = build_default_preset()
-        save_rules(preset, path)
+        save_rules(preset, resolved)
         return preset
 
-    with open(path, "r", encoding="utf-8") as f:
+    with open(resolved, "r", encoding="utf-8") as f:
         data = json.load(f)
 
     return RulesPreset.model_validate(data)

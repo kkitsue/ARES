@@ -1,47 +1,11 @@
 [
     {
         "iteration": 1,
-        "win_rate_random": 88.5,
-        "win_rate_greedy": 55.5,
-        "win_rate_mirror": 85.0,
-        "avg_ttk": 8.46,
+        "win_rate_random": 85.5,
+        "win_rate_greedy": 58.5,
+        "win_rate_mirror": 66.0,
+        "avg_ttk": 6.75,
         "dominant_skills_count": 0,
-        "entropy": 1.854879549046537
-    },
-    {
-        "iteration": 2,
-        "win_rate_random": 84.0,
-        "win_rate_greedy": 47.0,
-        "win_rate_mirror": 60.0,
-        "avg_ttk": 6.34,
-        "dominant_skills_count": 0,
-        "entropy": 2.7192423172379376
-    },
-    {
-        "iteration": 3,
-        "win_rate_random": 86.5,
-        "win_rate_greedy": 45.5,
-        "win_rate_mirror": 57.5,
-        "avg_ttk": 6.62,
-        "dominant_skills_count": 0,
-        "entropy": 2.653900805852748
-    },
-    {
-        "iteration": 4,
-        "win_rate_random": 86.0,
-        "win_rate_greedy": 52.5,
-        "win_rate_mirror": 54.0,
-        "avg_ttk": 5.84,
-        "dominant_skills_count": 0,
-        "entropy": 2.481634806722906
-    },
-    {
-        "iteration": 5,
-        "win_rate_random": 79.0,
-        "win_rate_greedy": 53.0,
-        "win_rate_mirror": 64.0,
-        "avg_ttk": 6.77,
-        "dominant_skills_count": 0,
-        "entropy": 2.5255320753800317
+        "entropy": 2.530031653220143
     }
 ]

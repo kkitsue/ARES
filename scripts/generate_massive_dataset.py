@@ -18,9 +18,14 @@ generate_massive_dataset.py — Генератор массивного дата
 
 from __future__ import annotations
 
+import sys
 from pathlib import Path
 
-from models import (
+ROOT_DIR = Path(__file__).resolve().parent.parent
+if str(ROOT_DIR) not in sys.path:
+    sys.path.insert(0, str(ROOT_DIR))
+
+from ares.models import (
     Actor,
     CombatConfig,
     EffectType,
@@ -28,9 +33,9 @@ from models import (
     SkillType,
     StatusEffect,
 )
-from rules_manager import RulesPreset, save_rules
+from ares.rules_manager import PRESETS_DIR, RulesPreset, save_rules
 
-OUTPUT_PATH = Path(__file__).parent / "massive_rules.json"
+OUTPUT_PATH = PRESETS_DIR / "massive_rules.json"
 
 
 # ---------------------------------------------------------------------------
