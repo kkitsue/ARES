@@ -227,11 +227,94 @@ def evaluate_agent(
 # 4. Генерация отчёта СППР
 # ---------------------------------------------------------------------------
 
+def _default_actor_context() -> dict[str, int]:
+    """Возвращает базовый контекст характеристик актёра для оценки дайсовых формул."""
+    return {
+        "attack_bonus": 3,
+        "ac": 12,
+        "save_bonus": 2,
+        "hp": 100,
+        "max_hp": 100,
+        "mp": 50,
+        "max_mp": 50,
+        "attack": 0,
+        "defense": 0,
+    }
+
+
+def _actor_to_context(actor: Actor) -> dict[str, int]:
+    """Формирует словарь переменных актёра для расчёта матожидания формул."""
+    ctx: dict[str, int] = {
+        "attack_bonus": int(getattr(actor, "attack_bonus", 3)),
+        "ac": int(getattr(actor, "ac", 10)),
+        "save_bonus": int(getattr(actor, "save_bonus", 2)),
+        "hp": int(actor.hp),
+        "max_hp": int(actor.max_hp),
+        "mp": int(actor.mp),
+        "max_mp": int(actor.max_mp),
+        "attack": int(getattr(actor, "attack", 0)),
+        "defense": int(getattr(actor, "defense", 0)),
+    }
+    for res_name, res_val in getattr(actor, "resources", {}).items():
+        ctx.setdefault(res_name, int(res_val))
+    return ctx
+
+
+def _estimate_skill_expected_damage(skill: Any, actor_context: dict[str, int]) -> float:
+    """
+    Возвращает базовый ожидаемый урон навыка с учётом damage_formula,
+    dice_pool параметров или плоского damage.
+    """
+    from ares.dice_engine import estimate_formula_expected_value
+
+    formula = getattr(skill, "damage_formula", None)
+    if formula:
+        est = estimate_formula_expected_value(formula, actor_context)
+        if est > 0:
+            return est
+
+    flat_dmg = getattr(skill, "damage", 0)
+    if flat_dmg > 0:
+        return float(flat_dmg)
+
+    if getattr(skill, "resolution_type", None) == "dice_pool":
+        params = getattr(skill, "resolution_params", {}) or {}
+        pool_size = int(params.get("pool_size", 5))
+        die_faces = int(params.get("die_faces", 10))
+        thresh = int(params.get("success_threshold", 8))
+        prob = max(0.0, (die_faces - thresh + 1) / max(1, die_faces))
+        return pool_size * prob * float(params.get("damage_per_success", 5))
+
+    return 0.0
+
+
+def _get_primary_resource_cost(skill: Any) -> tuple[str, int]:
+    """Определяет основной расходуемый ресурс навыка и его стоимость."""
+    costs: dict[str, int] = getattr(skill, "resource_costs", None) or {}
+    if "mp" in costs and costs["mp"] > 0:
+        return "mp", costs["mp"]
+
+    non_ap = [(k, v) for k, v in costs.items() if k not in ("action_points", "mp") and v > 0]
+    if non_ap:
+        non_ap.sort(key=lambda item: item[1], reverse=True)
+        return non_ap[0]
+
+    legacy_cost = getattr(skill, "cost", 0)
+    if legacy_cost > 0:
+        return "mp", legacy_cost
+
+    if "action_points" in costs and costs["action_points"] > 0:
+        return "action_points", costs["action_points"]
+
+    return "mp", 0
+
+
 def generate_balance_report(
     eval_results: dict[str, Any],
     skills_list: list | None = None,
     dominance_threshold: float = 0.40,
     underuse_threshold: float = 0.05,
+    actor_context: dict[str, int] | None = None,
 ) -> BalanceReport:
     """
     Генерирует отчёт СППР на основе результатов оценки.
@@ -242,27 +325,28 @@ def generate_balance_report(
          разбалансированной. Приоритет — нерфы, а не баффы.
       2. Детекция доминирующих навыков:
          a) [DOMINANT]: Pick Rate >= 40% при Avg Win Rate >= 80%.
-         b) [EXPLOIT_ROTATION]: два навыка суммарно >= 70% использования
-            при Avg TTK <= 5 ходов.
+         b) [EXPLOIT_ROTATION]: доминирующая группа навыков занимает >= 60-70%
+            использования при низком Avg TTK.
       3. Недоиспользуемые навыки [LOW] — кандидаты на бафф;
          баффы замораживаются, пока активны доминанты.
 
-    Рекомендации по ребалансу:
-      - [EXPLOIT_ROTATION]: damage -15% (мин. -2), cooldown +1, cost +3 MP.
-      - [DOMINANT]:         damage -15% (мин. -2), cooldown +1.
-      - [BUFF]:             damage +10%, cost -20% (заморожен при наличии нерфов).
+    Рекомендации по ребалансу рассчитываются пропорционально ожидаемому урону
+    (учитывая damage_formula через estimate_formula_expected_value) и основному
+    ресурсному пулу навыка.
 
     Args:
         eval_results: Результаты evaluate_agent().
-        skills_list: Список навыков (для получения имён).
+        skills_list: Список навыков (для получения имён и параметров).
         dominance_threshold: Порог Pick Rate для [DOMINANT] (по умолчанию 0.40).
         underuse_threshold: Порог Pick Rate для [LOW] (по умолчанию 0.05).
+        actor_context: Контекст характеристик актёра для расчёта формул.
 
     Returns:
         Объект BalanceReport с метриками и рекомендациями.
     """
     from ares.models import default_skills
     skills = skills_list or default_skills()
+    formula_ctx = actor_context if actor_context is not None else _default_actor_context()
 
     # Извлекаем метрики из результатов оценки
     random_res = eval_results.get("random", {})
@@ -441,7 +525,9 @@ def generate_balance_report(
             continue
 
         usage = combined_usage.get(skill_name, 0.0)
-        
+        expected_dmg = _estimate_skill_expected_damage(skill, formula_ctx)
+        nerf_dmg_step = max(1, int(round(expected_dmg * 0.15))) if expected_dmg > 0 else 0
+
         # Аккумулируем дельты и причины
         damage_delta = 0
         cooldown_delta = 0
@@ -452,8 +538,9 @@ def generate_balance_report(
         if skill_name in dominant:
             is_exploit = skill_name in exploit_rotation_names
             is_perma_stun = skill_name in perma_stun_skills
-            
-            damage_delta = min(damage_delta, -max(2, int(skill.damage * 0.15)))
+
+            if nerf_dmg_step > 0:
+                damage_delta = min(damage_delta, -nerf_dmg_step)
 
             if is_perma_stun:
                 reasons.append(f"[PERMA_STUN_EXPLOIT] Агент удерживает врага в стане {avg_stun_rate*100:.1f}% времени.")
@@ -476,7 +563,8 @@ def generate_balance_report(
         if skill_name in high_centrality_nodes:
             score = high_centrality_nodes[skill_name]
             reasons.append(f"[HIGH_CENTRALITY_CHOKEPOINT] Навык является доминирующим тактическим мостом (Betweenness: {score:.3f}). Рекомендован нерф кулдауна для диверсификации ротаций.")
-            damage_delta = min(damage_delta, -max(2, int(skill.damage * 0.15)))
+            if nerf_dmg_step > 0:
+                damage_delta = min(damage_delta, -nerf_dmg_step)
             cooldown_delta = max(cooldown_delta, 1)
 
         reason_str = " ".join(reasons)
@@ -522,8 +610,17 @@ def generate_balance_report(
         for skill_name in underused:
             skill = next(s for s in skills if s.name == skill_name)
             usage = combined_usage.get(skill_name, 0.0)
-            cost_delta = -max(1, int(skill.cost * 0.20)) if skill.cost > 0 else 0
-            damage_delta = max(1, int(skill.damage * 0.10))
+            expected_dmg = _estimate_skill_expected_damage(skill, formula_ctx)
+            primary_res, primary_cost = _get_primary_resource_cost(skill)
+
+            cost_delta = -max(1, int(round(primary_cost * 0.20))) if primary_cost > 0 else 0
+            is_auto = (getattr(skill, "delivery_type", "") == "auto" or getattr(skill, "resolution_type", "") == "auto")
+            if expected_dmg > 0:
+                damage_delta = max(1, int(round(expected_dmg * 0.10)))
+            elif not is_auto:
+                damage_delta = 1
+            else:
+                damage_delta = 0
 
             # Бафф замораживается пока активны доминанты
             if dominant:
@@ -539,7 +636,7 @@ def generate_balance_report(
                 f"Рекомендован бафф: урон +{damage_delta} ед."
             )
             if cost_delta < 0:
-                reason += f", стоимость {cost_delta} MP."
+                reason += f", стоимость {cost_delta} {primary_res}."
 
             buff_recs.append(
                 BalanceRecommendation(
@@ -636,7 +733,11 @@ def run_closed_loop_optimization(
             # 3. Анализ СППР
             update_ui("Генерация отчета СППР...")
             skills_for_report = current_preset.skills or current_preset.player.skills
-            report = generate_balance_report(eval_results, skills_for_report)
+            report = generate_balance_report(
+                eval_results,
+                skills_for_report,
+                actor_context=_actor_to_context(current_preset.player),
+            )
             
             # Сбор метрик
             wr_random = report.win_rate_vs_random

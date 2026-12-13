@@ -1,14 +1,15 @@
-# ARES: Adversarial Roleplaying Equilibrium System
+# ARES: Adversarial Roleplaying Equilibrium System `v0.3.0`
 
+[![Release](https://img.shields.io/badge/Release-v0.3.0-blueviolet?style=flat)](https://github.com/KKitsue/ARES/releases/tag/v0.3.0)
 [![Python](https://img.shields.io/badge/Python-3.11+-3776AB?style=flat&logo=python&logoColor=white)](https://www.python.org/)
 [![Gymnasium](https://img.shields.io/badge/Gymnasium-0.29+-blue?style=flat)](https://gymnasium.farama.org/)
 [![Stable-Baselines3](https://img.shields.io/badge/SB3--Contrib-MaskablePPO-orange?style=flat)](https://sb3-contrib.readthedocs.io/)
 [![Rich](https://img.shields.io/badge/UI-Rich_CLI-green?style=flat)](https://github.com/Textualize/rich)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 
-**ARES** — автоматизированная система поддержки принятия решений (СППР / Decision Support System) для балансировки пошаговых боевых систем RPG.
+**ARES v0.3.0** — универсальная rule-agnostic платформа симуляции и поддержки принятия решений (СППР / Decision Support System) для балансировки настольных и компьютерных пошаговых RPG (D&D 5e, Pathfinder 2e, d100/BRP, dice-pool системы) из чистых JSON-правил.
 
-Вместо сотен часов ручного плейтестинга и табличных расчетов система использует **обучение с подкреплением (Reinforcement Learning)** с **динамическим маскированием действий (Action Masking)** и **состязательным зеркальным тестированием (Self-Play)** для поиска эксплойтов, доминирующих связок навыков, перма-станов и мертвых способностей.
+В основе платформы лежат безопасный AST-движок формул костей (`ares/dice_engine.py`, без `eval()`), 5 декларативных стратегий разрешения действий (`d20_over`, `saving_throw`, `d100_under`, `dice_pool`, `auto`), универсальные пулы ресурсов (`mp`, `action_points`, `stamina`, `willpower`), многодейственная экономика хода (`max_actions_per_turn`), обучение с подкреплением **MaskablePPO** с динамическим маскированием действий, графовый анализ синергий **NetworkX** и формульно-ресурсный авто-ребаланс (**Closed-Loop**).
 
 ---
 
