@@ -124,50 +124,70 @@ def export_synergy_graph(graph_data: dict[tuple[str, str], int], reports_dir: st
     
     return str(out_path)
 
-def export_tournament_heatmap(matrix_data: list[list[float]], archetype_names: list[str], reports_dir: str = "reports") -> str:
+def export_tournament_heatmap(
+    matrix_data: list[list[float]],
+    archetype_names: list[str],
+    reports_dir: str = "reports",
+    metadata: dict | None = None,
+) -> str:
     """
-    Renders a 2D Heatmap of Win Rates using matplotlib (colormap RdYlGn, annotated percentages).
+    Строит 2D тепловую карту Win Rate (colormap RdYlGn) с аннотацией процентов
+    и сохраняет отчёт в matchup_matrix.png и tournament_report.json с метаданными пресета.
     """
     import matplotlib.pyplot as plt
     import numpy as np
     from pathlib import Path
     import json
-    
+
     out_dir = Path(reports_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
-    
-    # Save JSON
+
+    meta = metadata or {}
+    report_payload: dict = {
+        "preset_name": meta.get("preset_name", "Unknown Preset"),
+        "max_actions_per_turn": meta.get("max_actions_per_turn", 1),
+        "resource_pools": meta.get("resource_pools", []),
+        "archetypes": archetype_names,
+        "matrix": matrix_data,
+    }
+    for extra_key in ("is_stochastic", "meta_variance", "meta_entropy", "avg_winrates"):
+        if extra_key in meta:
+            report_payload[extra_key] = meta[extra_key]
+
     json_path = out_dir / "tournament_report.json"
     with open(json_path, "w", encoding="utf-8") as jf:
-        json.dump({
-            "archetypes": archetype_names,
-            "matrix": matrix_data
-        }, jf, indent=4, ensure_ascii=False)
-        
+        json.dump(report_payload, jf, indent=4, ensure_ascii=False)
+
     out_path = out_dir / "matchup_matrix.png"
-    
+
     n = len(archetype_names)
-    matrix = np.array(matrix_data)
-    
+    matrix = np.array(matrix_data, dtype=float)
+
     fig, ax = plt.subplots(figsize=(8, 6))
-    cax = ax.matshow(matrix, cmap='RdYlGn', vmin=0, vmax=100)
-    fig.colorbar(cax, label='Win Rate (%)')
-    
+    cax = ax.matshow(matrix, cmap="RdYlGn", vmin=0, vmax=100)
+    fig.colorbar(cax, label="Win Rate (%)")
+
     ax.set_xticks(np.arange(n))
     ax.set_yticks(np.arange(n))
-    ax.set_xticklabels(archetype_names, rotation=45, ha='left')
+    ax.set_xticklabels(archetype_names, rotation=45, ha="left")
     ax.set_yticklabels(archetype_names)
-    
-    # Annotate cells
+
     for i in range(n):
         for j in range(n):
             val = matrix[i, j]
-            color = 'black' if 30 < val < 70 else 'white'
-            ax.text(j, i, f"{val:.1f}%", ha='center', va='center', color=color, fontweight='bold')
-            
-    plt.title("Турнирная матрица Win Rate", pad=20)
+            color = "black" if 30 < val < 70 else "white"
+            ax.text(j, i, f"{val:.1f}%", ha="center", va="center", color=color, fontweight="bold")
+
+    preset_title = meta.get("preset_name")
+    max_ap = meta.get("max_actions_per_turn", 1)
+    title_str = "Турнирная матрица Win Rate"
+    if preset_title:
+        title_str += f" — {preset_title}"
+    if max_ap > 1:
+        title_str += f" (ОД/ход: {max_ap})"
+    plt.title(title_str, pad=20)
     plt.tight_layout()
     plt.savefig(out_path, dpi=300)
     plt.close()
-    
+
     return str(out_path)

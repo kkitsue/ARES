@@ -3527,5 +3527,6 @@
       "resolution_params": {}
     }
   ],
-  "enemies_pool": []
+  "enemies_pool": [],
+  "archetypes": []
 }

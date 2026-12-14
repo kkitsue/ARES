@@ -154,7 +154,9 @@ def show_status_header() -> None:
     active_skills = _current_preset.skills or _current_preset.player.skills
     meta_parts: list[str] = []
 
-    if _current_preset.enemies_pool:
+    if getattr(_current_preset, "archetypes", None):
+        meta_parts.append(f"Архетипов: [bold]{len(_current_preset.archetypes)}[/bold]")
+    elif _current_preset.enemies_pool:
         meta_parts.append(
             f"Архетип: [bold]{_current_preset.player.name}[/bold] "
             f"(пул: {len(_current_preset.enemies_pool)})"
@@ -444,54 +446,70 @@ def run_stress_test(
         )
     )
 
+    from ares.ares_core import _actor_to_context
+
     report = generate_balance_report(
         eval_results=eval_results,
         skills_list=current_skills,
+        actor_context=_actor_to_context(player),
     )
     console.print("  [green][OK][/green] Отчёт СППР сформирован.\n")
     return report
 
 
 def run_tournament_interactive() -> None:
-    """Запускает круговой турнир классов (Round-Robin) и выводит матрицу Win Rate."""
-    from ares.analytics import export_tournament_heatmap
-    from ares.tournament import run_round_robin_tournament
+    """Запускает круговой турнир классов (Round-Robin) на активном пресете и выводит матрицу Win Rate."""
+    from ares.tournament import (
+        collect_resource_keys,
+        resolve_tournament_participants,
+        run_round_robin_tournament,
+    )
 
-    active_preset = _current_preset
-    if active_preset is not None and len(getattr(active_preset, "enemies_pool", [])) >= 2:
-        preset = active_preset
-        source_name = _current_preset_path.name
-    else:
-        preset_path = resolve_preset_path("dnd_archetypes.json")
-        if not preset_path.exists():
-            console.print("[red][ERROR] Файл dnd_archetypes.json не найден.[/red]")
-            return
-        preset = load_rules(preset_path)
-        source_name = preset_path.name
+    preset = _current_preset or ensure_default_rules()
+    source_name = _current_preset_path.name
 
-    archetypes = getattr(preset, "enemies_pool", [])
-    if not archetypes:
-        console.print("[red][ERROR] В пресете нет архетипов (enemies_pool) для турнира.[/red]")
+    try:
+        participants = resolve_tournament_participants(preset)
+    except ValueError as exc:
+        console.print(
+            Panel(
+                f"[yellow]{exc}[/yellow]\n"
+                "[dim]Подсказка: загрузите многоархетипный пресет через пункт [1] "
+                "(например, pf2e_3action_rules.json или dnd_archetypes.json).[/dim]",
+                title="[WARN] Турнир невозможен",
+                border_style="yellow",
+            )
+        )
         return
+
+    all_resources = collect_resource_keys(participants)
+    max_ap = preset.combat_config.max_actions_per_turn
+    mech_parts = [f"ОД за ход: {max_ap}", f"Ресурсы: {', '.join(all_resources)}"]
+    mech_parts.append("Стохастика: вкл." if preset.combat_config.is_stochastic else "Стохастика: выкл.")
 
     console.print(
         Panel(
             f"[bold cyan]Запуск кругового турнира классов (Round-Robin)[/bold cyan]\n"
-            f"Источник: [dim]{source_name}[/dim] | Архетипов: {len(archetypes)}",
+            f"Активный пресет: [bold]{preset.name}[/bold] ([dim]{source_name}[/dim])\n"
+            f"Механики: [cyan]{' | '.join(mech_parts)}[/cyan]\n"
+            f"Участники ({len(participants)}): "
+            + ", ".join(f"[bold]{a.name}[/bold]" for a in participants),
             border_style="cyan",
         )
     )
 
-    res = run_round_robin_tournament(archetypes, preset.combat_config, n_episodes=100)
     out_dir = _get_reports_dir()
-    heatmap_path = export_tournament_heatmap(
-        res["matrix"], res["archetype_names"], reports_dir=str(out_dir)
+    res = run_round_robin_tournament(
+        preset,
+        n_episodes=100,
+        reports_dir=str(out_dir),
+        export_artifacts=True,
     )
 
     # Отображаем попарную матрицу Win Rate в терминале
     names = res["archetype_names"]
     matrix_table = Table(
-        title="Турнирная матрица Win Rate (%)",
+        title=f"Турнирная матрица Win Rate (%) — {res['preset_name']}",
         box=box.ROUNDED,
         border_style="cyan",
     )
@@ -509,7 +527,8 @@ def run_tournament_interactive() -> None:
         f"\n[bold green][OK] Турнир завершён.[/bold green]\n"
         f"  Meta-Game Variance (Дисперсия): [yellow]{res['meta_variance']:.4f}[/yellow]\n"
         f"  Meta-Game Entropy:              [yellow]{res['meta_entropy']:.4f}[/yellow]\n"
-        f"  [dim]Тепловая карта сохранена в {heatmap_path}[/dim]"
+        f"  [dim]Тепловая карта: {res['heatmap_path']}[/dim]\n"
+        f"  [dim]JSON-отчёт:     {out_dir / 'tournament_report.json'}[/dim]"
     )
 
 
@@ -1047,9 +1066,19 @@ def _run_closed_loop_interactive() -> None:
     from ares.ares_core import run_closed_loop_optimization
 
     active_preset = _current_preset or ensure_default_rules()
+    n_archetypes = len(getattr(active_preset, "archetypes", [])) or len(
+        getattr(active_preset, "enemies_pool", [])
+    )
+    mode_hint = (
+        f"Макро-режим (балансировка пула из {n_archetypes} архетипов)"
+        if n_archetypes >= 2
+        else "Стандартный режим (балансировка навыков пресета)"
+    )
+
     console.print(
         Panel(
-            "[bold]Автономная оптимизация (Closed-Loop)[/bold]\n"
+            f"[bold]Автономная оптимизация (Closed-Loop)[/bold]\n"
+            f"Пресет: [cyan]{active_preset.name}[/cyan] | {mode_hint}\n"
             "Система будет итеративно обучать агента, собирать отчёты и нерфить эксплойты до стабилизации меты.",
             title="[Closed-Loop]",
             border_style="purple",

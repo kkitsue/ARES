@@ -1,11 +1,11 @@
 [
     {
         "iteration": 1,
-        "win_rate_random": 85.5,
-        "win_rate_greedy": 58.5,
-        "win_rate_mirror": 66.0,
-        "avg_ttk": 6.75,
+        "win_rate_random": 82.0,
+        "win_rate_greedy": 48.5,
+        "win_rate_mirror": 52.5,
+        "avg_ttk": 6.36,
         "dominant_skills_count": 0,
-        "entropy": 2.530031653220143
+        "entropy": 2.4318825190578046
     }
 ]

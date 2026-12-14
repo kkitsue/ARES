@@ -91,6 +91,7 @@ class RulesPreset(BaseModel):
         enemy: Характеристики и начальные навыки противника (по умолчанию).
         skills: Полный реестр умений, доступных в игре (словарь/список).
         enemies_pool: Опциональный пул противников для случайного выбора.
+        archetypes: Опциональный список игровых архетипов (классов) для турнирной матрицы.
     """
 
     name: str = Field("Default Rules", description="Название пресета")
@@ -99,6 +100,7 @@ class RulesPreset(BaseModel):
     enemy: Actor = Field(default_factory=default_enemy)
     skills: list[Skill] = Field(default_factory=default_skills)
     enemies_pool: list[Actor] = Field(default_factory=list, description="Пул возможных противников")
+    archetypes: list[Actor] = Field(default_factory=list, description="Пул архетипов (классов) для турнира")
 
     def build_player(self) -> Actor:
         """Возвращает нового актёра-игрока с актуальными навыками."""
@@ -375,6 +377,39 @@ def _sync_skill_copy(target_skills: list[Skill], updated_skill: Skill) -> None:
             target_skills[idx] = updated_skill.model_copy(deep=True)
 
 
+def _find_skill_and_context(
+    preset: RulesPreset,
+    skill_name: str,
+) -> tuple[Skill | None, dict[str, int]]:
+    """
+    Находит навык по имени в пресете (skills, archetypes, enemies_pool, player, enemy)
+    и возвращает его вместе с контекстом характеристик владельца.
+    """
+    for skill in preset.skills:
+        if skill.name == skill_name:
+            return skill, _build_actor_context(preset.player)
+
+    for arch in preset.archetypes:
+        for skill in arch.skills:
+            if skill.name == skill_name:
+                return skill, _build_actor_context(arch)
+
+    for enemy in preset.enemies_pool:
+        for skill in enemy.skills:
+            if skill.name == skill_name:
+                return skill, _build_actor_context(enemy)
+
+    for skill in preset.player.skills:
+        if skill.name == skill_name:
+            return skill, _build_actor_context(preset.player)
+
+    for skill in preset.enemy.skills:
+        if skill.name == skill_name:
+            return skill, _build_actor_context(preset.enemy)
+
+    return None, _build_actor_context(preset.player)
+
+
 def apply_balance_recommendations(
     preset: RulesPreset,
     report: BalanceReport,
@@ -384,7 +419,8 @@ def apply_balance_recommendations(
     Применяет рекомендации из отчёта СППР к текущему пресету.
 
     Поддерживает плоский урон, дайсовые формулы (damage_formula),
-    универсальные ресурсы (mp, stamina, willpower, rage, action_points) и кулдауны.
+    универсальные ресурсы (mp, stamina, willpower, rage, action_points),
+    кулдауны и многоархетипные пресеты (archetypes / enemies_pool).
 
     Args:
         preset: Текущий пресет правил.
@@ -397,19 +433,15 @@ def apply_balance_recommendations(
     """
     new_preset = preset.model_copy(deep=True)
     diff_log: list[str] = []
-    actor_ctx = _build_actor_context(new_preset.player)
-
-    target_pool = new_preset.skills if new_preset.skills else new_preset.player.skills
 
     for rec in report.recommendations:
         if not apply_frozen_buffs and "ЗАМОРОЖЕНО" in rec.reason:
             continue
 
-        skill_idx = next((i for i, s in enumerate(target_pool) if s.name == rec.skill_name), None)
-        if skill_idx is None:
+        skill, actor_ctx = _find_skill_and_context(new_preset, rec.skill_name)
+        if skill is None:
             continue
 
-        skill = target_pool[skill_idx]
         changes: list[str] = []
 
         old_dmg = skill.damage
@@ -445,10 +477,14 @@ def apply_balance_recommendations(
             changes.append(res_diff)
 
         if changes:
-            # Синхронизируем копии навыка у player / enemy внутри пресета
-            if new_preset.skills:
-                _sync_skill_copy(new_preset.player.skills, skill)
-                _sync_skill_copy(new_preset.enemy.skills, skill)
+            # Синхронизируем копии навыка по всем контейнерам пресета
+            _sync_skill_copy(new_preset.skills, skill)
+            _sync_skill_copy(new_preset.player.skills, skill)
+            _sync_skill_copy(new_preset.enemy.skills, skill)
+            for arch in new_preset.archetypes:
+                _sync_skill_copy(arch.skills, skill)
+            for enemy in new_preset.enemies_pool:
+                _sync_skill_copy(enemy.skills, skill)
             diff_log.append(f"[bold cyan]{skill.name}[/bold cyan]: " + ", ".join(changes))
 
     return new_preset, diff_log

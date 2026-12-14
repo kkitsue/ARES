@@ -1,24 +1,38 @@
 {
+    "preset_name": "Pathfinder 2e — 3-Action Economy Benchmark",
+    "max_actions_per_turn": 3,
+    "resource_pools": [
+        "action_points",
+        "mp"
+    ],
     "archetypes": [
-        "Рыцарь-Защитник",
-        "Боевой Маг",
-        "Ловчий"
+        "Мастер клинка",
+        "Маг стихий",
+        "Следопыт-ловчий"
     ],
     "matrix": [
         [
-            47.0,
-            98.0,
-            100.0
+            10.0,
+            80.0,
+            10.0
         ],
         [
-            20.0,
-            76.0,
-            99.0
+            0.0,
+            0.0,
+            0.0
         ],
         [
-            1.0,
-            56.00000000000001,
-            75.0
+            0.0,
+            30.0,
+            10.0
         ]
+    ],
+    "is_stochastic": true,
+    "meta_variance": 187.6543,
+    "meta_entropy": 0.8631,
+    "avg_winrates": [
+        33.33,
+        0.0,
+        13.33
     ]
 }

@@ -62,6 +62,7 @@ def train_agent(
     model_path: str = "models/ares_agent",
     enemies_pool: list[Actor] | None = None,
     progress_callback: Callable[[int], None] | None = None,
+    resource_keys: list[str] | None = None,
 ) -> MaskablePPO:
     """
     Обучает агента MaskablePPO.
@@ -79,6 +80,7 @@ def train_agent(
         enemy=enemy or default_enemy(),
         config=config or default_config(),
         enemies_pool=enemies_pool,
+        resource_keys=resource_keys,
     )
     env = ActionMasker(env, _mask_fn)
 
@@ -121,6 +123,7 @@ def evaluate_agent(
     config: CombatConfig | None = None,
     n_episodes: int = 200,
     enemies_pool: list[Actor] | None = None,
+    resource_keys: list[str] | None = None,
 ) -> dict[str, Any]:
     """
     Оценивает обученного агента.
@@ -158,6 +161,7 @@ def evaluate_agent(
                 enemy_type=opponent_name,
                 enemy_model=enemy_model,
                 enemies_pool=enemies_pool,
+                resource_keys=resource_keys,
             )
             wrapped_env = ActionMasker(env, _mask_fn)
 
@@ -682,108 +686,204 @@ def generate_balance_report(
 def run_closed_loop_optimization(
     preset: "RulesPreset",
     max_iterations: int = 5,
-    target_win_rate_range: tuple[float, float] = (45.0, 55.0)
+    target_win_rate_range: tuple[float, float] = (45.0, 55.0),
+    timesteps: int = 10_000,
+    n_episodes: int = 200,
 ) -> tuple["RulesPreset", list[dict]]:
     """
     Запускает автономный цикл оптимизации баланса (Обучение -> Оценка -> Ребаланс).
+
+    Автоматически поддерживает как стандартные пресеты, так и многоархетипные
+    пресеты (>= 2 архетипов в archetypes или enemies_pool): в макро-режиме каждый
+    архетип оценивается против всего пула классов, а правки применяются к его
+    доминирующим навыкам (включая damage_formula и кастомные ресурсы).
     Цикл завершается досрочно, если достигнуто состояние [EQUILIBRIUM_REACHED].
     """
-    from ares.rules_manager import REPORTS_DIR, apply_balance_recommendations, save_rules
-    from ares.analytics import calculate_entropy, export_convergence_history
     import time
     from rich.console import Console
     from rich.live import Live
     from rich.panel import Panel
     from rich.table import Table
-    from rich.progress import Progress, SpinnerColumn, BarColumn, TextColumn, TimeElapsedColumn
-    
+
+    from ares.analytics import calculate_entropy, export_convergence_history
+    from ares.rules_manager import REPORTS_DIR, RulesPreset, apply_balance_recommendations, save_rules
+    from ares.tournament import collect_resource_keys, resolve_tournament_participants
+
     console = Console()
-    history = []
-    current_preset = preset
-    
+    history: list[dict] = []
+    current_preset = preset.model_copy(deep=True)
+
+    is_multi_archetype = (
+        len(getattr(current_preset, "archetypes", [])) >= 2
+        or (len(getattr(current_preset, "enemies_pool", [])) >= 2 and not current_preset.skills)
+    )
+
     with Live(refresh_per_second=4, console=console) as live:
         for iteration in range(1, max_iterations + 1):
-            
-            def update_ui(status: str, wr: float = 0.0, dom: int = 0):
-                table = Table(title=f"Closed-Loop Оптимизация (Итерация {iteration}/{max_iterations})", border_style="purple")
+
+            def update_ui(status: str, wr: float = 0.0, dom: int = 0) -> None:
+                mode_label = "Макро-режим (Архетипы)" if is_multi_archetype else "Базовый режим"
+                table = Table(
+                    title=f"Closed-Loop Оптимизация [{mode_label}] (Итерация {iteration}/{max_iterations})",
+                    border_style="purple",
+                )
                 table.add_column("Метрика", style="cyan")
                 table.add_column("Значение", style="magenta")
+                table.add_row("Пресет", current_preset.name)
                 table.add_row("Статус", status)
                 table.add_row("Avg Win Rate", f"{wr:.1f}%")
                 table.add_row("Доминантных навыков", str(dom))
                 table.add_row("Целевой коридор WR", f"{target_win_rate_range[0]}% - {target_win_rate_range[1]}%")
                 live.update(Panel(table, border_style="purple"))
 
-            update_ui("Обучение агента (10k шагов)...")
-            
-            # 1. Быстрое дообучение (10000 шагов)
-            model = train_agent(
-                preset=current_preset,
-                total_timesteps=10000,
-            )
+            if is_multi_archetype:
+                participants = resolve_tournament_participants(current_preset)
+                all_resource_keys = collect_resource_keys(participants)
+                arch_reports: list[BalanceReport] = []
+                wr_r_list, wr_g_list, wr_m_list, ttk_list, ent_list = [], [], [], [], []
+                per_arch_avg_wr: list[float] = []
+                total_dom_count = 0
 
-            # 2. Оценка
-            update_ui("Оценка против пула врагов...")
-            eval_results = evaluate_agent(
-                model=model,
-                preset=current_preset,
-                n_episodes=200,
-            )
+                for arch in participants:
+                    update_ui(f"Обучение и оценка архетипа «{arch.name}»...")
+                    match_preset = RulesPreset(
+                        name=f"{current_preset.name}::{arch.name}",
+                        player=arch.model_copy(deep=True),
+                        enemy=participants[0].model_copy(deep=True),
+                        combat_config=current_preset.combat_config.model_copy(deep=True),
+                        skills=[],
+                        enemies_pool=[p.model_copy(deep=True) for p in participants],
+                    )
+                    model = train_agent(
+                        preset=match_preset,
+                        total_timesteps=timesteps,
+                        model_path="models/closed_loop_agent",
+                        resource_keys=all_resource_keys,
+                    )
+                    eval_results = evaluate_agent(
+                        model=model,
+                        preset=match_preset,
+                        n_episodes=n_episodes,
+                        resource_keys=all_resource_keys,
+                    )
+                    rep = generate_balance_report(
+                        eval_results,
+                        arch.skills,
+                        actor_context=_actor_to_context(arch),
+                    )
+                    arch_reports.append(rep)
+                    wr_r_list.append(rep.win_rate_vs_random)
+                    wr_g_list.append(rep.win_rate_vs_greedy)
+                    wr_m_list.append(rep.win_rate_vs_mirror)
+                    ttk_list.append(rep.avg_ttk_vs_random)
+                    ent_list.append(calculate_entropy(rep.skill_usage))
+                    per_arch_avg_wr.append(
+                        (rep.win_rate_vs_random + rep.win_rate_vs_greedy + rep.win_rate_vs_mirror) / 3.0
+                    )
+                    total_dom_count += len(rep.dominant_skills)
 
-            # 3. Анализ СППР
-            update_ui("Генерация отчета СППР...")
-            skills_for_report = current_preset.skills or current_preset.player.skills
-            report = generate_balance_report(
-                eval_results,
-                skills_for_report,
-                actor_context=_actor_to_context(current_preset.player),
-            )
-            
-            # Сбор метрик
-            wr_random = report.win_rate_vs_random
-            wr_greedy = report.win_rate_vs_greedy
-            wr_mirror = report.win_rate_vs_mirror
-            avg_ttk = report.avg_ttk_vs_random
-            dom_skills_count = len(report.dominant_skills)
-            entropy = calculate_entropy(report.skill_usage)
-            
-            metrics = {
-                "iteration": iteration,
-                "win_rate_random": wr_random,
-                "win_rate_greedy": wr_greedy,
-                "win_rate_mirror": wr_mirror,
-                "avg_ttk": avg_ttk,
-                "dominant_skills_count": dom_skills_count,
-                "entropy": entropy
-            }
-            history.append(metrics)
-            
-            avg_wr = (wr_random + wr_greedy + wr_mirror) / 3.0
-            
-            update_ui("Проверка критериев сходимости...", avg_wr, dom_skills_count)
-            time.sleep(1) # Даем пользователю увидеть статус
-            
-            # 4. Проверка критериев сходимости
-            min_wr, max_wr = target_win_rate_range
-            if min_wr <= avg_wr <= max_wr and dom_skills_count == 0:
-                update_ui("[EQUILIBRIUM_REACHED] Баланс достигнут!", avg_wr, dom_skills_count)
-                time.sleep(2)
-                break
-                
-            if iteration == max_iterations:
-                update_ui("Достигнут лимит итераций.", avg_wr, dom_skills_count)
-                time.sleep(2)
-                break
-                
-            # 5. Применение правок (только нерфы, без замороженных баффов)
-            update_ui("Применение правок (Auto-Patching)...", avg_wr, dom_skills_count)
-            current_preset, applied_recs = apply_balance_recommendations(
-                preset=current_preset,
-                report=report,
-                apply_frozen_buffs=False
-            )
-            time.sleep(1)
-            
+                wr_random = float(np.mean(wr_r_list))
+                wr_greedy = float(np.mean(wr_g_list))
+                wr_mirror = float(np.mean(wr_m_list))
+                avg_ttk = float(np.mean(ttk_list))
+                dom_skills_count = total_dom_count
+                entropy = float(np.mean(ent_list))
+                avg_wr = (wr_random + wr_greedy + wr_mirror) / 3.0
+
+                metrics = {
+                    "iteration": iteration,
+                    "win_rate_random": round(wr_random, 2),
+                    "win_rate_greedy": round(wr_greedy, 2),
+                    "win_rate_mirror": round(wr_mirror, 2),
+                    "avg_ttk": round(avg_ttk, 2),
+                    "dominant_skills_count": dom_skills_count,
+                    "entropy": round(entropy, 4),
+                    "archetypes_evaluated": [a.name for a in participants],
+                }
+                history.append(metrics)
+
+                update_ui("Проверка критериев сходимости...", avg_wr, dom_skills_count)
+                min_wr, max_wr = target_win_rate_range
+                all_balanced = all(min_wr <= a_wr <= max_wr for a_wr in per_arch_avg_wr)
+                if all_balanced and dom_skills_count == 0:
+                    update_ui("[EQUILIBRIUM_REACHED] Баланс архетипов достигнут!", avg_wr, dom_skills_count)
+                    time.sleep(0.5)
+                    break
+
+                if iteration == max_iterations:
+                    update_ui("Достигнут лимит итераций.", avg_wr, dom_skills_count)
+                    time.sleep(0.5)
+                    break
+
+                update_ui("Применение правок по архетипам (Auto-Patching)...", avg_wr, dom_skills_count)
+                for rep in arch_reports:
+                    current_preset, _applied = apply_balance_recommendations(
+                        preset=current_preset,
+                        report=rep,
+                        apply_frozen_buffs=False,
+                    )
+            else:
+                update_ui(f"Обучение агента ({timesteps} шагов)...")
+
+                model = train_agent(
+                    preset=current_preset,
+                    total_timesteps=timesteps,
+                )
+
+                update_ui("Оценка против пула врагов...")
+                eval_results = evaluate_agent(
+                    model=model,
+                    preset=current_preset,
+                    n_episodes=n_episodes,
+                )
+
+                update_ui("Генерация отчета СППР...")
+                skills_for_report = current_preset.skills or current_preset.player.skills
+                report = generate_balance_report(
+                    eval_results,
+                    skills_for_report,
+                    actor_context=_actor_to_context(current_preset.player),
+                )
+
+                wr_random = report.win_rate_vs_random
+                wr_greedy = report.win_rate_vs_greedy
+                wr_mirror = report.win_rate_vs_mirror
+                avg_ttk = report.avg_ttk_vs_random
+                dom_skills_count = len(report.dominant_skills)
+                entropy = calculate_entropy(report.skill_usage)
+
+                metrics = {
+                    "iteration": iteration,
+                    "win_rate_random": wr_random,
+                    "win_rate_greedy": wr_greedy,
+                    "win_rate_mirror": wr_mirror,
+                    "avg_ttk": avg_ttk,
+                    "dominant_skills_count": dom_skills_count,
+                    "entropy": entropy,
+                }
+                history.append(metrics)
+
+                avg_wr = (wr_random + wr_greedy + wr_mirror) / 3.0
+
+                update_ui("Проверка критериев сходимости...", avg_wr, dom_skills_count)
+                min_wr, max_wr = target_win_rate_range
+                if min_wr <= avg_wr <= max_wr and dom_skills_count == 0:
+                    update_ui("[EQUILIBRIUM_REACHED] Баланс достигнут!", avg_wr, dom_skills_count)
+                    time.sleep(0.5)
+                    break
+
+                if iteration == max_iterations:
+                    update_ui("Достигнут лимит итераций.", avg_wr, dom_skills_count)
+                    time.sleep(0.5)
+                    break
+
+                update_ui("Применение правок (Auto-Patching)...", avg_wr, dom_skills_count)
+                current_preset, _applied_recs = apply_balance_recommendations(
+                    preset=current_preset,
+                    report=report,
+                    apply_frozen_buffs=False,
+                )
+
     # Экспорт истории сходимости и сохранение итогового пресета в reports/
     export_convergence_history(history, reports_dir=str(REPORTS_DIR))
     save_rules(current_preset, REPORTS_DIR / "optimized_rules.json")

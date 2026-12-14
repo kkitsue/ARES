@@ -44,6 +44,7 @@ class CombatEnv(gym.Env):
         enemy_type: str = "random",
         enemy_model: Any | None = None,
         enemies_pool: list[Actor] | None = None,
+        resource_keys: list[str] | None = None,
     ) -> None:
         """
         Инициализация среды.
@@ -56,6 +57,7 @@ class CombatEnv(gym.Env):
             enemy_type: Тип поведения врага ("random", "greedy", "mirror").
             enemy_model: Обученная модель для режима "mirror".
             enemies_pool: Пул врагов для случайной выборки при сбросе эпизода.
+            resource_keys: Опциональный глобальный список ключей ресурсов (например, для турнира).
         """
         super().__init__()
 
@@ -78,8 +80,11 @@ class CombatEnv(gym.Env):
         self.num_skills = len(self._player_template.skills)
         self.actions_taken_this_turn: int = 0
 
-        # Динамический сбор всех уникальных ключей ресурсов из пресета
-        self.resource_keys = self._discover_resource_keys()
+        # Динамический сбор всех уникальных ключей ресурсов (с учётом переданного объединения)
+        discovered_keys = set(self._discover_resource_keys())
+        if resource_keys:
+            discovered_keys.update(resource_keys)
+        self.resource_keys = sorted(discovered_keys)
 
         # Размер вектора наблюдений:
         #   3 (HP, AC, save игрока) + R (ресурсы игрока)
@@ -124,6 +129,11 @@ class CombatEnv(gym.Env):
         max_actions = max(1, getattr(self._config, "max_actions_per_turn", 1))
         turn_progress = min(1.0, self.actions_taken_this_turn / max_actions)
 
+        # Выравниваем длину кулдаунов игрока до num_skills для защиты от асимметрии
+        player_cds = list(state["player_cooldowns"][: self.num_skills])
+        while len(player_cds) < self.num_skills:
+            player_cds.append(0.0)
+
         obs = [
             state["player_hp"],
             state["player_ac"],
@@ -136,7 +146,7 @@ class CombatEnv(gym.Env):
             state["enemy_save_bonus"],
         ])
         obs.extend(e_res.get(k, 0.0) for k in self.resource_keys)
-        obs.extend(state["player_cooldowns"])
+        obs.extend(player_cds)
         obs.extend([
             state["player_stunned"],
             state["player_shield"],
@@ -236,16 +246,21 @@ class CombatEnv(gym.Env):
 
         if self.enemy_type == "mirror" and self.enemy_model is not None:
             enemy_obs = self._get_enemy_obs(enemy_actions_taken=step_idx)
-            mirror_mask = list(enemy_mask[: self.num_skills])
+            # Берём только флаги навыков врага (без его замыкающего бита пропуска хода)
+            enemy_skill_flags = enemy_mask[:enemy_num_skills]
+            mirror_mask = list(enemy_skill_flags[: self.num_skills])
             while len(mirror_mask) < self.num_skills:
                 mirror_mask.append(False)
-            mirror_mask.append(True)
+            mirror_mask.append(True)  # Индекс пропуска хода в action_space модели
             enemy_action, _ = self.enemy_model.predict(
                 enemy_obs,
                 deterministic=True,
                 action_masks=np.array(mirror_mask, dtype=bool),
             )
-            return int(enemy_action)
+            chosen = int(enemy_action)
+            if chosen >= self.num_skills or chosen >= enemy_num_skills:
+                return enemy_num_skills
+            return chosen
 
         return int(self.np_random.choice(valid_indices))
 
