@@ -1,0 +1,78 @@
+[
+    {
+        "iteration": 1,
+        "win_rate_random": 42.92,
+        "win_rate_greedy": 9.16,
+        "win_rate_mirror": 22.08,
+        "avg_ttk": 7.39,
+        "dominant_skills_count": 0,
+        "entropy": 1.8044,
+        "archetypes_evaluated": [
+            "Воин — Двуручный меч",
+            "Сорвиголова (Agile)",
+            "Чемпион — Защитник со щитом",
+            "Алхимик — Бомбардир",
+            "Волшебник — Разрушение",
+            "Военный жрец",
+            "Следопыт — Шквал клинков",
+            "Магус — Spellstrike"
+        ]
+    },
+    {
+        "iteration": 2,
+        "win_rate_random": 40.0,
+        "win_rate_greedy": 3.75,
+        "win_rate_mirror": 28.33,
+        "avg_ttk": 11.61,
+        "dominant_skills_count": 0,
+        "entropy": 2.1037,
+        "archetypes_evaluated": [
+            "Воин — Двуручный меч",
+            "Сорвиголова (Agile)",
+            "Чемпион — Защитник со щитом",
+            "Алхимик — Бомбардир",
+            "Волшебник — Разрушение",
+            "Военный жрец",
+            "Следопыт — Шквал клинков",
+            "Магус — Spellstrike"
+        ]
+    },
+    {
+        "iteration": 3,
+        "win_rate_random": 42.5,
+        "win_rate_greedy": 3.33,
+        "win_rate_mirror": 27.5,
+        "avg_ttk": 15.29,
+        "dominant_skills_count": 0,
+        "entropy": 1.7429,
+        "archetypes_evaluated": [
+            "Воин — Двуручный меч",
+            "Сорвиголова (Agile)",
+            "Чемпион — Защитник со щитом",
+            "Алхимик — Бомбардир",
+            "Волшебник — Разрушение",
+            "Военный жрец",
+            "Следопыт — Шквал клинков",
+            "Магус — Spellstrike"
+        ]
+    },
+    {
+        "iteration": 4,
+        "win_rate_random": 42.92,
+        "win_rate_greedy": 2.08,
+        "win_rate_mirror": 26.25,
+        "avg_ttk": 22.22,
+        "dominant_skills_count": 0,
+        "entropy": 2.1675,
+        "archetypes_evaluated": [
+            "Воин — Двуручный меч",
+            "Сорвиголова (Agile)",
+            "Чемпион — Защитник со щитом",
+            "Алхимик — Бомбардир",
+            "Волшебник — Разрушение",
+            "Военный жрец",
+            "Следопыт — Шквал клинков",
+            "Магус — Spellstrike"
+        ]
+    }
+]

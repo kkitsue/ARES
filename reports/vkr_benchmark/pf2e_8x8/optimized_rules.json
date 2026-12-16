@@ -1,0 +1,6285 @@
+{
+  "name": "Pathfinder 2e Remaster — Компендиум 8 архетипов (3 ОД + MAP)",
+  "combat_config": {
+    "max_turns": 40,
+    "mp_regen": 0,
+    "is_stochastic": true,
+    "max_actions_per_turn": 3,
+    "enable_map": true
+  },
+  "player": {
+    "name": "Воин — Двуручный меч",
+    "hp": 105,
+    "max_hp": 105,
+    "mp": 0,
+    "max_mp": 0,
+    "attack": 0,
+    "defense": 0,
+    "ac": 14,
+    "save_bonus": 10,
+    "attack_bonus": 13,
+    "armor_soak": 0,
+    "role": null,
+    "zone": "melee",
+    "threat": 0,
+    "skills": [
+      {
+        "name": "Удар двуручником (1 AP)",
+        "cost": 0,
+        "damage": 14,
+        "cooldown": 2,
+        "skill_type": "Физ.",
+        "crit_chance": 0.05,
+        "damage_variance": 0.0,
+        "applied_effect": null,
+        "target_self": false,
+        "delivery_type": "attack_roll",
+        "dc": 14,
+        "half_on_save": true,
+        "resource_costs": {
+          "action_points": 3
+        },
+        "damage_formula": "2d12 + 1",
+        "resolution_type": "d20_over",
+        "resolution_params": {},
+        "tags": [
+          "attack",
+          "weapon"
+        ],
+        "heal_formula": null,
+        "target_scope": "single_enemy",
+        "min_range": "melee",
+        "max_range": "ranged",
+        "ranged_in_melee_penalty": false,
+        "threat_modifier": 1.0,
+        "is_reaction": false,
+        "reaction_trigger": null
+      },
+      {
+        "name": "Мощный замах (2 AP)",
+        "cost": 0,
+        "damage": 22,
+        "cooldown": 4,
+        "skill_type": "Физ.",
+        "crit_chance": 0.05,
+        "damage_variance": 0.0,
+        "applied_effect": null,
+        "target_self": false,
+        "delivery_type": "attack_roll",
+        "dc": 14,
+        "half_on_save": true,
+        "resource_costs": {
+          "action_points": 3
+        },
+        "damage_formula": "3d12 + 2",
+        "resolution_type": "d20_over",
+        "resolution_params": {},
+        "tags": [
+          "attack"
+        ],
+        "heal_formula": null,
+        "target_scope": "single_enemy",
+        "min_range": "melee",
+        "max_range": "ranged",
+        "ranged_in_melee_penalty": false,
+        "threat_modifier": 1.0,
+        "is_reaction": false,
+        "reaction_trigger": null
+      },
+      {
+        "name": "Сбивающий удар (2 AP)",
+        "cost": 0,
+        "damage": 14,
+        "cooldown": 3,
+        "skill_type": "Физ.",
+        "crit_chance": 0.05,
+        "damage_variance": 0.0,
+        "applied_effect": {
+          "name": "Сбит с ног",
+          "effect_type": "Оглушение",
+          "value": 0,
+          "duration": 1
+        },
+        "target_self": false,
+        "delivery_type": "attack_roll",
+        "dc": 14,
+        "half_on_save": true,
+        "resource_costs": {
+          "action_points": 3
+        },
+        "damage_formula": "2d10 + 3",
+        "resolution_type": "d20_over",
+        "resolution_params": {},
+        "tags": [
+          "attack"
+        ],
+        "heal_formula": null,
+        "target_scope": "single_enemy",
+        "min_range": "melee",
+        "max_range": "ranged",
+        "ranged_in_melee_penalty": false,
+        "threat_modifier": 1.0,
+        "is_reaction": false,
+        "reaction_trigger": null
+      },
+      {
+        "name": "Деморализация (1 AP)",
+        "cost": 0,
+        "damage": 1,
+        "cooldown": 4,
+        "skill_type": "Маг.",
+        "crit_chance": 0.05,
+        "damage_variance": 0.0,
+        "applied_effect": {
+          "name": "Испуг (Frightened)",
+          "effect_type": "Срез брони",
+          "value": 3,
+          "duration": 2
+        },
+        "target_self": false,
+        "delivery_type": "saving_throw",
+        "dc": 18,
+        "half_on_save": false,
+        "resource_costs": {
+          "action_points": 3
+        },
+        "damage_formula": null,
+        "resolution_type": "saving_throw",
+        "resolution_params": {},
+        "tags": [
+          "debuff"
+        ],
+        "heal_formula": null,
+        "target_scope": "single_enemy",
+        "min_range": "melee",
+        "max_range": "ranged",
+        "ranged_in_melee_penalty": false,
+        "threat_modifier": 1.0,
+        "is_reaction": false,
+        "reaction_trigger": null
+      },
+      {
+        "name": "Боевая стойка парирования (1 AP)",
+        "cost": 0,
+        "damage": 0,
+        "cooldown": 1,
+        "skill_type": "Физ.",
+        "crit_chance": 0.05,
+        "damage_variance": 0.0,
+        "applied_effect": {
+          "name": "Парирование мечом",
+          "effect_type": "Щит",
+          "value": 10,
+          "duration": 1
+        },
+        "target_self": true,
+        "delivery_type": "auto",
+        "dc": 14,
+        "half_on_save": true,
+        "resource_costs": {
+          "action_points": 1
+        },
+        "damage_formula": null,
+        "resolution_type": "auto",
+        "resolution_params": {},
+        "tags": [
+          "defense"
+        ],
+        "heal_formula": null,
+        "target_scope": "self",
+        "min_range": "melee",
+        "max_range": "ranged",
+        "ranged_in_melee_penalty": false,
+        "threat_modifier": 1.0,
+        "is_reaction": false,
+        "reaction_trigger": null
+      }
+    ],
+    "equipment": [
+      {
+        "name": "Полулаты +1",
+        "slot": "armor",
+        "stat_modifiers": {
+          "ac": 5,
+          "armor_soak": 2
+        },
+        "weapon_damage_formula": null,
+        "granted_skill": null
+      },
+      {
+        "name": "Рунический двуручный меч +1",
+        "slot": "weapon",
+        "stat_modifiers": {
+          "attack_bonus": 1
+        },
+        "weapon_damage_formula": "2d12 + 1",
+        "granted_skill": null
+      },
+      {
+        "name": "Пояс богатыря",
+        "slot": "accessory",
+        "stat_modifiers": {
+          "max_hp": 6
+        },
+        "weapon_damage_formula": null,
+        "granted_skill": null
+      }
+    ],
+    "inventory": [
+      {
+        "name": "Малый эликсир жизни",
+        "quantity": 2,
+        "max_quantity": 2,
+        "resource_costs": {
+          "action_points": 1
+        },
+        "effect_skill": {
+          "name": "Малый эликсир жизни",
+          "cost": 0,
+          "damage": 0,
+          "cooldown": 0,
+          "skill_type": "Маг.",
+          "crit_chance": 0.05,
+          "damage_variance": 0.0,
+          "applied_effect": null,
+          "target_self": true,
+          "delivery_type": "auto",
+          "dc": 14,
+          "half_on_save": true,
+          "resource_costs": {
+            "action_points": 1
+          },
+          "damage_formula": null,
+          "resolution_type": "auto",
+          "resolution_params": {},
+          "tags": [
+            "heal",
+            "consumable"
+          ],
+          "heal_formula": "3d6 + 6",
+          "target_scope": "self",
+          "min_range": "melee",
+          "max_range": "ranged",
+          "ranged_in_melee_penalty": false,
+          "threat_modifier": 1.0,
+          "is_reaction": false,
+          "reaction_trigger": null
+        }
+      },
+      {
+        "name": "Мутаген Джаггернаута",
+        "quantity": 1,
+        "max_quantity": 1,
+        "resource_costs": {
+          "action_points": 1
+        },
+        "effect_skill": {
+          "name": "Мутаген Джаггернаута",
+          "cost": 0,
+          "damage": 0,
+          "cooldown": 0,
+          "skill_type": "Маг.",
+          "crit_chance": 0.05,
+          "damage_variance": 0.0,
+          "applied_effect": {
+            "name": "Броня Джаггернаута",
+            "effect_type": "Щит",
+            "value": 16,
+            "duration": 2
+          },
+          "target_self": true,
+          "delivery_type": "auto",
+          "dc": 14,
+          "half_on_save": true,
+          "resource_costs": {
+            "action_points": 1
+          },
+          "damage_formula": null,
+          "resolution_type": "auto",
+          "resolution_params": {},
+          "tags": [
+            "defense",
+            "consumable"
+          ],
+          "heal_formula": null,
+          "target_scope": "self",
+          "min_range": "melee",
+          "max_range": "ranged",
+          "ranged_in_melee_penalty": false,
+          "threat_modifier": 1.0,
+          "is_reaction": false,
+          "reaction_trigger": null
+        }
+      }
+    ],
+    "cooldowns": [],
+    "active_effects": [],
+    "shield": 0,
+    "resources": {
+      "action_points": 3
+    },
+    "max_resources": {
+      "action_points": 3
+    },
+    "resource_regen": {
+      "action_points": 3,
+      "mp": 2
+    }
+  },
+  "enemy": {
+    "name": "Чемпион — Защитник со щитом",
+    "hp": 108,
+    "max_hp": 108,
+    "mp": 20,
+    "max_mp": 20,
+    "attack": 0,
+    "defense": 0,
+    "ac": 14,
+    "save_bonus": 11,
+    "attack_bonus": 11,
+    "armor_soak": 0,
+    "role": null,
+    "zone": "melee",
+    "threat": 0,
+    "skills": [
+      {
+        "name": "Удар (1 AP)",
+        "cost": 0,
+        "damage": 13,
+        "cooldown": 1,
+        "skill_type": "Физ.",
+        "crit_chance": 0.05,
+        "damage_variance": 0.0,
+        "applied_effect": null,
+        "target_self": false,
+        "delivery_type": "attack_roll",
+        "dc": 14,
+        "half_on_save": true,
+        "resource_costs": {
+          "action_points": 2
+        },
+        "damage_formula": "2d8 + 4",
+        "resolution_type": "d20_over",
+        "resolution_params": {},
+        "tags": [
+          "attack",
+          "weapon"
+        ],
+        "heal_formula": null,
+        "target_scope": "single_enemy",
+        "min_range": "melee",
+        "max_range": "ranged",
+        "ranged_in_melee_penalty": false,
+        "threat_modifier": 1.0,
+        "is_reaction": false,
+        "reaction_trigger": null
+      },
+      {
+        "name": "Мощный замах (2 AP)",
+        "cost": 0,
+        "damage": 22,
+        "cooldown": 4,
+        "skill_type": "Физ.",
+        "crit_chance": 0.05,
+        "damage_variance": 0.0,
+        "applied_effect": null,
+        "target_self": false,
+        "delivery_type": "attack_roll",
+        "dc": 14,
+        "half_on_save": true,
+        "resource_costs": {
+          "action_points": 3
+        },
+        "damage_formula": "3d12 + 2",
+        "resolution_type": "d20_over",
+        "resolution_params": {},
+        "tags": [
+          "attack"
+        ],
+        "heal_formula": null,
+        "target_scope": "single_enemy",
+        "min_range": "melee",
+        "max_range": "ranged",
+        "ranged_in_melee_penalty": false,
+        "threat_modifier": 1.0,
+        "is_reaction": false,
+        "reaction_trigger": null
+      },
+      {
+        "name": "Поднять щит (1 AP)",
+        "cost": 0,
+        "damage": 0,
+        "cooldown": 2,
+        "skill_type": "Физ.",
+        "crit_chance": 0.05,
+        "damage_variance": 0.0,
+        "applied_effect": {
+          "name": "Блок башенным щитом",
+          "effect_type": "Щит",
+          "value": 14,
+          "duration": 1
+        },
+        "target_self": true,
+        "delivery_type": "auto",
+        "dc": 14,
+        "half_on_save": true,
+        "resource_costs": {
+          "action_points": 2
+        },
+        "damage_formula": null,
+        "resolution_type": "auto",
+        "resolution_params": {},
+        "tags": [
+          "defense"
+        ],
+        "heal_formula": null,
+        "target_scope": "self",
+        "min_range": "melee",
+        "max_range": "ranged",
+        "ranged_in_melee_penalty": false,
+        "threat_modifier": 1.0,
+        "is_reaction": false,
+        "reaction_trigger": null
+      },
+      {
+        "name": "Деморализация (1 AP)",
+        "cost": 0,
+        "damage": 1,
+        "cooldown": 4,
+        "skill_type": "Маг.",
+        "crit_chance": 0.05,
+        "damage_variance": 0.0,
+        "applied_effect": {
+          "name": "Испуг (Frightened)",
+          "effect_type": "Срез брони",
+          "value": 3,
+          "duration": 2
+        },
+        "target_self": false,
+        "delivery_type": "saving_throw",
+        "dc": 18,
+        "half_on_save": false,
+        "resource_costs": {
+          "action_points": 3
+        },
+        "damage_formula": null,
+        "resolution_type": "saving_throw",
+        "resolution_params": {},
+        "tags": [
+          "debuff"
+        ],
+        "heal_formula": null,
+        "target_scope": "single_enemy",
+        "min_range": "melee",
+        "max_range": "ranged",
+        "ranged_in_melee_penalty": false,
+        "threat_modifier": 1.0,
+        "is_reaction": false,
+        "reaction_trigger": null
+      },
+      {
+        "name": "Исцеление (2 AP)",
+        "cost": 8,
+        "damage": 0,
+        "cooldown": 2,
+        "skill_type": "Маг.",
+        "crit_chance": 0.05,
+        "damage_variance": 0.0,
+        "applied_effect": null,
+        "target_self": true,
+        "delivery_type": "auto",
+        "dc": 14,
+        "half_on_save": true,
+        "resource_costs": {
+          "action_points": 2,
+          "mp": 8
+        },
+        "damage_formula": null,
+        "resolution_type": "auto",
+        "resolution_params": {},
+        "tags": [
+          "heal",
+          "spell"
+        ],
+        "heal_formula": "2d8 + 10",
+        "target_scope": "self",
+        "min_range": "melee",
+        "max_range": "ranged",
+        "ranged_in_melee_penalty": false,
+        "threat_modifier": 1.0,
+        "is_reaction": false,
+        "reaction_trigger": null
+      }
+    ],
+    "equipment": [
+      {
+        "name": "Рунические латы +1",
+        "slot": "armor",
+        "stat_modifiers": {
+          "ac": 6,
+          "armor_soak": 3
+        },
+        "weapon_damage_formula": null,
+        "granted_skill": null
+      },
+      {
+        "name": "Прочный стальной щит",
+        "slot": "accessory",
+        "stat_modifiers": {
+          "ac": 1,
+          "armor_soak": 1
+        },
+        "weapon_damage_formula": null,
+        "granted_skill": null
+      },
+      {
+        "name": "Освящённый меч +1",
+        "slot": "weapon",
+        "stat_modifiers": {
+          "attack_bonus": 1
+        },
+        "weapon_damage_formula": "2d8 + 4",
+        "granted_skill": null
+      },
+      {
+        "name": "Реликвия Милосердия",
+        "slot": "accessory",
+        "stat_modifiers": {
+          "save_bonus": 1
+        },
+        "weapon_damage_formula": null,
+        "granted_skill": {
+          "name": "Возложение рук (1 AP)",
+          "cost": 6,
+          "damage": 0,
+          "cooldown": 2,
+          "skill_type": "Маг.",
+          "crit_chance": 0.05,
+          "damage_variance": 0.0,
+          "applied_effect": null,
+          "target_self": true,
+          "delivery_type": "auto",
+          "dc": 14,
+          "half_on_save": true,
+          "resource_costs": {
+            "action_points": 1,
+            "mp": 6
+          },
+          "damage_formula": null,
+          "resolution_type": "auto",
+          "resolution_params": {},
+          "tags": [
+            "heal",
+            "spell",
+            "artifact"
+          ],
+          "heal_formula": "2d6 + 8",
+          "target_scope": "self",
+          "min_range": "melee",
+          "max_range": "ranged",
+          "ranged_in_melee_penalty": false,
+          "threat_modifier": 1.0,
+          "is_reaction": false,
+          "reaction_trigger": null
+        }
+      }
+    ],
+    "inventory": [
+      {
+        "name": "Малый эликсир жизни",
+        "quantity": 2,
+        "max_quantity": 2,
+        "resource_costs": {
+          "action_points": 1
+        },
+        "effect_skill": {
+          "name": "Малый эликсир жизни",
+          "cost": 0,
+          "damage": 0,
+          "cooldown": 0,
+          "skill_type": "Маг.",
+          "crit_chance": 0.05,
+          "damage_variance": 0.0,
+          "applied_effect": null,
+          "target_self": true,
+          "delivery_type": "auto",
+          "dc": 14,
+          "half_on_save": true,
+          "resource_costs": {
+            "action_points": 1
+          },
+          "damage_formula": null,
+          "resolution_type": "auto",
+          "resolution_params": {},
+          "tags": [
+            "heal",
+            "consumable"
+          ],
+          "heal_formula": "3d6 + 6",
+          "target_scope": "self",
+          "min_range": "melee",
+          "max_range": "ranged",
+          "ranged_in_melee_penalty": false,
+          "threat_modifier": 1.0,
+          "is_reaction": false,
+          "reaction_trigger": null
+        }
+      },
+      {
+        "name": "Масло освящения щита",
+        "quantity": 1,
+        "max_quantity": 1,
+        "resource_costs": {
+          "action_points": 1
+        },
+        "effect_skill": {
+          "name": "Масло освящения щита",
+          "cost": 0,
+          "damage": 0,
+          "cooldown": 0,
+          "skill_type": "Маг.",
+          "crit_chance": 0.05,
+          "damage_variance": 0.0,
+          "applied_effect": {
+            "name": "Освящённый бастион",
+            "effect_type": "Щит",
+            "value": 18,
+            "duration": 2
+          },
+          "target_self": true,
+          "delivery_type": "auto",
+          "dc": 14,
+          "half_on_save": true,
+          "resource_costs": {
+            "action_points": 1
+          },
+          "damage_formula": null,
+          "resolution_type": "auto",
+          "resolution_params": {},
+          "tags": [
+            "defense",
+            "consumable"
+          ],
+          "heal_formula": null,
+          "target_scope": "self",
+          "min_range": "melee",
+          "max_range": "ranged",
+          "ranged_in_melee_penalty": false,
+          "threat_modifier": 1.0,
+          "is_reaction": false,
+          "reaction_trigger": null
+        }
+      }
+    ],
+    "cooldowns": [],
+    "active_effects": [],
+    "shield": 0,
+    "resources": {
+      "action_points": 3,
+      "mp": 20
+    },
+    "max_resources": {
+      "action_points": 3,
+      "mp": 20
+    },
+    "resource_regen": {
+      "action_points": 3,
+      "mp": 6
+    }
+  },
+  "skills": [],
+  "enemies_pool": [
+    {
+      "name": "Воин — Двуручный меч",
+      "hp": 105,
+      "max_hp": 105,
+      "mp": 0,
+      "max_mp": 0,
+      "attack": 0,
+      "defense": 0,
+      "ac": 14,
+      "save_bonus": 10,
+      "attack_bonus": 13,
+      "armor_soak": 0,
+      "role": null,
+      "zone": "melee",
+      "threat": 0,
+      "skills": [
+        {
+          "name": "Удар двуручником (1 AP)",
+          "cost": 0,
+          "damage": 14,
+          "cooldown": 2,
+          "skill_type": "Физ.",
+          "crit_chance": 0.05,
+          "damage_variance": 0.0,
+          "applied_effect": null,
+          "target_self": false,
+          "delivery_type": "attack_roll",
+          "dc": 14,
+          "half_on_save": true,
+          "resource_costs": {
+            "action_points": 3
+          },
+          "damage_formula": "2d12 + 1",
+          "resolution_type": "d20_over",
+          "resolution_params": {},
+          "tags": [
+            "attack",
+            "weapon"
+          ],
+          "heal_formula": null,
+          "target_scope": "single_enemy",
+          "min_range": "melee",
+          "max_range": "ranged",
+          "ranged_in_melee_penalty": false,
+          "threat_modifier": 1.0,
+          "is_reaction": false,
+          "reaction_trigger": null
+        },
+        {
+          "name": "Мощный замах (2 AP)",
+          "cost": 0,
+          "damage": 22,
+          "cooldown": 4,
+          "skill_type": "Физ.",
+          "crit_chance": 0.05,
+          "damage_variance": 0.0,
+          "applied_effect": null,
+          "target_self": false,
+          "delivery_type": "attack_roll",
+          "dc": 14,
+          "half_on_save": true,
+          "resource_costs": {
+            "action_points": 3
+          },
+          "damage_formula": "3d12 + 2",
+          "resolution_type": "d20_over",
+          "resolution_params": {},
+          "tags": [
+            "attack"
+          ],
+          "heal_formula": null,
+          "target_scope": "single_enemy",
+          "min_range": "melee",
+          "max_range": "ranged",
+          "ranged_in_melee_penalty": false,
+          "threat_modifier": 1.0,
+          "is_reaction": false,
+          "reaction_trigger": null
+        },
+        {
+          "name": "Сбивающий удар (2 AP)",
+          "cost": 0,
+          "damage": 14,
+          "cooldown": 3,
+          "skill_type": "Физ.",
+          "crit_chance": 0.05,
+          "damage_variance": 0.0,
+          "applied_effect": {
+            "name": "Сбит с ног",
+            "effect_type": "Оглушение",
+            "value": 0,
+            "duration": 1
+          },
+          "target_self": false,
+          "delivery_type": "attack_roll",
+          "dc": 14,
+          "half_on_save": true,
+          "resource_costs": {
+            "action_points": 3
+          },
+          "damage_formula": "2d10 + 3",
+          "resolution_type": "d20_over",
+          "resolution_params": {},
+          "tags": [
+            "attack"
+          ],
+          "heal_formula": null,
+          "target_scope": "single_enemy",
+          "min_range": "melee",
+          "max_range": "ranged",
+          "ranged_in_melee_penalty": false,
+          "threat_modifier": 1.0,
+          "is_reaction": false,
+          "reaction_trigger": null
+        },
+        {
+          "name": "Деморализация (1 AP)",
+          "cost": 0,
+          "damage": 1,
+          "cooldown": 4,
+          "skill_type": "Маг.",
+          "crit_chance": 0.05,
+          "damage_variance": 0.0,
+          "applied_effect": {
+            "name": "Испуг (Frightened)",
+            "effect_type": "Срез брони",
+            "value": 3,
+            "duration": 2
+          },
+          "target_self": false,
+          "delivery_type": "saving_throw",
+          "dc": 18,
+          "half_on_save": false,
+          "resource_costs": {
+            "action_points": 3
+          },
+          "damage_formula": null,
+          "resolution_type": "saving_throw",
+          "resolution_params": {},
+          "tags": [
+            "debuff"
+          ],
+          "heal_formula": null,
+          "target_scope": "single_enemy",
+          "min_range": "melee",
+          "max_range": "ranged",
+          "ranged_in_melee_penalty": false,
+          "threat_modifier": 1.0,
+          "is_reaction": false,
+          "reaction_trigger": null
+        },
+        {
+          "name": "Боевая стойка парирования (1 AP)",
+          "cost": 0,
+          "damage": 0,
+          "cooldown": 1,
+          "skill_type": "Физ.",
+          "crit_chance": 0.05,
+          "damage_variance": 0.0,
+          "applied_effect": {
+            "name": "Парирование мечом",
+            "effect_type": "Щит",
+            "value": 10,
+            "duration": 1
+          },
+          "target_self": true,
+          "delivery_type": "auto",
+          "dc": 14,
+          "half_on_save": true,
+          "resource_costs": {
+            "action_points": 1
+          },
+          "damage_formula": null,
+          "resolution_type": "auto",
+          "resolution_params": {},
+          "tags": [
+            "defense"
+          ],
+          "heal_formula": null,
+          "target_scope": "self",
+          "min_range": "melee",
+          "max_range": "ranged",
+          "ranged_in_melee_penalty": false,
+          "threat_modifier": 1.0,
+          "is_reaction": false,
+          "reaction_trigger": null
+        }
+      ],
+      "equipment": [
+        {
+          "name": "Полулаты +1",
+          "slot": "armor",
+          "stat_modifiers": {
+            "ac": 5,
+            "armor_soak": 2
+          },
+          "weapon_damage_formula": null,
+          "granted_skill": null
+        },
+        {
+          "name": "Рунический двуручный меч +1",
+          "slot": "weapon",
+          "stat_modifiers": {
+            "attack_bonus": 1
+          },
+          "weapon_damage_formula": "2d12 + 1",
+          "granted_skill": null
+        },
+        {
+          "name": "Пояс богатыря",
+          "slot": "accessory",
+          "stat_modifiers": {
+            "max_hp": 6
+          },
+          "weapon_damage_formula": null,
+          "granted_skill": null
+        }
+      ],
+      "inventory": [
+        {
+          "name": "Малый эликсир жизни",
+          "quantity": 2,
+          "max_quantity": 2,
+          "resource_costs": {
+            "action_points": 1
+          },
+          "effect_skill": {
+            "name": "Малый эликсир жизни",
+            "cost": 0,
+            "damage": 0,
+            "cooldown": 0,
+            "skill_type": "Маг.",
+            "crit_chance": 0.05,
+            "damage_variance": 0.0,
+            "applied_effect": null,
+            "target_self": true,
+            "delivery_type": "auto",
+            "dc": 14,
+            "half_on_save": true,
+            "resource_costs": {
+              "action_points": 1
+            },
+            "damage_formula": null,
+            "resolution_type": "auto",
+            "resolution_params": {},
+            "tags": [
+              "heal",
+              "consumable"
+            ],
+            "heal_formula": "3d6 + 6",
+            "target_scope": "self",
+            "min_range": "melee",
+            "max_range": "ranged",
+            "ranged_in_melee_penalty": false,
+            "threat_modifier": 1.0,
+            "is_reaction": false,
+            "reaction_trigger": null
+          }
+        },
+        {
+          "name": "Мутаген Джаггернаута",
+          "quantity": 1,
+          "max_quantity": 1,
+          "resource_costs": {
+            "action_points": 1
+          },
+          "effect_skill": {
+            "name": "Мутаген Джаггернаута",
+            "cost": 0,
+            "damage": 0,
+            "cooldown": 0,
+            "skill_type": "Маг.",
+            "crit_chance": 0.05,
+            "damage_variance": 0.0,
+            "applied_effect": {
+              "name": "Броня Джаггернаута",
+              "effect_type": "Щит",
+              "value": 16,
+              "duration": 2
+            },
+            "target_self": true,
+            "delivery_type": "auto",
+            "dc": 14,
+            "half_on_save": true,
+            "resource_costs": {
+              "action_points": 1
+            },
+            "damage_formula": null,
+            "resolution_type": "auto",
+            "resolution_params": {},
+            "tags": [
+              "defense",
+              "consumable"
+            ],
+            "heal_formula": null,
+            "target_scope": "self",
+            "min_range": "melee",
+            "max_range": "ranged",
+            "ranged_in_melee_penalty": false,
+            "threat_modifier": 1.0,
+            "is_reaction": false,
+            "reaction_trigger": null
+          }
+        }
+      ],
+      "cooldowns": [],
+      "active_effects": [],
+      "shield": 0,
+      "resources": {
+        "action_points": 3
+      },
+      "max_resources": {
+        "action_points": 3
+      },
+      "resource_regen": {
+        "action_points": 3,
+        "mp": 2
+      }
+    },
+    {
+      "name": "Сорвиголова (Agile)",
+      "hp": 87,
+      "max_hp": 87,
+      "mp": 0,
+      "max_mp": 0,
+      "attack": 0,
+      "defense": 0,
+      "ac": 15,
+      "save_bonus": 11,
+      "attack_bonus": 12,
+      "armor_soak": 0,
+      "role": null,
+      "zone": "melee",
+      "threat": 0,
+      "skills": [
+        {
+          "name": "Удар рапирой (1 AP, Agile)",
+          "cost": 0,
+          "damage": 9,
+          "cooldown": 1,
+          "skill_type": "Физ.",
+          "crit_chance": 0.05,
+          "damage_variance": 0.0,
+          "applied_effect": null,
+          "target_self": false,
+          "delivery_type": "attack_roll",
+          "dc": 14,
+          "half_on_save": true,
+          "resource_costs": {
+            "action_points": 2
+          },
+          "damage_formula": "2d6 + 2",
+          "resolution_type": "d20_over",
+          "resolution_params": {},
+          "tags": [
+            "attack",
+            "weapon",
+            "agile"
+          ],
+          "heal_formula": null,
+          "target_scope": "single_enemy",
+          "min_range": "melee",
+          "max_range": "ranged",
+          "ranged_in_melee_penalty": false,
+          "threat_modifier": 1.0,
+          "is_reaction": false,
+          "reaction_trigger": null
+        },
+        {
+          "name": "Уверенный финишер (1 AP, Agile)",
+          "cost": 0,
+          "damage": 14,
+          "cooldown": 3,
+          "skill_type": "Физ.",
+          "crit_chance": 0.05,
+          "damage_variance": 0.0,
+          "applied_effect": null,
+          "target_self": false,
+          "delivery_type": "attack_roll",
+          "dc": 14,
+          "half_on_save": true,
+          "resource_costs": {
+            "action_points": 2
+          },
+          "damage_formula": "3d6 + 3",
+          "resolution_type": "d20_over",
+          "resolution_params": {},
+          "tags": [
+            "attack",
+            "agile"
+          ],
+          "heal_formula": null,
+          "target_scope": "single_enemy",
+          "min_range": "melee",
+          "max_range": "ranged",
+          "ranged_in_melee_penalty": false,
+          "threat_modifier": 1.0,
+          "is_reaction": false,
+          "reaction_trigger": null
+        },
+        {
+          "name": "Кровопускающий выпад (2 AP)",
+          "cost": 0,
+          "damage": 12,
+          "cooldown": 4,
+          "skill_type": "Физ.",
+          "crit_chance": 0.05,
+          "damage_variance": 0.0,
+          "applied_effect": {
+            "name": "Глубокое кровотечение",
+            "effect_type": "ДоТ (периодический урон)",
+            "value": 5,
+            "duration": 3
+          },
+          "target_self": false,
+          "delivery_type": "attack_roll",
+          "dc": 14,
+          "half_on_save": true,
+          "resource_costs": {
+            "action_points": 3
+          },
+          "damage_formula": "2d8 + 3",
+          "resolution_type": "d20_over",
+          "resolution_params": {},
+          "tags": [
+            "attack"
+          ],
+          "heal_formula": null,
+          "target_scope": "single_enemy",
+          "min_range": "melee",
+          "max_range": "ranged",
+          "ranged_in_melee_penalty": false,
+          "threat_modifier": 1.0,
+          "is_reaction": false,
+          "reaction_trigger": null
+        },
+        {
+          "name": "Поднять бакллер (1 AP)",
+          "cost": 0,
+          "damage": 0,
+          "cooldown": 2,
+          "skill_type": "Физ.",
+          "crit_chance": 0.05,
+          "damage_variance": 0.0,
+          "applied_effect": {
+            "name": "Дуэльный блок",
+            "effect_type": "Щит",
+            "value": 11,
+            "duration": 1
+          },
+          "target_self": true,
+          "delivery_type": "auto",
+          "dc": 14,
+          "half_on_save": true,
+          "resource_costs": {
+            "action_points": 2
+          },
+          "damage_formula": null,
+          "resolution_type": "auto",
+          "resolution_params": {},
+          "tags": [
+            "defense"
+          ],
+          "heal_formula": null,
+          "target_scope": "self",
+          "min_range": "melee",
+          "max_range": "ranged",
+          "ranged_in_melee_penalty": false,
+          "threat_modifier": 1.0,
+          "is_reaction": false,
+          "reaction_trigger": null
+        },
+        {
+          "name": "Деморализация (1 AP)",
+          "cost": 0,
+          "damage": 1,
+          "cooldown": 4,
+          "skill_type": "Маг.",
+          "crit_chance": 0.05,
+          "damage_variance": 0.0,
+          "applied_effect": {
+            "name": "Испуг (Frightened)",
+            "effect_type": "Срез брони",
+            "value": 3,
+            "duration": 2
+          },
+          "target_self": false,
+          "delivery_type": "saving_throw",
+          "dc": 18,
+          "half_on_save": false,
+          "resource_costs": {
+            "action_points": 3
+          },
+          "damage_formula": null,
+          "resolution_type": "saving_throw",
+          "resolution_params": {},
+          "tags": [
+            "debuff"
+          ],
+          "heal_formula": null,
+          "target_scope": "single_enemy",
+          "min_range": "melee",
+          "max_range": "ranged",
+          "ranged_in_melee_penalty": false,
+          "threat_modifier": 1.0,
+          "is_reaction": false,
+          "reaction_trigger": null
+        }
+      ],
+      "equipment": [
+        {
+          "name": "Доспех дуэлянта +1",
+          "slot": "armor",
+          "stat_modifiers": {
+            "ac": 4,
+            "armor_soak": 1
+          },
+          "weapon_damage_formula": null,
+          "granted_skill": null
+        },
+        {
+          "name": "Рунная рапира +1 (Agile)",
+          "slot": "weapon",
+          "stat_modifiers": {
+            "attack_bonus": 1
+          },
+          "weapon_damage_formula": "2d6 + 2",
+          "granted_skill": null
+        },
+        {
+          "name": "Плащ бравады",
+          "slot": "accessory",
+          "stat_modifiers": {
+            "save_bonus": 1
+          },
+          "weapon_damage_formula": null,
+          "granted_skill": {
+            "name": "Финт бравады (1 AP)",
+            "cost": 0,
+            "damage": 8,
+            "cooldown": 3,
+            "skill_type": "Физ.",
+            "crit_chance": 0.05,
+            "damage_variance": 0.0,
+            "applied_effect": {
+              "name": "Потеря равновесия",
+              "effect_type": "Срез брони",
+              "value": 3,
+              "duration": 2
+            },
+            "target_self": false,
+            "delivery_type": "attack_roll",
+            "dc": 14,
+            "half_on_save": true,
+            "resource_costs": {
+              "action_points": 2
+            },
+            "damage_formula": "2d6 + 1",
+            "resolution_type": "d20_over",
+            "resolution_params": {},
+            "tags": [
+              "attack",
+              "agile",
+              "artifact"
+            ],
+            "heal_formula": null,
+            "target_scope": "single_enemy",
+            "min_range": "melee",
+            "max_range": "ranged",
+            "ranged_in_melee_penalty": false,
+            "threat_modifier": 1.0,
+            "is_reaction": false,
+            "reaction_trigger": null
+          }
+        }
+      ],
+      "inventory": [
+        {
+          "name": "Малый эликсир жизни",
+          "quantity": 2,
+          "max_quantity": 2,
+          "resource_costs": {
+            "action_points": 1
+          },
+          "effect_skill": {
+            "name": "Малый эликсир жизни",
+            "cost": 0,
+            "damage": 0,
+            "cooldown": 0,
+            "skill_type": "Маг.",
+            "crit_chance": 0.05,
+            "damage_variance": 0.0,
+            "applied_effect": null,
+            "target_self": true,
+            "delivery_type": "auto",
+            "dc": 14,
+            "half_on_save": true,
+            "resource_costs": {
+              "action_points": 1
+            },
+            "damage_formula": null,
+            "resolution_type": "auto",
+            "resolution_params": {},
+            "tags": [
+              "heal",
+              "consumable"
+            ],
+            "heal_formula": "3d6 + 6",
+            "target_scope": "self",
+            "min_range": "melee",
+            "max_range": "ranged",
+            "ranged_in_melee_penalty": false,
+            "threat_modifier": 1.0,
+            "is_reaction": false,
+            "reaction_trigger": null
+          }
+        },
+        {
+          "name": "Мутаген Ртути",
+          "quantity": 1,
+          "max_quantity": 1,
+          "resource_costs": {
+            "action_points": 1
+          },
+          "effect_skill": {
+            "name": "Мутаген Ртути",
+            "cost": 0,
+            "damage": 0,
+            "cooldown": 0,
+            "skill_type": "Маг.",
+            "crit_chance": 0.05,
+            "damage_variance": 0.0,
+            "applied_effect": {
+              "name": "Скорость ртути",
+              "effect_type": "Усиление атаки",
+              "value": 4,
+              "duration": 3
+            },
+            "target_self": true,
+            "delivery_type": "auto",
+            "dc": 14,
+            "half_on_save": true,
+            "resource_costs": {
+              "action_points": 1
+            },
+            "damage_formula": null,
+            "resolution_type": "auto",
+            "resolution_params": {},
+            "tags": [
+              "buff",
+              "consumable"
+            ],
+            "heal_formula": null,
+            "target_scope": "self",
+            "min_range": "melee",
+            "max_range": "ranged",
+            "ranged_in_melee_penalty": false,
+            "threat_modifier": 1.0,
+            "is_reaction": false,
+            "reaction_trigger": null
+          }
+        }
+      ],
+      "cooldowns": [],
+      "active_effects": [],
+      "shield": 0,
+      "resources": {
+        "action_points": 3
+      },
+      "max_resources": {
+        "action_points": 3
+      },
+      "resource_regen": {
+        "action_points": 3,
+        "mp": 2
+      }
+    },
+    {
+      "name": "Чемпион — Защитник со щитом",
+      "hp": 108,
+      "max_hp": 108,
+      "mp": 20,
+      "max_mp": 20,
+      "attack": 0,
+      "defense": 0,
+      "ac": 14,
+      "save_bonus": 11,
+      "attack_bonus": 11,
+      "armor_soak": 0,
+      "role": null,
+      "zone": "melee",
+      "threat": 0,
+      "skills": [
+        {
+          "name": "Удар (1 AP)",
+          "cost": 0,
+          "damage": 13,
+          "cooldown": 1,
+          "skill_type": "Физ.",
+          "crit_chance": 0.05,
+          "damage_variance": 0.0,
+          "applied_effect": null,
+          "target_self": false,
+          "delivery_type": "attack_roll",
+          "dc": 14,
+          "half_on_save": true,
+          "resource_costs": {
+            "action_points": 2
+          },
+          "damage_formula": "2d8 + 4",
+          "resolution_type": "d20_over",
+          "resolution_params": {},
+          "tags": [
+            "attack",
+            "weapon"
+          ],
+          "heal_formula": null,
+          "target_scope": "single_enemy",
+          "min_range": "melee",
+          "max_range": "ranged",
+          "ranged_in_melee_penalty": false,
+          "threat_modifier": 1.0,
+          "is_reaction": false,
+          "reaction_trigger": null
+        },
+        {
+          "name": "Мощный замах (2 AP)",
+          "cost": 0,
+          "damage": 22,
+          "cooldown": 4,
+          "skill_type": "Физ.",
+          "crit_chance": 0.05,
+          "damage_variance": 0.0,
+          "applied_effect": null,
+          "target_self": false,
+          "delivery_type": "attack_roll",
+          "dc": 14,
+          "half_on_save": true,
+          "resource_costs": {
+            "action_points": 3
+          },
+          "damage_formula": "3d12 + 2",
+          "resolution_type": "d20_over",
+          "resolution_params": {},
+          "tags": [
+            "attack"
+          ],
+          "heal_formula": null,
+          "target_scope": "single_enemy",
+          "min_range": "melee",
+          "max_range": "ranged",
+          "ranged_in_melee_penalty": false,
+          "threat_modifier": 1.0,
+          "is_reaction": false,
+          "reaction_trigger": null
+        },
+        {
+          "name": "Поднять щит (1 AP)",
+          "cost": 0,
+          "damage": 0,
+          "cooldown": 2,
+          "skill_type": "Физ.",
+          "crit_chance": 0.05,
+          "damage_variance": 0.0,
+          "applied_effect": {
+            "name": "Блок башенным щитом",
+            "effect_type": "Щит",
+            "value": 14,
+            "duration": 1
+          },
+          "target_self": true,
+          "delivery_type": "auto",
+          "dc": 14,
+          "half_on_save": true,
+          "resource_costs": {
+            "action_points": 2
+          },
+          "damage_formula": null,
+          "resolution_type": "auto",
+          "resolution_params": {},
+          "tags": [
+            "defense"
+          ],
+          "heal_formula": null,
+          "target_scope": "self",
+          "min_range": "melee",
+          "max_range": "ranged",
+          "ranged_in_melee_penalty": false,
+          "threat_modifier": 1.0,
+          "is_reaction": false,
+          "reaction_trigger": null
+        },
+        {
+          "name": "Деморализация (1 AP)",
+          "cost": 0,
+          "damage": 1,
+          "cooldown": 4,
+          "skill_type": "Маг.",
+          "crit_chance": 0.05,
+          "damage_variance": 0.0,
+          "applied_effect": {
+            "name": "Испуг (Frightened)",
+            "effect_type": "Срез брони",
+            "value": 3,
+            "duration": 2
+          },
+          "target_self": false,
+          "delivery_type": "saving_throw",
+          "dc": 18,
+          "half_on_save": false,
+          "resource_costs": {
+            "action_points": 3
+          },
+          "damage_formula": null,
+          "resolution_type": "saving_throw",
+          "resolution_params": {},
+          "tags": [
+            "debuff"
+          ],
+          "heal_formula": null,
+          "target_scope": "single_enemy",
+          "min_range": "melee",
+          "max_range": "ranged",
+          "ranged_in_melee_penalty": false,
+          "threat_modifier": 1.0,
+          "is_reaction": false,
+          "reaction_trigger": null
+        },
+        {
+          "name": "Исцеление (2 AP)",
+          "cost": 8,
+          "damage": 0,
+          "cooldown": 2,
+          "skill_type": "Маг.",
+          "crit_chance": 0.05,
+          "damage_variance": 0.0,
+          "applied_effect": null,
+          "target_self": true,
+          "delivery_type": "auto",
+          "dc": 14,
+          "half_on_save": true,
+          "resource_costs": {
+            "action_points": 2,
+            "mp": 8
+          },
+          "damage_formula": null,
+          "resolution_type": "auto",
+          "resolution_params": {},
+          "tags": [
+            "heal",
+            "spell"
+          ],
+          "heal_formula": "2d8 + 10",
+          "target_scope": "self",
+          "min_range": "melee",
+          "max_range": "ranged",
+          "ranged_in_melee_penalty": false,
+          "threat_modifier": 1.0,
+          "is_reaction": false,
+          "reaction_trigger": null
+        }
+      ],
+      "equipment": [
+        {
+          "name": "Рунические латы +1",
+          "slot": "armor",
+          "stat_modifiers": {
+            "ac": 6,
+            "armor_soak": 3
+          },
+          "weapon_damage_formula": null,
+          "granted_skill": null
+        },
+        {
+          "name": "Прочный стальной щит",
+          "slot": "accessory",
+          "stat_modifiers": {
+            "ac": 1,
+            "armor_soak": 1
+          },
+          "weapon_damage_formula": null,
+          "granted_skill": null
+        },
+        {
+          "name": "Освящённый меч +1",
+          "slot": "weapon",
+          "stat_modifiers": {
+            "attack_bonus": 1
+          },
+          "weapon_damage_formula": "2d8 + 4",
+          "granted_skill": null
+        },
+        {
+          "name": "Реликвия Милосердия",
+          "slot": "accessory",
+          "stat_modifiers": {
+            "save_bonus": 1
+          },
+          "weapon_damage_formula": null,
+          "granted_skill": {
+            "name": "Возложение рук (1 AP)",
+            "cost": 6,
+            "damage": 0,
+            "cooldown": 2,
+            "skill_type": "Маг.",
+            "crit_chance": 0.05,
+            "damage_variance": 0.0,
+            "applied_effect": null,
+            "target_self": true,
+            "delivery_type": "auto",
+            "dc": 14,
+            "half_on_save": true,
+            "resource_costs": {
+              "action_points": 1,
+              "mp": 6
+            },
+            "damage_formula": null,
+            "resolution_type": "auto",
+            "resolution_params": {},
+            "tags": [
+              "heal",
+              "spell",
+              "artifact"
+            ],
+            "heal_formula": "2d6 + 8",
+            "target_scope": "self",
+            "min_range": "melee",
+            "max_range": "ranged",
+            "ranged_in_melee_penalty": false,
+            "threat_modifier": 1.0,
+            "is_reaction": false,
+            "reaction_trigger": null
+          }
+        }
+      ],
+      "inventory": [
+        {
+          "name": "Малый эликсир жизни",
+          "quantity": 2,
+          "max_quantity": 2,
+          "resource_costs": {
+            "action_points": 1
+          },
+          "effect_skill": {
+            "name": "Малый эликсир жизни",
+            "cost": 0,
+            "damage": 0,
+            "cooldown": 0,
+            "skill_type": "Маг.",
+            "crit_chance": 0.05,
+            "damage_variance": 0.0,
+            "applied_effect": null,
+            "target_self": true,
+            "delivery_type": "auto",
+            "dc": 14,
+            "half_on_save": true,
+            "resource_costs": {
+              "action_points": 1
+            },
+            "damage_formula": null,
+            "resolution_type": "auto",
+            "resolution_params": {},
+            "tags": [
+              "heal",
+              "consumable"
+            ],
+            "heal_formula": "3d6 + 6",
+            "target_scope": "self",
+            "min_range": "melee",
+            "max_range": "ranged",
+            "ranged_in_melee_penalty": false,
+            "threat_modifier": 1.0,
+            "is_reaction": false,
+            "reaction_trigger": null
+          }
+        },
+        {
+          "name": "Масло освящения щита",
+          "quantity": 1,
+          "max_quantity": 1,
+          "resource_costs": {
+            "action_points": 1
+          },
+          "effect_skill": {
+            "name": "Масло освящения щита",
+            "cost": 0,
+            "damage": 0,
+            "cooldown": 0,
+            "skill_type": "Маг.",
+            "crit_chance": 0.05,
+            "damage_variance": 0.0,
+            "applied_effect": {
+              "name": "Освящённый бастион",
+              "effect_type": "Щит",
+              "value": 18,
+              "duration": 2
+            },
+            "target_self": true,
+            "delivery_type": "auto",
+            "dc": 14,
+            "half_on_save": true,
+            "resource_costs": {
+              "action_points": 1
+            },
+            "damage_formula": null,
+            "resolution_type": "auto",
+            "resolution_params": {},
+            "tags": [
+              "defense",
+              "consumable"
+            ],
+            "heal_formula": null,
+            "target_scope": "self",
+            "min_range": "melee",
+            "max_range": "ranged",
+            "ranged_in_melee_penalty": false,
+            "threat_modifier": 1.0,
+            "is_reaction": false,
+            "reaction_trigger": null
+          }
+        }
+      ],
+      "cooldowns": [],
+      "active_effects": [],
+      "shield": 0,
+      "resources": {
+        "action_points": 3,
+        "mp": 20
+      },
+      "max_resources": {
+        "action_points": 3,
+        "mp": 20
+      },
+      "resource_regen": {
+        "action_points": 3,
+        "mp": 6
+      }
+    },
+    {
+      "name": "Алхимик — Бомбардир",
+      "hp": 85,
+      "max_hp": 85,
+      "mp": 0,
+      "max_mp": 0,
+      "attack": 0,
+      "defense": 0,
+      "ac": 13,
+      "save_bonus": 10,
+      "attack_bonus": 11,
+      "armor_soak": 0,
+      "role": null,
+      "zone": "melee",
+      "threat": 0,
+      "skills": [
+        {
+          "name": "Выстрел арбалетом (1 AP)",
+          "cost": 0,
+          "damage": 10,
+          "cooldown": 0,
+          "skill_type": "Физ.",
+          "crit_chance": 0.05,
+          "damage_variance": 0.0,
+          "applied_effect": null,
+          "target_self": false,
+          "delivery_type": "attack_roll",
+          "dc": 14,
+          "half_on_save": true,
+          "resource_costs": {
+            "action_points": 1
+          },
+          "damage_formula": "2d6 + 3",
+          "resolution_type": "d20_over",
+          "resolution_params": {},
+          "tags": [
+            "attack",
+            "weapon",
+            "agile"
+          ],
+          "heal_formula": null,
+          "target_scope": "single_enemy",
+          "min_range": "melee",
+          "max_range": "ranged",
+          "ranged_in_melee_penalty": false,
+          "threat_modifier": 1.0,
+          "is_reaction": false,
+          "reaction_trigger": null
+        },
+        {
+          "name": "Быстрая бомба (1 AP, Agile)",
+          "cost": 0,
+          "damage": 8,
+          "cooldown": 3,
+          "skill_type": "Маг.",
+          "crit_chance": 0.05,
+          "damage_variance": 0.0,
+          "applied_effect": {
+            "name": "Кислотный брызг",
+            "effect_type": "ДоТ (периодический урон)",
+            "value": 4,
+            "duration": 2
+          },
+          "target_self": false,
+          "delivery_type": "attack_roll",
+          "dc": 14,
+          "half_on_save": true,
+          "resource_costs": {
+            "action_points": 1,
+            "reagents": 3
+          },
+          "damage_formula": "2d6 + 1",
+          "resolution_type": "d20_over",
+          "resolution_params": {},
+          "tags": [
+            "attack",
+            "agile"
+          ],
+          "heal_formula": null,
+          "target_scope": "single_enemy",
+          "min_range": "melee",
+          "max_range": "ranged",
+          "ranged_in_melee_penalty": false,
+          "threat_modifier": 1.0,
+          "is_reaction": false,
+          "reaction_trigger": null
+        },
+        {
+          "name": "Усиленная напалмовая бомба (2 AP)",
+          "cost": 0,
+          "damage": 15,
+          "cooldown": 3,
+          "skill_type": "Маг.",
+          "crit_chance": 0.05,
+          "damage_variance": 0.0,
+          "applied_effect": {
+            "name": "Напалмовый ожог",
+            "effect_type": "ДоТ (периодический урон)",
+            "value": 5,
+            "duration": 2
+          },
+          "target_self": false,
+          "delivery_type": "saving_throw",
+          "dc": 19,
+          "half_on_save": true,
+          "resource_costs": {
+            "action_points": 2,
+            "reagents": 3
+          },
+          "damage_formula": "4d6 + 1",
+          "resolution_type": "saving_throw",
+          "resolution_params": {},
+          "tags": [
+            "spell"
+          ],
+          "heal_formula": null,
+          "target_scope": "single_enemy",
+          "min_range": "melee",
+          "max_range": "ranged",
+          "ranged_in_melee_penalty": false,
+          "threat_modifier": 1.0,
+          "is_reaction": false,
+          "reaction_trigger": null
+        },
+        {
+          "name": "Дымовая завеса (1 AP)",
+          "cost": 0,
+          "damage": 0,
+          "cooldown": 2,
+          "skill_type": "Физ.",
+          "crit_chance": 0.05,
+          "damage_variance": 0.0,
+          "applied_effect": {
+            "name": "Алхимический дым",
+            "effect_type": "Щит",
+            "value": 11,
+            "duration": 1
+          },
+          "target_self": true,
+          "delivery_type": "auto",
+          "dc": 14,
+          "half_on_save": true,
+          "resource_costs": {
+            "action_points": 1
+          },
+          "damage_formula": null,
+          "resolution_type": "auto",
+          "resolution_params": {},
+          "tags": [
+            "defense"
+          ],
+          "heal_formula": null,
+          "target_scope": "self",
+          "min_range": "melee",
+          "max_range": "ranged",
+          "ranged_in_melee_penalty": false,
+          "threat_modifier": 1.0,
+          "is_reaction": false,
+          "reaction_trigger": null
+        },
+        {
+          "name": "Синтез эликсира (2 AP)",
+          "cost": 0,
+          "damage": 0,
+          "cooldown": 2,
+          "skill_type": "Маг.",
+          "crit_chance": 0.05,
+          "damage_variance": 0.0,
+          "applied_effect": null,
+          "target_self": true,
+          "delivery_type": "auto",
+          "dc": 14,
+          "half_on_save": true,
+          "resource_costs": {
+            "action_points": 2,
+            "reagents": 1
+          },
+          "damage_formula": null,
+          "resolution_type": "auto",
+          "resolution_params": {},
+          "tags": [
+            "heal"
+          ],
+          "heal_formula": "2d8 + 8",
+          "target_scope": "self",
+          "min_range": "melee",
+          "max_range": "ranged",
+          "ranged_in_melee_penalty": false,
+          "threat_modifier": 1.0,
+          "is_reaction": false,
+          "reaction_trigger": null
+        }
+      ],
+      "equipment": [
+        {
+          "name": "Защитный фартук алхимика +1",
+          "slot": "armor",
+          "stat_modifiers": {
+            "ac": 4,
+            "armor_soak": 1
+          },
+          "weapon_damage_formula": null,
+          "granted_skill": null
+        },
+        {
+          "name": "Ручной арбалет +1",
+          "slot": "weapon",
+          "stat_modifiers": {
+            "attack_bonus": 1
+          },
+          "weapon_damage_formula": "2d6 + 3",
+          "granted_skill": null
+        },
+        {
+          "name": "Перевязь реагентов",
+          "slot": "accessory",
+          "stat_modifiers": {
+            "reagents": 2
+          },
+          "weapon_damage_formula": null,
+          "granted_skill": null
+        }
+      ],
+      "inventory": [
+        {
+          "name": "Алхимический огонь",
+          "quantity": 2,
+          "max_quantity": 2,
+          "resource_costs": {
+            "action_points": 1
+          },
+          "effect_skill": {
+            "name": "Алхимический огонь",
+            "cost": 0,
+            "damage": 12,
+            "cooldown": 0,
+            "skill_type": "Маг.",
+            "crit_chance": 0.05,
+            "damage_variance": 0.0,
+            "applied_effect": {
+              "name": "Алхимическое пламя",
+              "effect_type": "ДоТ (периодический урон)",
+              "value": 5,
+              "duration": 2
+            },
+            "target_self": false,
+            "delivery_type": "attack_roll",
+            "dc": 14,
+            "half_on_save": true,
+            "resource_costs": {
+              "action_points": 1
+            },
+            "damage_formula": "2d8 + 3",
+            "resolution_type": "d20_over",
+            "resolution_params": {},
+            "tags": [
+              "attack",
+              "agile",
+              "consumable"
+            ],
+            "heal_formula": null,
+            "target_scope": "single_enemy",
+            "min_range": "melee",
+            "max_range": "ranged",
+            "ranged_in_melee_penalty": false,
+            "threat_modifier": 1.0,
+            "is_reaction": false,
+            "reaction_trigger": null
+          }
+        },
+        {
+          "name": "Кислотная колба",
+          "quantity": 2,
+          "max_quantity": 2,
+          "resource_costs": {
+            "action_points": 1
+          },
+          "effect_skill": {
+            "name": "Кислотная колба",
+            "cost": 0,
+            "damage": 10,
+            "cooldown": 0,
+            "skill_type": "Маг.",
+            "crit_chance": 0.05,
+            "damage_variance": 0.0,
+            "applied_effect": {
+              "name": "Разъедание брони",
+              "effect_type": "Срез брони",
+              "value": 3,
+              "duration": 2
+            },
+            "target_self": false,
+            "delivery_type": "attack_roll",
+            "dc": 14,
+            "half_on_save": true,
+            "resource_costs": {
+              "action_points": 1
+            },
+            "damage_formula": "2d6 + 3",
+            "resolution_type": "d20_over",
+            "resolution_params": {},
+            "tags": [
+              "attack",
+              "agile",
+              "consumable"
+            ],
+            "heal_formula": null,
+            "target_scope": "single_enemy",
+            "min_range": "melee",
+            "max_range": "ranged",
+            "ranged_in_melee_penalty": false,
+            "threat_modifier": 1.0,
+            "is_reaction": false,
+            "reaction_trigger": null
+          }
+        },
+        {
+          "name": "Малый эликсир жизни",
+          "quantity": 2,
+          "max_quantity": 2,
+          "resource_costs": {
+            "action_points": 1
+          },
+          "effect_skill": {
+            "name": "Малый эликсир жизни",
+            "cost": 0,
+            "damage": 0,
+            "cooldown": 0,
+            "skill_type": "Маг.",
+            "crit_chance": 0.05,
+            "damage_variance": 0.0,
+            "applied_effect": null,
+            "target_self": true,
+            "delivery_type": "auto",
+            "dc": 14,
+            "half_on_save": true,
+            "resource_costs": {
+              "action_points": 1
+            },
+            "damage_formula": null,
+            "resolution_type": "auto",
+            "resolution_params": {},
+            "tags": [
+              "heal",
+              "consumable"
+            ],
+            "heal_formula": "3d6 + 6",
+            "target_scope": "self",
+            "min_range": "melee",
+            "max_range": "ranged",
+            "ranged_in_melee_penalty": false,
+            "threat_modifier": 1.0,
+            "is_reaction": false,
+            "reaction_trigger": null
+          }
+        }
+      ],
+      "cooldowns": [],
+      "active_effects": [],
+      "shield": 0,
+      "resources": {
+        "action_points": 3,
+        "reagents": 6
+      },
+      "max_resources": {
+        "action_points": 3,
+        "reagents": 6
+      },
+      "resource_regen": {
+        "action_points": 3,
+        "reagents": 2
+      }
+    },
+    {
+      "name": "Волшебник — Разрушение",
+      "hp": 82,
+      "max_hp": 82,
+      "mp": 50,
+      "max_mp": 50,
+      "attack": 0,
+      "defense": 0,
+      "ac": 13,
+      "save_bonus": 10,
+      "attack_bonus": 11,
+      "armor_soak": 0,
+      "role": null,
+      "zone": "melee",
+      "threat": 0,
+      "skills": [
+        {
+          "name": "Электрическая дуга (2 AP)",
+          "cost": 0,
+          "damage": 12,
+          "cooldown": 0,
+          "skill_type": "Маг.",
+          "crit_chance": 0.05,
+          "damage_variance": 0.0,
+          "applied_effect": null,
+          "target_self": false,
+          "delivery_type": "saving_throw",
+          "dc": 19,
+          "half_on_save": true,
+          "resource_costs": {
+            "action_points": 2
+          },
+          "damage_formula": "3d4 + 4",
+          "resolution_type": "saving_throw",
+          "resolution_params": {},
+          "tags": [
+            "cantrip",
+            "spell"
+          ],
+          "heal_formula": null,
+          "target_scope": "single_enemy",
+          "min_range": "melee",
+          "max_range": "ranged",
+          "ranged_in_melee_penalty": false,
+          "threat_modifier": 1.0,
+          "is_reaction": false,
+          "reaction_trigger": null
+        },
+        {
+          "name": "Огненный шар (2 AP)",
+          "cost": 12,
+          "damage": 18,
+          "cooldown": 2,
+          "skill_type": "Маг.",
+          "crit_chance": 0.05,
+          "damage_variance": 0.0,
+          "applied_effect": null,
+          "target_self": false,
+          "delivery_type": "saving_throw",
+          "dc": 20,
+          "half_on_save": true,
+          "resource_costs": {
+            "action_points": 2,
+            "mp": 12
+          },
+          "damage_formula": "6d6 - 3",
+          "resolution_type": "saving_throw",
+          "resolution_params": {},
+          "tags": [
+            "spell"
+          ],
+          "heal_formula": null,
+          "target_scope": "single_enemy",
+          "min_range": "melee",
+          "max_range": "ranged",
+          "ranged_in_melee_penalty": false,
+          "threat_modifier": 1.0,
+          "is_reaction": false,
+          "reaction_trigger": null
+        },
+        {
+          "name": "Разряд молнии (2 AP)",
+          "cost": 17,
+          "damage": 24,
+          "cooldown": 3,
+          "skill_type": "Маг.",
+          "crit_chance": 0.05,
+          "damage_variance": 0.0,
+          "applied_effect": null,
+          "target_self": false,
+          "delivery_type": "saving_throw",
+          "dc": 20,
+          "half_on_save": true,
+          "resource_costs": {
+            "action_points": 2,
+            "mp": 17
+          },
+          "damage_formula": "4d10 + 2",
+          "resolution_type": "saving_throw",
+          "resolution_params": {},
+          "tags": [
+            "spell"
+          ],
+          "heal_formula": null,
+          "target_scope": "single_enemy",
+          "min_range": "melee",
+          "max_range": "ranged",
+          "ranged_in_melee_penalty": false,
+          "threat_modifier": 1.0,
+          "is_reaction": false,
+          "reaction_trigger": null
+        },
+        {
+          "name": "Щит заговора (1 AP)",
+          "cost": 0,
+          "damage": 0,
+          "cooldown": 2,
+          "skill_type": "Маг.",
+          "crit_chance": 0.05,
+          "damage_variance": 0.0,
+          "applied_effect": {
+            "name": "Силовой щит",
+            "effect_type": "Щит",
+            "value": 11,
+            "duration": 1
+          },
+          "target_self": true,
+          "delivery_type": "auto",
+          "dc": 14,
+          "half_on_save": true,
+          "resource_costs": {
+            "action_points": 1
+          },
+          "damage_formula": null,
+          "resolution_type": "auto",
+          "resolution_params": {},
+          "tags": [
+            "cantrip",
+            "defense"
+          ],
+          "heal_formula": null,
+          "target_scope": "self",
+          "min_range": "melee",
+          "max_range": "ranged",
+          "ranged_in_melee_penalty": false,
+          "threat_modifier": 1.0,
+          "is_reaction": false,
+          "reaction_trigger": null
+        },
+        {
+          "name": "Катаклизм разлома (3 AP)",
+          "cost": 18,
+          "damage": 28,
+          "cooldown": 3,
+          "skill_type": "Маг.",
+          "crit_chance": 0.05,
+          "damage_variance": 0.0,
+          "applied_effect": {
+            "name": "Оглушение ударной волной",
+            "effect_type": "Оглушение",
+            "value": 0,
+            "duration": 1
+          },
+          "target_self": false,
+          "delivery_type": "saving_throw",
+          "dc": 20,
+          "half_on_save": true,
+          "resource_costs": {
+            "action_points": 3,
+            "mp": 18
+          },
+          "damage_formula": "5d8 + 6",
+          "resolution_type": "saving_throw",
+          "resolution_params": {},
+          "tags": [
+            "spell"
+          ],
+          "heal_formula": null,
+          "target_scope": "single_enemy",
+          "min_range": "melee",
+          "max_range": "ranged",
+          "ranged_in_melee_penalty": false,
+          "threat_modifier": 1.0,
+          "is_reaction": false,
+          "reaction_trigger": null
+        }
+      ],
+      "equipment": [
+        {
+          "name": "Мантия чародея +1",
+          "slot": "armor",
+          "stat_modifiers": {
+            "ac": 3
+          },
+          "weapon_damage_formula": null,
+          "granted_skill": null
+        },
+        {
+          "name": "Посох разрушения +1",
+          "slot": "weapon",
+          "stat_modifiers": {
+            "attack_bonus": 1
+          },
+          "weapon_damage_formula": "1d8 + 3",
+          "granted_skill": null
+        },
+        {
+          "name": "Кольцо чародейского фокуса",
+          "slot": "accessory",
+          "stat_modifiers": {
+            "mp": 10
+          },
+          "weapon_damage_formula": null,
+          "granted_skill": {
+            "name": "Силовой болт (1 AP)",
+            "cost": 7,
+            "damage": 8,
+            "cooldown": 3,
+            "skill_type": "Маг.",
+            "crit_chance": 0.05,
+            "damage_variance": 0.0,
+            "applied_effect": null,
+            "target_self": false,
+            "delivery_type": "auto",
+            "dc": 14,
+            "half_on_save": true,
+            "resource_costs": {
+              "action_points": 1,
+              "mp": 7
+            },
+            "damage_formula": "2d4 + 3",
+            "resolution_type": "auto",
+            "resolution_params": {},
+            "tags": [
+              "spell",
+              "artifact"
+            ],
+            "heal_formula": null,
+            "target_scope": "single_enemy",
+            "min_range": "melee",
+            "max_range": "ranged",
+            "ranged_in_melee_penalty": false,
+            "threat_modifier": 1.0,
+            "is_reaction": false,
+            "reaction_trigger": null
+          }
+        }
+      ],
+      "inventory": [
+        {
+          "name": "Свиток огненного шара",
+          "quantity": 1,
+          "max_quantity": 1,
+          "resource_costs": {
+            "action_points": 2
+          },
+          "effect_skill": {
+            "name": "Свиток огненного шара",
+            "cost": 0,
+            "damage": 21,
+            "cooldown": 0,
+            "skill_type": "Маг.",
+            "crit_chance": 0.05,
+            "damage_variance": 0.0,
+            "applied_effect": null,
+            "target_self": false,
+            "delivery_type": "saving_throw",
+            "dc": 19,
+            "half_on_save": true,
+            "resource_costs": {
+              "action_points": 2
+            },
+            "damage_formula": "6d6",
+            "resolution_type": "saving_throw",
+            "resolution_params": {},
+            "tags": [
+              "spell",
+              "consumable"
+            ],
+            "heal_formula": null,
+            "target_scope": "single_enemy",
+            "min_range": "melee",
+            "max_range": "ranged",
+            "ranged_in_melee_penalty": false,
+            "threat_modifier": 1.0,
+            "is_reaction": false,
+            "reaction_trigger": null
+          }
+        },
+        {
+          "name": "Свиток ускорения",
+          "quantity": 1,
+          "max_quantity": 1,
+          "resource_costs": {
+            "action_points": 2
+          },
+          "effect_skill": {
+            "name": "Свиток ускорения",
+            "cost": 0,
+            "damage": 0,
+            "cooldown": 0,
+            "skill_type": "Маг.",
+            "crit_chance": 0.05,
+            "damage_variance": 0.0,
+            "applied_effect": {
+              "name": "Ускорение чар",
+              "effect_type": "Усиление атаки",
+              "value": 5,
+              "duration": 3
+            },
+            "target_self": true,
+            "delivery_type": "auto",
+            "dc": 14,
+            "half_on_save": true,
+            "resource_costs": {
+              "action_points": 2
+            },
+            "damage_formula": null,
+            "resolution_type": "auto",
+            "resolution_params": {},
+            "tags": [
+              "spell",
+              "buff",
+              "consumable"
+            ],
+            "heal_formula": null,
+            "target_scope": "self",
+            "min_range": "melee",
+            "max_range": "ranged",
+            "ranged_in_melee_penalty": false,
+            "threat_modifier": 1.0,
+            "is_reaction": false,
+            "reaction_trigger": null
+          }
+        },
+        {
+          "name": "Малый эликсир жизни",
+          "quantity": 1,
+          "max_quantity": 1,
+          "resource_costs": {
+            "action_points": 1
+          },
+          "effect_skill": {
+            "name": "Малый эликсир жизни",
+            "cost": 0,
+            "damage": 0,
+            "cooldown": 0,
+            "skill_type": "Маг.",
+            "crit_chance": 0.05,
+            "damage_variance": 0.0,
+            "applied_effect": null,
+            "target_self": true,
+            "delivery_type": "auto",
+            "dc": 14,
+            "half_on_save": true,
+            "resource_costs": {
+              "action_points": 1
+            },
+            "damage_formula": null,
+            "resolution_type": "auto",
+            "resolution_params": {},
+            "tags": [
+              "heal",
+              "consumable"
+            ],
+            "heal_formula": "3d6 + 6",
+            "target_scope": "self",
+            "min_range": "melee",
+            "max_range": "ranged",
+            "ranged_in_melee_penalty": false,
+            "threat_modifier": 1.0,
+            "is_reaction": false,
+            "reaction_trigger": null
+          }
+        }
+      ],
+      "cooldowns": [],
+      "active_effects": [],
+      "shield": 0,
+      "resources": {
+        "action_points": 3,
+        "mp": 50
+      },
+      "max_resources": {
+        "action_points": 3,
+        "mp": 50
+      },
+      "resource_regen": {
+        "action_points": 3,
+        "mp": 9
+      }
+    },
+    {
+      "name": "Военный жрец",
+      "hp": 93,
+      "max_hp": 93,
+      "mp": 42,
+      "max_mp": 42,
+      "attack": 0,
+      "defense": 0,
+      "ac": 14,
+      "save_bonus": 11,
+      "attack_bonus": 11,
+      "armor_soak": 0,
+      "role": null,
+      "zone": "melee",
+      "threat": 0,
+      "skills": [
+        {
+          "name": "Удар булавой (1 AP)",
+          "cost": 0,
+          "damage": 9,
+          "cooldown": 2,
+          "skill_type": "Физ.",
+          "crit_chance": 0.05,
+          "damage_variance": 0.0,
+          "applied_effect": null,
+          "target_self": false,
+          "delivery_type": "attack_roll",
+          "dc": 14,
+          "half_on_save": true,
+          "resource_costs": {
+            "action_points": 2
+          },
+          "damage_formula": "2d8",
+          "resolution_type": "d20_over",
+          "resolution_params": {},
+          "tags": [
+            "attack",
+            "weapon"
+          ],
+          "heal_formula": null,
+          "target_scope": "single_enemy",
+          "min_range": "melee",
+          "max_range": "ranged",
+          "ranged_in_melee_penalty": false,
+          "threat_modifier": 1.0,
+          "is_reaction": false,
+          "reaction_trigger": null
+        },
+        {
+          "name": "Божественное копьё (2 AP)",
+          "cost": 0,
+          "damage": 13,
+          "cooldown": 0,
+          "skill_type": "Маг.",
+          "crit_chance": 0.05,
+          "damage_variance": 0.0,
+          "applied_effect": null,
+          "target_self": false,
+          "delivery_type": "saving_throw",
+          "dc": 19,
+          "half_on_save": true,
+          "resource_costs": {
+            "action_points": 2
+          },
+          "damage_formula": "3d4 + 5",
+          "resolution_type": "saving_throw",
+          "resolution_params": {},
+          "tags": [
+            "cantrip",
+            "spell"
+          ],
+          "heal_formula": null,
+          "target_scope": "single_enemy",
+          "min_range": "melee",
+          "max_range": "ranged",
+          "ranged_in_melee_penalty": false,
+          "threat_modifier": 1.0,
+          "is_reaction": false,
+          "reaction_trigger": null
+        },
+        {
+          "name": "Карающее пламя (2 AP)",
+          "cost": 16,
+          "damage": 15,
+          "cooldown": 3,
+          "skill_type": "Маг.",
+          "crit_chance": 0.05,
+          "damage_variance": 0.0,
+          "applied_effect": {
+            "name": "Священный ожог",
+            "effect_type": "ДоТ (периодический урон)",
+            "value": 4,
+            "duration": 2
+          },
+          "target_self": false,
+          "delivery_type": "saving_throw",
+          "dc": 19,
+          "half_on_save": true,
+          "resource_costs": {
+            "action_points": 2,
+            "mp": 16
+          },
+          "damage_formula": "4d6 + 1",
+          "resolution_type": "saving_throw",
+          "resolution_params": {},
+          "tags": [
+            "spell"
+          ],
+          "heal_formula": null,
+          "target_scope": "single_enemy",
+          "min_range": "melee",
+          "max_range": "ranged",
+          "ranged_in_melee_penalty": false,
+          "threat_modifier": 1.0,
+          "is_reaction": false,
+          "reaction_trigger": null
+        },
+        {
+          "name": "Поднять щит (1 AP)",
+          "cost": 0,
+          "damage": 0,
+          "cooldown": 2,
+          "skill_type": "Физ.",
+          "crit_chance": 0.05,
+          "damage_variance": 0.0,
+          "applied_effect": {
+            "name": "Блок башенным щитом",
+            "effect_type": "Щит",
+            "value": 14,
+            "duration": 1
+          },
+          "target_self": true,
+          "delivery_type": "auto",
+          "dc": 14,
+          "half_on_save": true,
+          "resource_costs": {
+            "action_points": 2
+          },
+          "damage_formula": null,
+          "resolution_type": "auto",
+          "resolution_params": {},
+          "tags": [
+            "defense"
+          ],
+          "heal_formula": null,
+          "target_scope": "self",
+          "min_range": "melee",
+          "max_range": "ranged",
+          "ranged_in_melee_penalty": false,
+          "threat_modifier": 1.0,
+          "is_reaction": false,
+          "reaction_trigger": null
+        },
+        {
+          "name": "Исцеление (2 AP)",
+          "cost": 8,
+          "damage": 0,
+          "cooldown": 1,
+          "skill_type": "Маг.",
+          "crit_chance": 0.05,
+          "damage_variance": 0.0,
+          "applied_effect": null,
+          "target_self": true,
+          "delivery_type": "auto",
+          "dc": 14,
+          "half_on_save": true,
+          "resource_costs": {
+            "action_points": 2,
+            "mp": 8
+          },
+          "damage_formula": null,
+          "resolution_type": "auto",
+          "resolution_params": {},
+          "tags": [
+            "heal",
+            "spell"
+          ],
+          "heal_formula": "3d8 + 12",
+          "target_scope": "self",
+          "min_range": "melee",
+          "max_range": "ranged",
+          "ranged_in_melee_penalty": false,
+          "threat_modifier": 1.0,
+          "is_reaction": false,
+          "reaction_trigger": null
+        }
+      ],
+      "equipment": [
+        {
+          "name": "Руническая кольчуга +1",
+          "slot": "armor",
+          "stat_modifiers": {
+            "ac": 5,
+            "armor_soak": 2
+          },
+          "weapon_damage_formula": null,
+          "granted_skill": null
+        },
+        {
+          "name": "Боевая булава +1",
+          "slot": "weapon",
+          "stat_modifiers": {
+            "attack_bonus": 1
+          },
+          "weapon_damage_formula": "2d8",
+          "granted_skill": null
+        },
+        {
+          "name": "Священный щит веры",
+          "slot": "accessory",
+          "stat_modifiers": {
+            "save_bonus": 1
+          },
+          "weapon_damage_formula": null,
+          "granted_skill": null
+        }
+      ],
+      "inventory": [
+        {
+          "name": "Свиток исцеления",
+          "quantity": 2,
+          "max_quantity": 2,
+          "resource_costs": {
+            "action_points": 2
+          },
+          "effect_skill": {
+            "name": "Свиток исцеления",
+            "cost": 0,
+            "damage": 0,
+            "cooldown": 0,
+            "skill_type": "Маг.",
+            "crit_chance": 0.05,
+            "damage_variance": 0.0,
+            "applied_effect": null,
+            "target_self": true,
+            "delivery_type": "auto",
+            "dc": 14,
+            "half_on_save": true,
+            "resource_costs": {
+              "action_points": 2
+            },
+            "damage_formula": null,
+            "resolution_type": "auto",
+            "resolution_params": {},
+            "tags": [
+              "heal",
+              "spell",
+              "consumable"
+            ],
+            "heal_formula": "3d8 + 10",
+            "target_scope": "self",
+            "min_range": "melee",
+            "max_range": "ranged",
+            "ranged_in_melee_penalty": false,
+            "threat_modifier": 1.0,
+            "is_reaction": false,
+            "reaction_trigger": null
+          }
+        },
+        {
+          "name": "Малый эликсир жизни",
+          "quantity": 1,
+          "max_quantity": 1,
+          "resource_costs": {
+            "action_points": 1
+          },
+          "effect_skill": {
+            "name": "Малый эликсир жизни",
+            "cost": 0,
+            "damage": 0,
+            "cooldown": 0,
+            "skill_type": "Маг.",
+            "crit_chance": 0.05,
+            "damage_variance": 0.0,
+            "applied_effect": null,
+            "target_self": true,
+            "delivery_type": "auto",
+            "dc": 14,
+            "half_on_save": true,
+            "resource_costs": {
+              "action_points": 1
+            },
+            "damage_formula": null,
+            "resolution_type": "auto",
+            "resolution_params": {},
+            "tags": [
+              "heal",
+              "consumable"
+            ],
+            "heal_formula": "3d6 + 6",
+            "target_scope": "self",
+            "min_range": "melee",
+            "max_range": "ranged",
+            "ranged_in_melee_penalty": false,
+            "threat_modifier": 1.0,
+            "is_reaction": false,
+            "reaction_trigger": null
+          }
+        }
+      ],
+      "cooldowns": [],
+      "active_effects": [],
+      "shield": 0,
+      "resources": {
+        "action_points": 3,
+        "mp": 42
+      },
+      "max_resources": {
+        "action_points": 3,
+        "mp": 42
+      },
+      "resource_regen": {
+        "action_points": 3,
+        "mp": 7
+      }
+    },
+    {
+      "name": "Следопыт — Шквал клинков",
+      "hp": 104,
+      "max_hp": 104,
+      "mp": 20,
+      "max_mp": 20,
+      "attack": 0,
+      "defense": 0,
+      "ac": 14,
+      "save_bonus": 11,
+      "attack_bonus": 12,
+      "armor_soak": 0,
+      "role": null,
+      "zone": "melee",
+      "threat": 0,
+      "skills": [
+        {
+          "name": "Шквальный удар (1 AP, Agile)",
+          "cost": 0,
+          "damage": 8,
+          "cooldown": 2,
+          "skill_type": "Физ.",
+          "crit_chance": 0.05,
+          "damage_variance": 0.0,
+          "applied_effect": null,
+          "target_self": false,
+          "delivery_type": "attack_roll",
+          "dc": 14,
+          "half_on_save": true,
+          "resource_costs": {
+            "action_points": 1
+          },
+          "damage_formula": "2d6 + 1",
+          "resolution_type": "d20_over",
+          "resolution_params": {},
+          "tags": [
+            "attack",
+            "weapon",
+            "agile"
+          ],
+          "heal_formula": null,
+          "target_scope": "single_enemy",
+          "min_range": "melee",
+          "max_range": "ranged",
+          "ranged_in_melee_penalty": false,
+          "threat_modifier": 1.0,
+          "is_reaction": false,
+          "reaction_trigger": null
+        },
+        {
+          "name": "Двойной выпад (2 AP, Agile)",
+          "cost": 0,
+          "damage": 14,
+          "cooldown": 2,
+          "skill_type": "Физ.",
+          "crit_chance": 0.05,
+          "damage_variance": 0.0,
+          "applied_effect": null,
+          "target_self": false,
+          "delivery_type": "attack_roll",
+          "dc": 14,
+          "half_on_save": true,
+          "resource_costs": {
+            "action_points": 2
+          },
+          "damage_formula": "3d6 + 4",
+          "resolution_type": "d20_over",
+          "resolution_params": {},
+          "tags": [
+            "attack",
+            "agile"
+          ],
+          "heal_formula": null,
+          "target_scope": "single_enemy",
+          "min_range": "melee",
+          "max_range": "ranged",
+          "ranged_in_melee_penalty": false,
+          "threat_modifier": 1.0,
+          "is_reaction": false,
+          "reaction_trigger": null
+        },
+        {
+          "name": "Метка добычи (1 AP)",
+          "cost": 0,
+          "damage": 0,
+          "cooldown": 3,
+          "skill_type": "Физ.",
+          "crit_chance": 0.05,
+          "damage_variance": 0.0,
+          "applied_effect": {
+            "name": "Добыча выслежена",
+            "effect_type": "Усиление атаки",
+            "value": 4,
+            "duration": 3
+          },
+          "target_self": true,
+          "delivery_type": "auto",
+          "dc": 14,
+          "half_on_save": true,
+          "resource_costs": {
+            "action_points": 1
+          },
+          "damage_formula": null,
+          "resolution_type": "auto",
+          "resolution_params": {},
+          "tags": [
+            "buff"
+          ],
+          "heal_formula": null,
+          "target_scope": "self",
+          "min_range": "melee",
+          "max_range": "ranged",
+          "ranged_in_melee_penalty": false,
+          "threat_modifier": 1.0,
+          "is_reaction": false,
+          "reaction_trigger": null
+        },
+        {
+          "name": "Капкан лозы (2 AP)",
+          "cost": 6,
+          "damage": 10,
+          "cooldown": 2,
+          "skill_type": "Физ.",
+          "crit_chance": 0.05,
+          "damage_variance": 0.0,
+          "applied_effect": {
+            "name": "Опутанный",
+            "effect_type": "Оглушение",
+            "value": 0,
+            "duration": 1
+          },
+          "target_self": false,
+          "delivery_type": "saving_throw",
+          "dc": 18,
+          "half_on_save": false,
+          "resource_costs": {
+            "action_points": 2,
+            "mp": 6
+          },
+          "damage_formula": "2d6 + 3",
+          "resolution_type": "saving_throw",
+          "resolution_params": {},
+          "tags": [
+            "control"
+          ],
+          "heal_formula": null,
+          "target_scope": "single_enemy",
+          "min_range": "melee",
+          "max_range": "ranged",
+          "ranged_in_melee_penalty": false,
+          "threat_modifier": 1.0,
+          "is_reaction": false,
+          "reaction_trigger": null
+        },
+        {
+          "name": "Уклонение тенью (1 AP)",
+          "cost": 0,
+          "damage": 0,
+          "cooldown": 2,
+          "skill_type": "Физ.",
+          "crit_chance": 0.05,
+          "damage_variance": 0.0,
+          "applied_effect": {
+            "name": "Лесной манёвр",
+            "effect_type": "Щит",
+            "value": 10,
+            "duration": 1
+          },
+          "target_self": true,
+          "delivery_type": "auto",
+          "dc": 14,
+          "half_on_save": true,
+          "resource_costs": {
+            "action_points": 1
+          },
+          "damage_formula": null,
+          "resolution_type": "auto",
+          "resolution_params": {},
+          "tags": [
+            "defense"
+          ],
+          "heal_formula": null,
+          "target_scope": "self",
+          "min_range": "melee",
+          "max_range": "ranged",
+          "ranged_in_melee_penalty": false,
+          "threat_modifier": 1.0,
+          "is_reaction": false,
+          "reaction_trigger": null
+        }
+      ],
+      "equipment": [
+        {
+          "name": "Доспех разведчика +1",
+          "slot": "armor",
+          "stat_modifiers": {
+            "ac": 4,
+            "armor_soak": 1
+          },
+          "weapon_damage_formula": null,
+          "granted_skill": null
+        },
+        {
+          "name": "Парные короткие мечи +1 (Agile)",
+          "slot": "weapon",
+          "stat_modifiers": {
+            "attack_bonus": 1
+          },
+          "weapon_damage_formula": "2d6 + 1",
+          "granted_skill": null
+        },
+        {
+          "name": "Амулет следопыта",
+          "slot": "accessory",
+          "stat_modifiers": {
+            "save_bonus": 1
+          },
+          "weapon_damage_formula": null,
+          "granted_skill": null
+        }
+      ],
+      "inventory": [
+        {
+          "name": "Малый эликсир жизни",
+          "quantity": 2,
+          "max_quantity": 2,
+          "resource_costs": {
+            "action_points": 1
+          },
+          "effect_skill": {
+            "name": "Малый эликсир жизни",
+            "cost": 0,
+            "damage": 0,
+            "cooldown": 0,
+            "skill_type": "Маг.",
+            "crit_chance": 0.05,
+            "damage_variance": 0.0,
+            "applied_effect": null,
+            "target_self": true,
+            "delivery_type": "auto",
+            "dc": 14,
+            "half_on_save": true,
+            "resource_costs": {
+              "action_points": 1
+            },
+            "damage_formula": null,
+            "resolution_type": "auto",
+            "resolution_params": {},
+            "tags": [
+              "heal",
+              "consumable"
+            ],
+            "heal_formula": "3d6 + 6",
+            "target_scope": "self",
+            "min_range": "melee",
+            "max_range": "ranged",
+            "ranged_in_melee_penalty": false,
+            "threat_modifier": 1.0,
+            "is_reaction": false,
+            "reaction_trigger": null
+          }
+        },
+        {
+          "name": "Ядовитая смазка клинков",
+          "quantity": 2,
+          "max_quantity": 2,
+          "resource_costs": {
+            "action_points": 1
+          },
+          "effect_skill": {
+            "name": "Ядовитая смазка клинков",
+            "cost": 0,
+            "damage": 4,
+            "cooldown": 0,
+            "skill_type": "Физ.",
+            "crit_chance": 0.05,
+            "damage_variance": 0.0,
+            "applied_effect": {
+              "name": "Лесной токсин",
+              "effect_type": "ДоТ (периодический урон)",
+              "value": 5,
+              "duration": 3
+            },
+            "target_self": false,
+            "delivery_type": "saving_throw",
+            "dc": 18,
+            "half_on_save": true,
+            "resource_costs": {
+              "action_points": 1
+            },
+            "damage_formula": "1d6",
+            "resolution_type": "saving_throw",
+            "resolution_params": {},
+            "tags": [
+              "consumable"
+            ],
+            "heal_formula": null,
+            "target_scope": "single_enemy",
+            "min_range": "melee",
+            "max_range": "ranged",
+            "ranged_in_melee_penalty": false,
+            "threat_modifier": 1.0,
+            "is_reaction": false,
+            "reaction_trigger": null
+          }
+        }
+      ],
+      "cooldowns": [],
+      "active_effects": [],
+      "shield": 0,
+      "resources": {
+        "action_points": 3,
+        "mp": 20
+      },
+      "max_resources": {
+        "action_points": 3,
+        "mp": 20
+      },
+      "resource_regen": {
+        "action_points": 3,
+        "mp": 7
+      }
+    },
+    {
+      "name": "Магус — Spellstrike",
+      "hp": 81,
+      "max_hp": 81,
+      "mp": 36,
+      "max_mp": 36,
+      "attack": 0,
+      "defense": 0,
+      "ac": 14,
+      "save_bonus": 10,
+      "attack_bonus": 12,
+      "armor_soak": 0,
+      "role": null,
+      "zone": "melee",
+      "threat": 0,
+      "skills": [
+        {
+          "name": "Удар палашом (1 AP)",
+          "cost": 0,
+          "damage": 13,
+          "cooldown": 1,
+          "skill_type": "Физ.",
+          "crit_chance": 0.05,
+          "damage_variance": 0.0,
+          "applied_effect": null,
+          "target_self": false,
+          "delivery_type": "attack_roll",
+          "dc": 14,
+          "half_on_save": true,
+          "resource_costs": {
+            "action_points": 2
+          },
+          "damage_formula": "2d8 + 4",
+          "resolution_type": "d20_over",
+          "resolution_params": {},
+          "tags": [
+            "attack",
+            "weapon"
+          ],
+          "heal_formula": null,
+          "target_scope": "single_enemy",
+          "min_range": "melee",
+          "max_range": "ranged",
+          "ranged_in_melee_penalty": false,
+          "threat_modifier": 1.0,
+          "is_reaction": false,
+          "reaction_trigger": null
+        },
+        {
+          "name": "Spellstrike: Ледяной клинок (2 AP)",
+          "cost": 13,
+          "damage": 20,
+          "cooldown": 2,
+          "skill_type": "Маг.",
+          "crit_chance": 0.05,
+          "damage_variance": 0.0,
+          "applied_effect": null,
+          "target_self": false,
+          "delivery_type": "attack_roll",
+          "dc": 14,
+          "half_on_save": true,
+          "resource_costs": {
+            "action_points": 2,
+            "mp": 13
+          },
+          "damage_formula": "2d8 + 3d6 + 1",
+          "resolution_type": "d20_over",
+          "resolution_params": {},
+          "tags": [
+            "attack",
+            "spell"
+          ],
+          "heal_formula": null,
+          "target_scope": "single_enemy",
+          "min_range": "melee",
+          "max_range": "ranged",
+          "ranged_in_melee_penalty": false,
+          "threat_modifier": 1.0,
+          "is_reaction": false,
+          "reaction_trigger": null
+        },
+        {
+          "name": "Spellstrike: Громовой разряд (3 AP)",
+          "cost": 17,
+          "damage": 31,
+          "cooldown": 3,
+          "skill_type": "Маг.",
+          "crit_chance": 0.05,
+          "damage_variance": 0.0,
+          "applied_effect": null,
+          "target_self": false,
+          "delivery_type": "attack_roll",
+          "dc": 14,
+          "half_on_save": true,
+          "resource_costs": {
+            "action_points": 3,
+            "mp": 17
+          },
+          "damage_formula": "2d8 + 5d6 + 5",
+          "resolution_type": "d20_over",
+          "resolution_params": {},
+          "tags": [
+            "attack",
+            "spell"
+          ],
+          "heal_formula": null,
+          "target_scope": "single_enemy",
+          "min_range": "melee",
+          "max_range": "ranged",
+          "ranged_in_melee_penalty": false,
+          "threat_modifier": 1.0,
+          "is_reaction": false,
+          "reaction_trigger": null
+        },
+        {
+          "name": "Поднять щит чар (1 AP)",
+          "cost": 0,
+          "damage": 0,
+          "cooldown": 1,
+          "skill_type": "Маг.",
+          "crit_chance": 0.05,
+          "damage_variance": 0.0,
+          "applied_effect": {
+            "name": "Барьер магуса",
+            "effect_type": "Щит",
+            "value": 12,
+            "duration": 1
+          },
+          "target_self": true,
+          "delivery_type": "auto",
+          "dc": 14,
+          "half_on_save": true,
+          "resource_costs": {
+            "action_points": 1
+          },
+          "damage_formula": null,
+          "resolution_type": "auto",
+          "resolution_params": {},
+          "tags": [
+            "defense"
+          ],
+          "heal_formula": null,
+          "target_scope": "self",
+          "min_range": "melee",
+          "max_range": "ranged",
+          "ranged_in_melee_penalty": false,
+          "threat_modifier": 1.0,
+          "is_reaction": false,
+          "reaction_trigger": null
+        },
+        {
+          "name": "Деморализация (1 AP)",
+          "cost": 0,
+          "damage": 1,
+          "cooldown": 4,
+          "skill_type": "Маг.",
+          "crit_chance": 0.05,
+          "damage_variance": 0.0,
+          "applied_effect": {
+            "name": "Испуг (Frightened)",
+            "effect_type": "Срез брони",
+            "value": 3,
+            "duration": 2
+          },
+          "target_self": false,
+          "delivery_type": "saving_throw",
+          "dc": 18,
+          "half_on_save": false,
+          "resource_costs": {
+            "action_points": 3
+          },
+          "damage_formula": null,
+          "resolution_type": "saving_throw",
+          "resolution_params": {},
+          "tags": [
+            "debuff"
+          ],
+          "heal_formula": null,
+          "target_scope": "single_enemy",
+          "min_range": "melee",
+          "max_range": "ranged",
+          "ranged_in_melee_penalty": false,
+          "threat_modifier": 1.0,
+          "is_reaction": false,
+          "reaction_trigger": null
+        }
+      ],
+      "equipment": [
+        {
+          "name": "Полулаты чародейского клинка",
+          "slot": "armor",
+          "stat_modifiers": {
+            "ac": 4,
+            "armor_soak": 1
+          },
+          "weapon_damage_formula": null,
+          "granted_skill": null
+        },
+        {
+          "name": "Рунный палаш +1",
+          "slot": "weapon",
+          "stat_modifiers": {
+            "attack_bonus": 1
+          },
+          "weapon_damage_formula": "2d8 + 4",
+          "granted_skill": null
+        },
+        {
+          "name": "Перстень чародейского каскада",
+          "slot": "accessory",
+          "stat_modifiers": {
+            "mp": 8
+          },
+          "weapon_damage_formula": null,
+          "granted_skill": {
+            "name": "Чародейский каскад (1 AP)",
+            "cost": 0,
+            "damage": 0,
+            "cooldown": 3,
+            "skill_type": "Маг.",
+            "crit_chance": 0.05,
+            "damage_variance": 0.0,
+            "applied_effect": {
+              "name": "Чародейский каскад",
+              "effect_type": "Усиление атаки",
+              "value": 4,
+              "duration": 3
+            },
+            "target_self": true,
+            "delivery_type": "auto",
+            "dc": 14,
+            "half_on_save": true,
+            "resource_costs": {
+              "action_points": 1
+            },
+            "damage_formula": null,
+            "resolution_type": "auto",
+            "resolution_params": {},
+            "tags": [
+              "buff",
+              "artifact"
+            ],
+            "heal_formula": null,
+            "target_scope": "self",
+            "min_range": "melee",
+            "max_range": "ranged",
+            "ranged_in_melee_penalty": false,
+            "threat_modifier": 1.0,
+            "is_reaction": false,
+            "reaction_trigger": null
+          }
+        }
+      ],
+      "inventory": [
+        {
+          "name": "Свиток шокирующей хватки",
+          "quantity": 2,
+          "max_quantity": 2,
+          "resource_costs": {
+            "action_points": 2
+          },
+          "effect_skill": {
+            "name": "Свиток шокирующей хватки",
+            "cost": 0,
+            "damage": 22,
+            "cooldown": 0,
+            "skill_type": "Маг.",
+            "crit_chance": 0.05,
+            "damage_variance": 0.0,
+            "applied_effect": null,
+            "target_self": false,
+            "delivery_type": "attack_roll",
+            "dc": 14,
+            "half_on_save": true,
+            "resource_costs": {
+              "action_points": 2
+            },
+            "damage_formula": "4d8 + 4",
+            "resolution_type": "d20_over",
+            "resolution_params": {},
+            "tags": [
+              "attack",
+              "spell",
+              "consumable"
+            ],
+            "heal_formula": null,
+            "target_scope": "single_enemy",
+            "min_range": "melee",
+            "max_range": "ranged",
+            "ranged_in_melee_penalty": false,
+            "threat_modifier": 1.0,
+            "is_reaction": false,
+            "reaction_trigger": null
+          }
+        },
+        {
+          "name": "Малый эликсир жизни",
+          "quantity": 2,
+          "max_quantity": 2,
+          "resource_costs": {
+            "action_points": 1
+          },
+          "effect_skill": {
+            "name": "Малый эликсир жизни",
+            "cost": 0,
+            "damage": 0,
+            "cooldown": 0,
+            "skill_type": "Маг.",
+            "crit_chance": 0.05,
+            "damage_variance": 0.0,
+            "applied_effect": null,
+            "target_self": true,
+            "delivery_type": "auto",
+            "dc": 14,
+            "half_on_save": true,
+            "resource_costs": {
+              "action_points": 1
+            },
+            "damage_formula": null,
+            "resolution_type": "auto",
+            "resolution_params": {},
+            "tags": [
+              "heal",
+              "consumable"
+            ],
+            "heal_formula": "3d6 + 6",
+            "target_scope": "self",
+            "min_range": "melee",
+            "max_range": "ranged",
+            "ranged_in_melee_penalty": false,
+            "threat_modifier": 1.0,
+            "is_reaction": false,
+            "reaction_trigger": null
+          }
+        }
+      ],
+      "cooldowns": [],
+      "active_effects": [],
+      "shield": 0,
+      "resources": {
+        "action_points": 3,
+        "mp": 36
+      },
+      "max_resources": {
+        "action_points": 3,
+        "mp": 36
+      },
+      "resource_regen": {
+        "action_points": 3,
+        "mp": 6
+      }
+    }
+  ],
+  "archetypes": [
+    {
+      "name": "Воин — Двуручный меч",
+      "hp": 105,
+      "max_hp": 105,
+      "mp": 0,
+      "max_mp": 0,
+      "attack": 0,
+      "defense": 0,
+      "ac": 14,
+      "save_bonus": 10,
+      "attack_bonus": 13,
+      "armor_soak": 0,
+      "role": null,
+      "zone": "melee",
+      "threat": 0,
+      "skills": [
+        {
+          "name": "Удар двуручником (1 AP)",
+          "cost": 0,
+          "damage": 14,
+          "cooldown": 2,
+          "skill_type": "Физ.",
+          "crit_chance": 0.05,
+          "damage_variance": 0.0,
+          "applied_effect": null,
+          "target_self": false,
+          "delivery_type": "attack_roll",
+          "dc": 14,
+          "half_on_save": true,
+          "resource_costs": {
+            "action_points": 3
+          },
+          "damage_formula": "2d12 + 1",
+          "resolution_type": "d20_over",
+          "resolution_params": {},
+          "tags": [
+            "attack",
+            "weapon"
+          ],
+          "heal_formula": null,
+          "target_scope": "single_enemy",
+          "min_range": "melee",
+          "max_range": "ranged",
+          "ranged_in_melee_penalty": false,
+          "threat_modifier": 1.0,
+          "is_reaction": false,
+          "reaction_trigger": null
+        },
+        {
+          "name": "Мощный замах (2 AP)",
+          "cost": 0,
+          "damage": 22,
+          "cooldown": 4,
+          "skill_type": "Физ.",
+          "crit_chance": 0.05,
+          "damage_variance": 0.0,
+          "applied_effect": null,
+          "target_self": false,
+          "delivery_type": "attack_roll",
+          "dc": 14,
+          "half_on_save": true,
+          "resource_costs": {
+            "action_points": 3
+          },
+          "damage_formula": "3d12 + 2",
+          "resolution_type": "d20_over",
+          "resolution_params": {},
+          "tags": [
+            "attack"
+          ],
+          "heal_formula": null,
+          "target_scope": "single_enemy",
+          "min_range": "melee",
+          "max_range": "ranged",
+          "ranged_in_melee_penalty": false,
+          "threat_modifier": 1.0,
+          "is_reaction": false,
+          "reaction_trigger": null
+        },
+        {
+          "name": "Сбивающий удар (2 AP)",
+          "cost": 0,
+          "damage": 14,
+          "cooldown": 3,
+          "skill_type": "Физ.",
+          "crit_chance": 0.05,
+          "damage_variance": 0.0,
+          "applied_effect": {
+            "name": "Сбит с ног",
+            "effect_type": "Оглушение",
+            "value": 0,
+            "duration": 1
+          },
+          "target_self": false,
+          "delivery_type": "attack_roll",
+          "dc": 14,
+          "half_on_save": true,
+          "resource_costs": {
+            "action_points": 3
+          },
+          "damage_formula": "2d10 + 3",
+          "resolution_type": "d20_over",
+          "resolution_params": {},
+          "tags": [
+            "attack"
+          ],
+          "heal_formula": null,
+          "target_scope": "single_enemy",
+          "min_range": "melee",
+          "max_range": "ranged",
+          "ranged_in_melee_penalty": false,
+          "threat_modifier": 1.0,
+          "is_reaction": false,
+          "reaction_trigger": null
+        },
+        {
+          "name": "Деморализация (1 AP)",
+          "cost": 0,
+          "damage": 1,
+          "cooldown": 4,
+          "skill_type": "Маг.",
+          "crit_chance": 0.05,
+          "damage_variance": 0.0,
+          "applied_effect": {
+            "name": "Испуг (Frightened)",
+            "effect_type": "Срез брони",
+            "value": 3,
+            "duration": 2
+          },
+          "target_self": false,
+          "delivery_type": "saving_throw",
+          "dc": 18,
+          "half_on_save": false,
+          "resource_costs": {
+            "action_points": 3
+          },
+          "damage_formula": null,
+          "resolution_type": "saving_throw",
+          "resolution_params": {},
+          "tags": [
+            "debuff"
+          ],
+          "heal_formula": null,
+          "target_scope": "single_enemy",
+          "min_range": "melee",
+          "max_range": "ranged",
+          "ranged_in_melee_penalty": false,
+          "threat_modifier": 1.0,
+          "is_reaction": false,
+          "reaction_trigger": null
+        },
+        {
+          "name": "Боевая стойка парирования (1 AP)",
+          "cost": 0,
+          "damage": 0,
+          "cooldown": 1,
+          "skill_type": "Физ.",
+          "crit_chance": 0.05,
+          "damage_variance": 0.0,
+          "applied_effect": {
+            "name": "Парирование мечом",
+            "effect_type": "Щит",
+            "value": 10,
+            "duration": 1
+          },
+          "target_self": true,
+          "delivery_type": "auto",
+          "dc": 14,
+          "half_on_save": true,
+          "resource_costs": {
+            "action_points": 1
+          },
+          "damage_formula": null,
+          "resolution_type": "auto",
+          "resolution_params": {},
+          "tags": [
+            "defense"
+          ],
+          "heal_formula": null,
+          "target_scope": "self",
+          "min_range": "melee",
+          "max_range": "ranged",
+          "ranged_in_melee_penalty": false,
+          "threat_modifier": 1.0,
+          "is_reaction": false,
+          "reaction_trigger": null
+        }
+      ],
+      "equipment": [
+        {
+          "name": "Полулаты +1",
+          "slot": "armor",
+          "stat_modifiers": {
+            "ac": 5,
+            "armor_soak": 2
+          },
+          "weapon_damage_formula": null,
+          "granted_skill": null
+        },
+        {
+          "name": "Рунический двуручный меч +1",
+          "slot": "weapon",
+          "stat_modifiers": {
+            "attack_bonus": 1
+          },
+          "weapon_damage_formula": "2d12 + 1",
+          "granted_skill": null
+        },
+        {
+          "name": "Пояс богатыря",
+          "slot": "accessory",
+          "stat_modifiers": {
+            "max_hp": 6
+          },
+          "weapon_damage_formula": null,
+          "granted_skill": null
+        }
+      ],
+      "inventory": [
+        {
+          "name": "Малый эликсир жизни",
+          "quantity": 2,
+          "max_quantity": 2,
+          "resource_costs": {
+            "action_points": 1
+          },
+          "effect_skill": {
+            "name": "Малый эликсир жизни",
+            "cost": 0,
+            "damage": 0,
+            "cooldown": 0,
+            "skill_type": "Маг.",
+            "crit_chance": 0.05,
+            "damage_variance": 0.0,
+            "applied_effect": null,
+            "target_self": true,
+            "delivery_type": "auto",
+            "dc": 14,
+            "half_on_save": true,
+            "resource_costs": {
+              "action_points": 1
+            },
+            "damage_formula": null,
+            "resolution_type": "auto",
+            "resolution_params": {},
+            "tags": [
+              "heal",
+              "consumable"
+            ],
+            "heal_formula": "3d6 + 6",
+            "target_scope": "self",
+            "min_range": "melee",
+            "max_range": "ranged",
+            "ranged_in_melee_penalty": false,
+            "threat_modifier": 1.0,
+            "is_reaction": false,
+            "reaction_trigger": null
+          }
+        },
+        {
+          "name": "Мутаген Джаггернаута",
+          "quantity": 1,
+          "max_quantity": 1,
+          "resource_costs": {
+            "action_points": 1
+          },
+          "effect_skill": {
+            "name": "Мутаген Джаггернаута",
+            "cost": 0,
+            "damage": 0,
+            "cooldown": 0,
+            "skill_type": "Маг.",
+            "crit_chance": 0.05,
+            "damage_variance": 0.0,
+            "applied_effect": {
+              "name": "Броня Джаггернаута",
+              "effect_type": "Щит",
+              "value": 16,
+              "duration": 2
+            },
+            "target_self": true,
+            "delivery_type": "auto",
+            "dc": 14,
+            "half_on_save": true,
+            "resource_costs": {
+              "action_points": 1
+            },
+            "damage_formula": null,
+            "resolution_type": "auto",
+            "resolution_params": {},
+            "tags": [
+              "defense",
+              "consumable"
+            ],
+            "heal_formula": null,
+            "target_scope": "self",
+            "min_range": "melee",
+            "max_range": "ranged",
+            "ranged_in_melee_penalty": false,
+            "threat_modifier": 1.0,
+            "is_reaction": false,
+            "reaction_trigger": null
+          }
+        }
+      ],
+      "cooldowns": [],
+      "active_effects": [],
+      "shield": 0,
+      "resources": {
+        "action_points": 3
+      },
+      "max_resources": {
+        "action_points": 3
+      },
+      "resource_regen": {
+        "action_points": 3,
+        "mp": 2
+      }
+    },
+    {
+      "name": "Сорвиголова (Agile)",
+      "hp": 87,
+      "max_hp": 87,
+      "mp": 0,
+      "max_mp": 0,
+      "attack": 0,
+      "defense": 0,
+      "ac": 15,
+      "save_bonus": 11,
+      "attack_bonus": 12,
+      "armor_soak": 0,
+      "role": null,
+      "zone": "melee",
+      "threat": 0,
+      "skills": [
+        {
+          "name": "Удар рапирой (1 AP, Agile)",
+          "cost": 0,
+          "damage": 9,
+          "cooldown": 1,
+          "skill_type": "Физ.",
+          "crit_chance": 0.05,
+          "damage_variance": 0.0,
+          "applied_effect": null,
+          "target_self": false,
+          "delivery_type": "attack_roll",
+          "dc": 14,
+          "half_on_save": true,
+          "resource_costs": {
+            "action_points": 2
+          },
+          "damage_formula": "2d6 + 2",
+          "resolution_type": "d20_over",
+          "resolution_params": {},
+          "tags": [
+            "attack",
+            "weapon",
+            "agile"
+          ],
+          "heal_formula": null,
+          "target_scope": "single_enemy",
+          "min_range": "melee",
+          "max_range": "ranged",
+          "ranged_in_melee_penalty": false,
+          "threat_modifier": 1.0,
+          "is_reaction": false,
+          "reaction_trigger": null
+        },
+        {
+          "name": "Уверенный финишер (1 AP, Agile)",
+          "cost": 0,
+          "damage": 14,
+          "cooldown": 3,
+          "skill_type": "Физ.",
+          "crit_chance": 0.05,
+          "damage_variance": 0.0,
+          "applied_effect": null,
+          "target_self": false,
+          "delivery_type": "attack_roll",
+          "dc": 14,
+          "half_on_save": true,
+          "resource_costs": {
+            "action_points": 2
+          },
+          "damage_formula": "3d6 + 3",
+          "resolution_type": "d20_over",
+          "resolution_params": {},
+          "tags": [
+            "attack",
+            "agile"
+          ],
+          "heal_formula": null,
+          "target_scope": "single_enemy",
+          "min_range": "melee",
+          "max_range": "ranged",
+          "ranged_in_melee_penalty": false,
+          "threat_modifier": 1.0,
+          "is_reaction": false,
+          "reaction_trigger": null
+        },
+        {
+          "name": "Кровопускающий выпад (2 AP)",
+          "cost": 0,
+          "damage": 12,
+          "cooldown": 4,
+          "skill_type": "Физ.",
+          "crit_chance": 0.05,
+          "damage_variance": 0.0,
+          "applied_effect": {
+            "name": "Глубокое кровотечение",
+            "effect_type": "ДоТ (периодический урон)",
+            "value": 5,
+            "duration": 3
+          },
+          "target_self": false,
+          "delivery_type": "attack_roll",
+          "dc": 14,
+          "half_on_save": true,
+          "resource_costs": {
+            "action_points": 3
+          },
+          "damage_formula": "2d8 + 3",
+          "resolution_type": "d20_over",
+          "resolution_params": {},
+          "tags": [
+            "attack"
+          ],
+          "heal_formula": null,
+          "target_scope": "single_enemy",
+          "min_range": "melee",
+          "max_range": "ranged",
+          "ranged_in_melee_penalty": false,
+          "threat_modifier": 1.0,
+          "is_reaction": false,
+          "reaction_trigger": null
+        },
+        {
+          "name": "Поднять бакллер (1 AP)",
+          "cost": 0,
+          "damage": 0,
+          "cooldown": 2,
+          "skill_type": "Физ.",
+          "crit_chance": 0.05,
+          "damage_variance": 0.0,
+          "applied_effect": {
+            "name": "Дуэльный блок",
+            "effect_type": "Щит",
+            "value": 11,
+            "duration": 1
+          },
+          "target_self": true,
+          "delivery_type": "auto",
+          "dc": 14,
+          "half_on_save": true,
+          "resource_costs": {
+            "action_points": 2
+          },
+          "damage_formula": null,
+          "resolution_type": "auto",
+          "resolution_params": {},
+          "tags": [
+            "defense"
+          ],
+          "heal_formula": null,
+          "target_scope": "self",
+          "min_range": "melee",
+          "max_range": "ranged",
+          "ranged_in_melee_penalty": false,
+          "threat_modifier": 1.0,
+          "is_reaction": false,
+          "reaction_trigger": null
+        },
+        {
+          "name": "Деморализация (1 AP)",
+          "cost": 0,
+          "damage": 1,
+          "cooldown": 4,
+          "skill_type": "Маг.",
+          "crit_chance": 0.05,
+          "damage_variance": 0.0,
+          "applied_effect": {
+            "name": "Испуг (Frightened)",
+            "effect_type": "Срез брони",
+            "value": 3,
+            "duration": 2
+          },
+          "target_self": false,
+          "delivery_type": "saving_throw",
+          "dc": 18,
+          "half_on_save": false,
+          "resource_costs": {
+            "action_points": 3
+          },
+          "damage_formula": null,
+          "resolution_type": "saving_throw",
+          "resolution_params": {},
+          "tags": [
+            "debuff"
+          ],
+          "heal_formula": null,
+          "target_scope": "single_enemy",
+          "min_range": "melee",
+          "max_range": "ranged",
+          "ranged_in_melee_penalty": false,
+          "threat_modifier": 1.0,
+          "is_reaction": false,
+          "reaction_trigger": null
+        }
+      ],
+      "equipment": [
+        {
+          "name": "Доспех дуэлянта +1",
+          "slot": "armor",
+          "stat_modifiers": {
+            "ac": 4,
+            "armor_soak": 1
+          },
+          "weapon_damage_formula": null,
+          "granted_skill": null
+        },
+        {
+          "name": "Рунная рапира +1 (Agile)",
+          "slot": "weapon",
+          "stat_modifiers": {
+            "attack_bonus": 1
+          },
+          "weapon_damage_formula": "2d6 + 2",
+          "granted_skill": null
+        },
+        {
+          "name": "Плащ бравады",
+          "slot": "accessory",
+          "stat_modifiers": {
+            "save_bonus": 1
+          },
+          "weapon_damage_formula": null,
+          "granted_skill": {
+            "name": "Финт бравады (1 AP)",
+            "cost": 0,
+            "damage": 8,
+            "cooldown": 3,
+            "skill_type": "Физ.",
+            "crit_chance": 0.05,
+            "damage_variance": 0.0,
+            "applied_effect": {
+              "name": "Потеря равновесия",
+              "effect_type": "Срез брони",
+              "value": 3,
+              "duration": 2
+            },
+            "target_self": false,
+            "delivery_type": "attack_roll",
+            "dc": 14,
+            "half_on_save": true,
+            "resource_costs": {
+              "action_points": 2
+            },
+            "damage_formula": "2d6 + 1",
+            "resolution_type": "d20_over",
+            "resolution_params": {},
+            "tags": [
+              "attack",
+              "agile",
+              "artifact"
+            ],
+            "heal_formula": null,
+            "target_scope": "single_enemy",
+            "min_range": "melee",
+            "max_range": "ranged",
+            "ranged_in_melee_penalty": false,
+            "threat_modifier": 1.0,
+            "is_reaction": false,
+            "reaction_trigger": null
+          }
+        }
+      ],
+      "inventory": [
+        {
+          "name": "Малый эликсир жизни",
+          "quantity": 2,
+          "max_quantity": 2,
+          "resource_costs": {
+            "action_points": 1
+          },
+          "effect_skill": {
+            "name": "Малый эликсир жизни",
+            "cost": 0,
+            "damage": 0,
+            "cooldown": 0,
+            "skill_type": "Маг.",
+            "crit_chance": 0.05,
+            "damage_variance": 0.0,
+            "applied_effect": null,
+            "target_self": true,
+            "delivery_type": "auto",
+            "dc": 14,
+            "half_on_save": true,
+            "resource_costs": {
+              "action_points": 1
+            },
+            "damage_formula": null,
+            "resolution_type": "auto",
+            "resolution_params": {},
+            "tags": [
+              "heal",
+              "consumable"
+            ],
+            "heal_formula": "3d6 + 6",
+            "target_scope": "self",
+            "min_range": "melee",
+            "max_range": "ranged",
+            "ranged_in_melee_penalty": false,
+            "threat_modifier": 1.0,
+            "is_reaction": false,
+            "reaction_trigger": null
+          }
+        },
+        {
+          "name": "Мутаген Ртути",
+          "quantity": 1,
+          "max_quantity": 1,
+          "resource_costs": {
+            "action_points": 1
+          },
+          "effect_skill": {
+            "name": "Мутаген Ртути",
+            "cost": 0,
+            "damage": 0,
+            "cooldown": 0,
+            "skill_type": "Маг.",
+            "crit_chance": 0.05,
+            "damage_variance": 0.0,
+            "applied_effect": {
+              "name": "Скорость ртути",
+              "effect_type": "Усиление атаки",
+              "value": 4,
+              "duration": 3
+            },
+            "target_self": true,
+            "delivery_type": "auto",
+            "dc": 14,
+            "half_on_save": true,
+            "resource_costs": {
+              "action_points": 1
+            },
+            "damage_formula": null,
+            "resolution_type": "auto",
+            "resolution_params": {},
+            "tags": [
+              "buff",
+              "consumable"
+            ],
+            "heal_formula": null,
+            "target_scope": "self",
+            "min_range": "melee",
+            "max_range": "ranged",
+            "ranged_in_melee_penalty": false,
+            "threat_modifier": 1.0,
+            "is_reaction": false,
+            "reaction_trigger": null
+          }
+        }
+      ],
+      "cooldowns": [],
+      "active_effects": [],
+      "shield": 0,
+      "resources": {
+        "action_points": 3
+      },
+      "max_resources": {
+        "action_points": 3
+      },
+      "resource_regen": {
+        "action_points": 3,
+        "mp": 2
+      }
+    },
+    {
+      "name": "Чемпион — Защитник со щитом",
+      "hp": 108,
+      "max_hp": 108,
+      "mp": 20,
+      "max_mp": 20,
+      "attack": 0,
+      "defense": 0,
+      "ac": 14,
+      "save_bonus": 11,
+      "attack_bonus": 11,
+      "armor_soak": 0,
+      "role": null,
+      "zone": "melee",
+      "threat": 0,
+      "skills": [
+        {
+          "name": "Удар (1 AP)",
+          "cost": 0,
+          "damage": 13,
+          "cooldown": 1,
+          "skill_type": "Физ.",
+          "crit_chance": 0.05,
+          "damage_variance": 0.0,
+          "applied_effect": null,
+          "target_self": false,
+          "delivery_type": "attack_roll",
+          "dc": 14,
+          "half_on_save": true,
+          "resource_costs": {
+            "action_points": 2
+          },
+          "damage_formula": "2d8 + 4",
+          "resolution_type": "d20_over",
+          "resolution_params": {},
+          "tags": [
+            "attack",
+            "weapon"
+          ],
+          "heal_formula": null,
+          "target_scope": "single_enemy",
+          "min_range": "melee",
+          "max_range": "ranged",
+          "ranged_in_melee_penalty": false,
+          "threat_modifier": 1.0,
+          "is_reaction": false,
+          "reaction_trigger": null
+        },
+        {
+          "name": "Мощный замах (2 AP)",
+          "cost": 0,
+          "damage": 22,
+          "cooldown": 4,
+          "skill_type": "Физ.",
+          "crit_chance": 0.05,
+          "damage_variance": 0.0,
+          "applied_effect": null,
+          "target_self": false,
+          "delivery_type": "attack_roll",
+          "dc": 14,
+          "half_on_save": true,
+          "resource_costs": {
+            "action_points": 3
+          },
+          "damage_formula": "3d12 + 2",
+          "resolution_type": "d20_over",
+          "resolution_params": {},
+          "tags": [
+            "attack"
+          ],
+          "heal_formula": null,
+          "target_scope": "single_enemy",
+          "min_range": "melee",
+          "max_range": "ranged",
+          "ranged_in_melee_penalty": false,
+          "threat_modifier": 1.0,
+          "is_reaction": false,
+          "reaction_trigger": null
+        },
+        {
+          "name": "Поднять щит (1 AP)",
+          "cost": 0,
+          "damage": 0,
+          "cooldown": 2,
+          "skill_type": "Физ.",
+          "crit_chance": 0.05,
+          "damage_variance": 0.0,
+          "applied_effect": {
+            "name": "Блок башенным щитом",
+            "effect_type": "Щит",
+            "value": 14,
+            "duration": 1
+          },
+          "target_self": true,
+          "delivery_type": "auto",
+          "dc": 14,
+          "half_on_save": true,
+          "resource_costs": {
+            "action_points": 2
+          },
+          "damage_formula": null,
+          "resolution_type": "auto",
+          "resolution_params": {},
+          "tags": [
+            "defense"
+          ],
+          "heal_formula": null,
+          "target_scope": "self",
+          "min_range": "melee",
+          "max_range": "ranged",
+          "ranged_in_melee_penalty": false,
+          "threat_modifier": 1.0,
+          "is_reaction": false,
+          "reaction_trigger": null
+        },
+        {
+          "name": "Деморализация (1 AP)",
+          "cost": 0,
+          "damage": 1,
+          "cooldown": 4,
+          "skill_type": "Маг.",
+          "crit_chance": 0.05,
+          "damage_variance": 0.0,
+          "applied_effect": {
+            "name": "Испуг (Frightened)",
+            "effect_type": "Срез брони",
+            "value": 3,
+            "duration": 2
+          },
+          "target_self": false,
+          "delivery_type": "saving_throw",
+          "dc": 18,
+          "half_on_save": false,
+          "resource_costs": {
+            "action_points": 3
+          },
+          "damage_formula": null,
+          "resolution_type": "saving_throw",
+          "resolution_params": {},
+          "tags": [
+            "debuff"
+          ],
+          "heal_formula": null,
+          "target_scope": "single_enemy",
+          "min_range": "melee",
+          "max_range": "ranged",
+          "ranged_in_melee_penalty": false,
+          "threat_modifier": 1.0,
+          "is_reaction": false,
+          "reaction_trigger": null
+        },
+        {
+          "name": "Исцеление (2 AP)",
+          "cost": 8,
+          "damage": 0,
+          "cooldown": 2,
+          "skill_type": "Маг.",
+          "crit_chance": 0.05,
+          "damage_variance": 0.0,
+          "applied_effect": null,
+          "target_self": true,
+          "delivery_type": "auto",
+          "dc": 14,
+          "half_on_save": true,
+          "resource_costs": {
+            "action_points": 2,
+            "mp": 8
+          },
+          "damage_formula": null,
+          "resolution_type": "auto",
+          "resolution_params": {},
+          "tags": [
+            "heal",
+            "spell"
+          ],
+          "heal_formula": "2d8 + 10",
+          "target_scope": "self",
+          "min_range": "melee",
+          "max_range": "ranged",
+          "ranged_in_melee_penalty": false,
+          "threat_modifier": 1.0,
+          "is_reaction": false,
+          "reaction_trigger": null
+        }
+      ],
+      "equipment": [
+        {
+          "name": "Рунические латы +1",
+          "slot": "armor",
+          "stat_modifiers": {
+            "ac": 6,
+            "armor_soak": 3
+          },
+          "weapon_damage_formula": null,
+          "granted_skill": null
+        },
+        {
+          "name": "Прочный стальной щит",
+          "slot": "accessory",
+          "stat_modifiers": {
+            "ac": 1,
+            "armor_soak": 1
+          },
+          "weapon_damage_formula": null,
+          "granted_skill": null
+        },
+        {
+          "name": "Освящённый меч +1",
+          "slot": "weapon",
+          "stat_modifiers": {
+            "attack_bonus": 1
+          },
+          "weapon_damage_formula": "2d8 + 4",
+          "granted_skill": null
+        },
+        {
+          "name": "Реликвия Милосердия",
+          "slot": "accessory",
+          "stat_modifiers": {
+            "save_bonus": 1
+          },
+          "weapon_damage_formula": null,
+          "granted_skill": {
+            "name": "Возложение рук (1 AP)",
+            "cost": 6,
+            "damage": 0,
+            "cooldown": 2,
+            "skill_type": "Маг.",
+            "crit_chance": 0.05,
+            "damage_variance": 0.0,
+            "applied_effect": null,
+            "target_self": true,
+            "delivery_type": "auto",
+            "dc": 14,
+            "half_on_save": true,
+            "resource_costs": {
+              "action_points": 1,
+              "mp": 6
+            },
+            "damage_formula": null,
+            "resolution_type": "auto",
+            "resolution_params": {},
+            "tags": [
+              "heal",
+              "spell",
+              "artifact"
+            ],
+            "heal_formula": "2d6 + 8",
+            "target_scope": "self",
+            "min_range": "melee",
+            "max_range": "ranged",
+            "ranged_in_melee_penalty": false,
+            "threat_modifier": 1.0,
+            "is_reaction": false,
+            "reaction_trigger": null
+          }
+        }
+      ],
+      "inventory": [
+        {
+          "name": "Малый эликсир жизни",
+          "quantity": 2,
+          "max_quantity": 2,
+          "resource_costs": {
+            "action_points": 1
+          },
+          "effect_skill": {
+            "name": "Малый эликсир жизни",
+            "cost": 0,
+            "damage": 0,
+            "cooldown": 0,
+            "skill_type": "Маг.",
+            "crit_chance": 0.05,
+            "damage_variance": 0.0,
+            "applied_effect": null,
+            "target_self": true,
+            "delivery_type": "auto",
+            "dc": 14,
+            "half_on_save": true,
+            "resource_costs": {
+              "action_points": 1
+            },
+            "damage_formula": null,
+            "resolution_type": "auto",
+            "resolution_params": {},
+            "tags": [
+              "heal",
+              "consumable"
+            ],
+            "heal_formula": "3d6 + 6",
+            "target_scope": "self",
+            "min_range": "melee",
+            "max_range": "ranged",
+            "ranged_in_melee_penalty": false,
+            "threat_modifier": 1.0,
+            "is_reaction": false,
+            "reaction_trigger": null
+          }
+        },
+        {
+          "name": "Масло освящения щита",
+          "quantity": 1,
+          "max_quantity": 1,
+          "resource_costs": {
+            "action_points": 1
+          },
+          "effect_skill": {
+            "name": "Масло освящения щита",
+            "cost": 0,
+            "damage": 0,
+            "cooldown": 0,
+            "skill_type": "Маг.",
+            "crit_chance": 0.05,
+            "damage_variance": 0.0,
+            "applied_effect": {
+              "name": "Освящённый бастион",
+              "effect_type": "Щит",
+              "value": 18,
+              "duration": 2
+            },
+            "target_self": true,
+            "delivery_type": "auto",
+            "dc": 14,
+            "half_on_save": true,
+            "resource_costs": {
+              "action_points": 1
+            },
+            "damage_formula": null,
+            "resolution_type": "auto",
+            "resolution_params": {},
+            "tags": [
+              "defense",
+              "consumable"
+            ],
+            "heal_formula": null,
+            "target_scope": "self",
+            "min_range": "melee",
+            "max_range": "ranged",
+            "ranged_in_melee_penalty": false,
+            "threat_modifier": 1.0,
+            "is_reaction": false,
+            "reaction_trigger": null
+          }
+        }
+      ],
+      "cooldowns": [],
+      "active_effects": [],
+      "shield": 0,
+      "resources": {
+        "action_points": 3,
+        "mp": 20
+      },
+      "max_resources": {
+        "action_points": 3,
+        "mp": 20
+      },
+      "resource_regen": {
+        "action_points": 3,
+        "mp": 6
+      }
+    },
+    {
+      "name": "Алхимик — Бомбардир",
+      "hp": 85,
+      "max_hp": 85,
+      "mp": 0,
+      "max_mp": 0,
+      "attack": 0,
+      "defense": 0,
+      "ac": 13,
+      "save_bonus": 10,
+      "attack_bonus": 11,
+      "armor_soak": 0,
+      "role": null,
+      "zone": "melee",
+      "threat": 0,
+      "skills": [
+        {
+          "name": "Выстрел арбалетом (1 AP)",
+          "cost": 0,
+          "damage": 10,
+          "cooldown": 0,
+          "skill_type": "Физ.",
+          "crit_chance": 0.05,
+          "damage_variance": 0.0,
+          "applied_effect": null,
+          "target_self": false,
+          "delivery_type": "attack_roll",
+          "dc": 14,
+          "half_on_save": true,
+          "resource_costs": {
+            "action_points": 1
+          },
+          "damage_formula": "2d6 + 3",
+          "resolution_type": "d20_over",
+          "resolution_params": {},
+          "tags": [
+            "attack",
+            "weapon",
+            "agile"
+          ],
+          "heal_formula": null,
+          "target_scope": "single_enemy",
+          "min_range": "melee",
+          "max_range": "ranged",
+          "ranged_in_melee_penalty": false,
+          "threat_modifier": 1.0,
+          "is_reaction": false,
+          "reaction_trigger": null
+        },
+        {
+          "name": "Быстрая бомба (1 AP, Agile)",
+          "cost": 0,
+          "damage": 8,
+          "cooldown": 3,
+          "skill_type": "Маг.",
+          "crit_chance": 0.05,
+          "damage_variance": 0.0,
+          "applied_effect": {
+            "name": "Кислотный брызг",
+            "effect_type": "ДоТ (периодический урон)",
+            "value": 4,
+            "duration": 2
+          },
+          "target_self": false,
+          "delivery_type": "attack_roll",
+          "dc": 14,
+          "half_on_save": true,
+          "resource_costs": {
+            "action_points": 1,
+            "reagents": 3
+          },
+          "damage_formula": "2d6 + 1",
+          "resolution_type": "d20_over",
+          "resolution_params": {},
+          "tags": [
+            "attack",
+            "agile"
+          ],
+          "heal_formula": null,
+          "target_scope": "single_enemy",
+          "min_range": "melee",
+          "max_range": "ranged",
+          "ranged_in_melee_penalty": false,
+          "threat_modifier": 1.0,
+          "is_reaction": false,
+          "reaction_trigger": null
+        },
+        {
+          "name": "Усиленная напалмовая бомба (2 AP)",
+          "cost": 0,
+          "damage": 15,
+          "cooldown": 3,
+          "skill_type": "Маг.",
+          "crit_chance": 0.05,
+          "damage_variance": 0.0,
+          "applied_effect": {
+            "name": "Напалмовый ожог",
+            "effect_type": "ДоТ (периодический урон)",
+            "value": 5,
+            "duration": 2
+          },
+          "target_self": false,
+          "delivery_type": "saving_throw",
+          "dc": 19,
+          "half_on_save": true,
+          "resource_costs": {
+            "action_points": 2,
+            "reagents": 3
+          },
+          "damage_formula": "4d6 + 1",
+          "resolution_type": "saving_throw",
+          "resolution_params": {},
+          "tags": [
+            "spell"
+          ],
+          "heal_formula": null,
+          "target_scope": "single_enemy",
+          "min_range": "melee",
+          "max_range": "ranged",
+          "ranged_in_melee_penalty": false,
+          "threat_modifier": 1.0,
+          "is_reaction": false,
+          "reaction_trigger": null
+        },
+        {
+          "name": "Дымовая завеса (1 AP)",
+          "cost": 0,
+          "damage": 0,
+          "cooldown": 2,
+          "skill_type": "Физ.",
+          "crit_chance": 0.05,
+          "damage_variance": 0.0,
+          "applied_effect": {
+            "name": "Алхимический дым",
+            "effect_type": "Щит",
+            "value": 11,
+            "duration": 1
+          },
+          "target_self": true,
+          "delivery_type": "auto",
+          "dc": 14,
+          "half_on_save": true,
+          "resource_costs": {
+            "action_points": 1
+          },
+          "damage_formula": null,
+          "resolution_type": "auto",
+          "resolution_params": {},
+          "tags": [
+            "defense"
+          ],
+          "heal_formula": null,
+          "target_scope": "self",
+          "min_range": "melee",
+          "max_range": "ranged",
+          "ranged_in_melee_penalty": false,
+          "threat_modifier": 1.0,
+          "is_reaction": false,
+          "reaction_trigger": null
+        },
+        {
+          "name": "Синтез эликсира (2 AP)",
+          "cost": 0,
+          "damage": 0,
+          "cooldown": 2,
+          "skill_type": "Маг.",
+          "crit_chance": 0.05,
+          "damage_variance": 0.0,
+          "applied_effect": null,
+          "target_self": true,
+          "delivery_type": "auto",
+          "dc": 14,
+          "half_on_save": true,
+          "resource_costs": {
+            "action_points": 2,
+            "reagents": 1
+          },
+          "damage_formula": null,
+          "resolution_type": "auto",
+          "resolution_params": {},
+          "tags": [
+            "heal"
+          ],
+          "heal_formula": "2d8 + 8",
+          "target_scope": "self",
+          "min_range": "melee",
+          "max_range": "ranged",
+          "ranged_in_melee_penalty": false,
+          "threat_modifier": 1.0,
+          "is_reaction": false,
+          "reaction_trigger": null
+        }
+      ],
+      "equipment": [
+        {
+          "name": "Защитный фартук алхимика +1",
+          "slot": "armor",
+          "stat_modifiers": {
+            "ac": 4,
+            "armor_soak": 1
+          },
+          "weapon_damage_formula": null,
+          "granted_skill": null
+        },
+        {
+          "name": "Ручной арбалет +1",
+          "slot": "weapon",
+          "stat_modifiers": {
+            "attack_bonus": 1
+          },
+          "weapon_damage_formula": "2d6 + 3",
+          "granted_skill": null
+        },
+        {
+          "name": "Перевязь реагентов",
+          "slot": "accessory",
+          "stat_modifiers": {
+            "reagents": 2
+          },
+          "weapon_damage_formula": null,
+          "granted_skill": null
+        }
+      ],
+      "inventory": [
+        {
+          "name": "Алхимический огонь",
+          "quantity": 2,
+          "max_quantity": 2,
+          "resource_costs": {
+            "action_points": 1
+          },
+          "effect_skill": {
+            "name": "Алхимический огонь",
+            "cost": 0,
+            "damage": 12,
+            "cooldown": 0,
+            "skill_type": "Маг.",
+            "crit_chance": 0.05,
+            "damage_variance": 0.0,
+            "applied_effect": {
+              "name": "Алхимическое пламя",
+              "effect_type": "ДоТ (периодический урон)",
+              "value": 5,
+              "duration": 2
+            },
+            "target_self": false,
+            "delivery_type": "attack_roll",
+            "dc": 14,
+            "half_on_save": true,
+            "resource_costs": {
+              "action_points": 1
+            },
+            "damage_formula": "2d8 + 3",
+            "resolution_type": "d20_over",
+            "resolution_params": {},
+            "tags": [
+              "attack",
+              "agile",
+              "consumable"
+            ],
+            "heal_formula": null,
+            "target_scope": "single_enemy",
+            "min_range": "melee",
+            "max_range": "ranged",
+            "ranged_in_melee_penalty": false,
+            "threat_modifier": 1.0,
+            "is_reaction": false,
+            "reaction_trigger": null
+          }
+        },
+        {
+          "name": "Кислотная колба",
+          "quantity": 2,
+          "max_quantity": 2,
+          "resource_costs": {
+            "action_points": 1
+          },
+          "effect_skill": {
+            "name": "Кислотная колба",
+            "cost": 0,
+            "damage": 10,
+            "cooldown": 0,
+            "skill_type": "Маг.",
+            "crit_chance": 0.05,
+            "damage_variance": 0.0,
+            "applied_effect": {
+              "name": "Разъедание брони",
+              "effect_type": "Срез брони",
+              "value": 3,
+              "duration": 2
+            },
+            "target_self": false,
+            "delivery_type": "attack_roll",
+            "dc": 14,
+            "half_on_save": true,
+            "resource_costs": {
+              "action_points": 1
+            },
+            "damage_formula": "2d6 + 3",
+            "resolution_type": "d20_over",
+            "resolution_params": {},
+            "tags": [
+              "attack",
+              "agile",
+              "consumable"
+            ],
+            "heal_formula": null,
+            "target_scope": "single_enemy",
+            "min_range": "melee",
+            "max_range": "ranged",
+            "ranged_in_melee_penalty": false,
+            "threat_modifier": 1.0,
+            "is_reaction": false,
+            "reaction_trigger": null
+          }
+        },
+        {
+          "name": "Малый эликсир жизни",
+          "quantity": 2,
+          "max_quantity": 2,
+          "resource_costs": {
+            "action_points": 1
+          },
+          "effect_skill": {
+            "name": "Малый эликсир жизни",
+            "cost": 0,
+            "damage": 0,
+            "cooldown": 0,
+            "skill_type": "Маг.",
+            "crit_chance": 0.05,
+            "damage_variance": 0.0,
+            "applied_effect": null,
+            "target_self": true,
+            "delivery_type": "auto",
+            "dc": 14,
+            "half_on_save": true,
+            "resource_costs": {
+              "action_points": 1
+            },
+            "damage_formula": null,
+            "resolution_type": "auto",
+            "resolution_params": {},
+            "tags": [
+              "heal",
+              "consumable"
+            ],
+            "heal_formula": "3d6 + 6",
+            "target_scope": "self",
+            "min_range": "melee",
+            "max_range": "ranged",
+            "ranged_in_melee_penalty": false,
+            "threat_modifier": 1.0,
+            "is_reaction": false,
+            "reaction_trigger": null
+          }
+        }
+      ],
+      "cooldowns": [],
+      "active_effects": [],
+      "shield": 0,
+      "resources": {
+        "action_points": 3,
+        "reagents": 6
+      },
+      "max_resources": {
+        "action_points": 3,
+        "reagents": 6
+      },
+      "resource_regen": {
+        "action_points": 3,
+        "reagents": 2
+      }
+    },
+    {
+      "name": "Волшебник — Разрушение",
+      "hp": 82,
+      "max_hp": 82,
+      "mp": 50,
+      "max_mp": 50,
+      "attack": 0,
+      "defense": 0,
+      "ac": 13,
+      "save_bonus": 10,
+      "attack_bonus": 11,
+      "armor_soak": 0,
+      "role": null,
+      "zone": "melee",
+      "threat": 0,
+      "skills": [
+        {
+          "name": "Электрическая дуга (2 AP)",
+          "cost": 0,
+          "damage": 12,
+          "cooldown": 0,
+          "skill_type": "Маг.",
+          "crit_chance": 0.05,
+          "damage_variance": 0.0,
+          "applied_effect": null,
+          "target_self": false,
+          "delivery_type": "saving_throw",
+          "dc": 19,
+          "half_on_save": true,
+          "resource_costs": {
+            "action_points": 2
+          },
+          "damage_formula": "3d4 + 4",
+          "resolution_type": "saving_throw",
+          "resolution_params": {},
+          "tags": [
+            "cantrip",
+            "spell"
+          ],
+          "heal_formula": null,
+          "target_scope": "single_enemy",
+          "min_range": "melee",
+          "max_range": "ranged",
+          "ranged_in_melee_penalty": false,
+          "threat_modifier": 1.0,
+          "is_reaction": false,
+          "reaction_trigger": null
+        },
+        {
+          "name": "Огненный шар (2 AP)",
+          "cost": 12,
+          "damage": 18,
+          "cooldown": 2,
+          "skill_type": "Маг.",
+          "crit_chance": 0.05,
+          "damage_variance": 0.0,
+          "applied_effect": null,
+          "target_self": false,
+          "delivery_type": "saving_throw",
+          "dc": 20,
+          "half_on_save": true,
+          "resource_costs": {
+            "action_points": 2,
+            "mp": 12
+          },
+          "damage_formula": "6d6 - 3",
+          "resolution_type": "saving_throw",
+          "resolution_params": {},
+          "tags": [
+            "spell"
+          ],
+          "heal_formula": null,
+          "target_scope": "single_enemy",
+          "min_range": "melee",
+          "max_range": "ranged",
+          "ranged_in_melee_penalty": false,
+          "threat_modifier": 1.0,
+          "is_reaction": false,
+          "reaction_trigger": null
+        },
+        {
+          "name": "Разряд молнии (2 AP)",
+          "cost": 17,
+          "damage": 24,
+          "cooldown": 3,
+          "skill_type": "Маг.",
+          "crit_chance": 0.05,
+          "damage_variance": 0.0,
+          "applied_effect": null,
+          "target_self": false,
+          "delivery_type": "saving_throw",
+          "dc": 20,
+          "half_on_save": true,
+          "resource_costs": {
+            "action_points": 2,
+            "mp": 17
+          },
+          "damage_formula": "4d10 + 2",
+          "resolution_type": "saving_throw",
+          "resolution_params": {},
+          "tags": [
+            "spell"
+          ],
+          "heal_formula": null,
+          "target_scope": "single_enemy",
+          "min_range": "melee",
+          "max_range": "ranged",
+          "ranged_in_melee_penalty": false,
+          "threat_modifier": 1.0,
+          "is_reaction": false,
+          "reaction_trigger": null
+        },
+        {
+          "name": "Щит заговора (1 AP)",
+          "cost": 0,
+          "damage": 0,
+          "cooldown": 2,
+          "skill_type": "Маг.",
+          "crit_chance": 0.05,
+          "damage_variance": 0.0,
+          "applied_effect": {
+            "name": "Силовой щит",
+            "effect_type": "Щит",
+            "value": 11,
+            "duration": 1
+          },
+          "target_self": true,
+          "delivery_type": "auto",
+          "dc": 14,
+          "half_on_save": true,
+          "resource_costs": {
+            "action_points": 1
+          },
+          "damage_formula": null,
+          "resolution_type": "auto",
+          "resolution_params": {},
+          "tags": [
+            "cantrip",
+            "defense"
+          ],
+          "heal_formula": null,
+          "target_scope": "self",
+          "min_range": "melee",
+          "max_range": "ranged",
+          "ranged_in_melee_penalty": false,
+          "threat_modifier": 1.0,
+          "is_reaction": false,
+          "reaction_trigger": null
+        },
+        {
+          "name": "Катаклизм разлома (3 AP)",
+          "cost": 18,
+          "damage": 28,
+          "cooldown": 3,
+          "skill_type": "Маг.",
+          "crit_chance": 0.05,
+          "damage_variance": 0.0,
+          "applied_effect": {
+            "name": "Оглушение ударной волной",
+            "effect_type": "Оглушение",
+            "value": 0,
+            "duration": 1
+          },
+          "target_self": false,
+          "delivery_type": "saving_throw",
+          "dc": 20,
+          "half_on_save": true,
+          "resource_costs": {
+            "action_points": 3,
+            "mp": 18
+          },
+          "damage_formula": "5d8 + 6",
+          "resolution_type": "saving_throw",
+          "resolution_params": {},
+          "tags": [
+            "spell"
+          ],
+          "heal_formula": null,
+          "target_scope": "single_enemy",
+          "min_range": "melee",
+          "max_range": "ranged",
+          "ranged_in_melee_penalty": false,
+          "threat_modifier": 1.0,
+          "is_reaction": false,
+          "reaction_trigger": null
+        }
+      ],
+      "equipment": [
+        {
+          "name": "Мантия чародея +1",
+          "slot": "armor",
+          "stat_modifiers": {
+            "ac": 3
+          },
+          "weapon_damage_formula": null,
+          "granted_skill": null
+        },
+        {
+          "name": "Посох разрушения +1",
+          "slot": "weapon",
+          "stat_modifiers": {
+            "attack_bonus": 1
+          },
+          "weapon_damage_formula": "1d8 + 3",
+          "granted_skill": null
+        },
+        {
+          "name": "Кольцо чародейского фокуса",
+          "slot": "accessory",
+          "stat_modifiers": {
+            "mp": 10
+          },
+          "weapon_damage_formula": null,
+          "granted_skill": {
+            "name": "Силовой болт (1 AP)",
+            "cost": 7,
+            "damage": 8,
+            "cooldown": 3,
+            "skill_type": "Маг.",
+            "crit_chance": 0.05,
+            "damage_variance": 0.0,
+            "applied_effect": null,
+            "target_self": false,
+            "delivery_type": "auto",
+            "dc": 14,
+            "half_on_save": true,
+            "resource_costs": {
+              "action_points": 1,
+              "mp": 7
+            },
+            "damage_formula": "2d4 + 3",
+            "resolution_type": "auto",
+            "resolution_params": {},
+            "tags": [
+              "spell",
+              "artifact"
+            ],
+            "heal_formula": null,
+            "target_scope": "single_enemy",
+            "min_range": "melee",
+            "max_range": "ranged",
+            "ranged_in_melee_penalty": false,
+            "threat_modifier": 1.0,
+            "is_reaction": false,
+            "reaction_trigger": null
+          }
+        }
+      ],
+      "inventory": [
+        {
+          "name": "Свиток огненного шара",
+          "quantity": 1,
+          "max_quantity": 1,
+          "resource_costs": {
+            "action_points": 2
+          },
+          "effect_skill": {
+            "name": "Свиток огненного шара",
+            "cost": 0,
+            "damage": 21,
+            "cooldown": 0,
+            "skill_type": "Маг.",
+            "crit_chance": 0.05,
+            "damage_variance": 0.0,
+            "applied_effect": null,
+            "target_self": false,
+            "delivery_type": "saving_throw",
+            "dc": 19,
+            "half_on_save": true,
+            "resource_costs": {
+              "action_points": 2
+            },
+            "damage_formula": "6d6",
+            "resolution_type": "saving_throw",
+            "resolution_params": {},
+            "tags": [
+              "spell",
+              "consumable"
+            ],
+            "heal_formula": null,
+            "target_scope": "single_enemy",
+            "min_range": "melee",
+            "max_range": "ranged",
+            "ranged_in_melee_penalty": false,
+            "threat_modifier": 1.0,
+            "is_reaction": false,
+            "reaction_trigger": null
+          }
+        },
+        {
+          "name": "Свиток ускорения",
+          "quantity": 1,
+          "max_quantity": 1,
+          "resource_costs": {
+            "action_points": 2
+          },
+          "effect_skill": {
+            "name": "Свиток ускорения",
+            "cost": 0,
+            "damage": 0,
+            "cooldown": 0,
+            "skill_type": "Маг.",
+            "crit_chance": 0.05,
+            "damage_variance": 0.0,
+            "applied_effect": {
+              "name": "Ускорение чар",
+              "effect_type": "Усиление атаки",
+              "value": 5,
+              "duration": 3
+            },
+            "target_self": true,
+            "delivery_type": "auto",
+            "dc": 14,
+            "half_on_save": true,
+            "resource_costs": {
+              "action_points": 2
+            },
+            "damage_formula": null,
+            "resolution_type": "auto",
+            "resolution_params": {},
+            "tags": [
+              "spell",
+              "buff",
+              "consumable"
+            ],
+            "heal_formula": null,
+            "target_scope": "self",
+            "min_range": "melee",
+            "max_range": "ranged",
+            "ranged_in_melee_penalty": false,
+            "threat_modifier": 1.0,
+            "is_reaction": false,
+            "reaction_trigger": null
+          }
+        },
+        {
+          "name": "Малый эликсир жизни",
+          "quantity": 1,
+          "max_quantity": 1,
+          "resource_costs": {
+            "action_points": 1
+          },
+          "effect_skill": {
+            "name": "Малый эликсир жизни",
+            "cost": 0,
+            "damage": 0,
+            "cooldown": 0,
+            "skill_type": "Маг.",
+            "crit_chance": 0.05,
+            "damage_variance": 0.0,
+            "applied_effect": null,
+            "target_self": true,
+            "delivery_type": "auto",
+            "dc": 14,
+            "half_on_save": true,
+            "resource_costs": {
+              "action_points": 1
+            },
+            "damage_formula": null,
+            "resolution_type": "auto",
+            "resolution_params": {},
+            "tags": [
+              "heal",
+              "consumable"
+            ],
+            "heal_formula": "3d6 + 6",
+            "target_scope": "self",
+            "min_range": "melee",
+            "max_range": "ranged",
+            "ranged_in_melee_penalty": false,
+            "threat_modifier": 1.0,
+            "is_reaction": false,
+            "reaction_trigger": null
+          }
+        }
+      ],
+      "cooldowns": [],
+      "active_effects": [],
+      "shield": 0,
+      "resources": {
+        "action_points": 3,
+        "mp": 50
+      },
+      "max_resources": {
+        "action_points": 3,
+        "mp": 50
+      },
+      "resource_regen": {
+        "action_points": 3,
+        "mp": 9
+      }
+    },
+    {
+      "name": "Военный жрец",
+      "hp": 93,
+      "max_hp": 93,
+      "mp": 42,
+      "max_mp": 42,
+      "attack": 0,
+      "defense": 0,
+      "ac": 14,
+      "save_bonus": 11,
+      "attack_bonus": 11,
+      "armor_soak": 0,
+      "role": null,
+      "zone": "melee",
+      "threat": 0,
+      "skills": [
+        {
+          "name": "Удар булавой (1 AP)",
+          "cost": 0,
+          "damage": 9,
+          "cooldown": 2,
+          "skill_type": "Физ.",
+          "crit_chance": 0.05,
+          "damage_variance": 0.0,
+          "applied_effect": null,
+          "target_self": false,
+          "delivery_type": "attack_roll",
+          "dc": 14,
+          "half_on_save": true,
+          "resource_costs": {
+            "action_points": 2
+          },
+          "damage_formula": "2d8",
+          "resolution_type": "d20_over",
+          "resolution_params": {},
+          "tags": [
+            "attack",
+            "weapon"
+          ],
+          "heal_formula": null,
+          "target_scope": "single_enemy",
+          "min_range": "melee",
+          "max_range": "ranged",
+          "ranged_in_melee_penalty": false,
+          "threat_modifier": 1.0,
+          "is_reaction": false,
+          "reaction_trigger": null
+        },
+        {
+          "name": "Божественное копьё (2 AP)",
+          "cost": 0,
+          "damage": 13,
+          "cooldown": 0,
+          "skill_type": "Маг.",
+          "crit_chance": 0.05,
+          "damage_variance": 0.0,
+          "applied_effect": null,
+          "target_self": false,
+          "delivery_type": "saving_throw",
+          "dc": 19,
+          "half_on_save": true,
+          "resource_costs": {
+            "action_points": 2
+          },
+          "damage_formula": "3d4 + 5",
+          "resolution_type": "saving_throw",
+          "resolution_params": {},
+          "tags": [
+            "cantrip",
+            "spell"
+          ],
+          "heal_formula": null,
+          "target_scope": "single_enemy",
+          "min_range": "melee",
+          "max_range": "ranged",
+          "ranged_in_melee_penalty": false,
+          "threat_modifier": 1.0,
+          "is_reaction": false,
+          "reaction_trigger": null
+        },
+        {
+          "name": "Карающее пламя (2 AP)",
+          "cost": 16,
+          "damage": 15,
+          "cooldown": 3,
+          "skill_type": "Маг.",
+          "crit_chance": 0.05,
+          "damage_variance": 0.0,
+          "applied_effect": {
+            "name": "Священный ожог",
+            "effect_type": "ДоТ (периодический урон)",
+            "value": 4,
+            "duration": 2
+          },
+          "target_self": false,
+          "delivery_type": "saving_throw",
+          "dc": 19,
+          "half_on_save": true,
+          "resource_costs": {
+            "action_points": 2,
+            "mp": 16
+          },
+          "damage_formula": "4d6 + 1",
+          "resolution_type": "saving_throw",
+          "resolution_params": {},
+          "tags": [
+            "spell"
+          ],
+          "heal_formula": null,
+          "target_scope": "single_enemy",
+          "min_range": "melee",
+          "max_range": "ranged",
+          "ranged_in_melee_penalty": false,
+          "threat_modifier": 1.0,
+          "is_reaction": false,
+          "reaction_trigger": null
+        },
+        {
+          "name": "Поднять щит (1 AP)",
+          "cost": 0,
+          "damage": 0,
+          "cooldown": 2,
+          "skill_type": "Физ.",
+          "crit_chance": 0.05,
+          "damage_variance": 0.0,
+          "applied_effect": {
+            "name": "Блок башенным щитом",
+            "effect_type": "Щит",
+            "value": 14,
+            "duration": 1
+          },
+          "target_self": true,
+          "delivery_type": "auto",
+          "dc": 14,
+          "half_on_save": true,
+          "resource_costs": {
+            "action_points": 2
+          },
+          "damage_formula": null,
+          "resolution_type": "auto",
+          "resolution_params": {},
+          "tags": [
+            "defense"
+          ],
+          "heal_formula": null,
+          "target_scope": "self",
+          "min_range": "melee",
+          "max_range": "ranged",
+          "ranged_in_melee_penalty": false,
+          "threat_modifier": 1.0,
+          "is_reaction": false,
+          "reaction_trigger": null
+        },
+        {
+          "name": "Исцеление (2 AP)",
+          "cost": 8,
+          "damage": 0,
+          "cooldown": 1,
+          "skill_type": "Маг.",
+          "crit_chance": 0.05,
+          "damage_variance": 0.0,
+          "applied_effect": null,
+          "target_self": true,
+          "delivery_type": "auto",
+          "dc": 14,
+          "half_on_save": true,
+          "resource_costs": {
+            "action_points": 2,
+            "mp": 8
+          },
+          "damage_formula": null,
+          "resolution_type": "auto",
+          "resolution_params": {},
+          "tags": [
+            "heal",
+            "spell"
+          ],
+          "heal_formula": "3d8 + 12",
+          "target_scope": "self",
+          "min_range": "melee",
+          "max_range": "ranged",
+          "ranged_in_melee_penalty": false,
+          "threat_modifier": 1.0,
+          "is_reaction": false,
+          "reaction_trigger": null
+        }
+      ],
+      "equipment": [
+        {
+          "name": "Руническая кольчуга +1",
+          "slot": "armor",
+          "stat_modifiers": {
+            "ac": 5,
+            "armor_soak": 2
+          },
+          "weapon_damage_formula": null,
+          "granted_skill": null
+        },
+        {
+          "name": "Боевая булава +1",
+          "slot": "weapon",
+          "stat_modifiers": {
+            "attack_bonus": 1
+          },
+          "weapon_damage_formula": "2d8",
+          "granted_skill": null
+        },
+        {
+          "name": "Священный щит веры",
+          "slot": "accessory",
+          "stat_modifiers": {
+            "save_bonus": 1
+          },
+          "weapon_damage_formula": null,
+          "granted_skill": null
+        }
+      ],
+      "inventory": [
+        {
+          "name": "Свиток исцеления",
+          "quantity": 2,
+          "max_quantity": 2,
+          "resource_costs": {
+            "action_points": 2
+          },
+          "effect_skill": {
+            "name": "Свиток исцеления",
+            "cost": 0,
+            "damage": 0,
+            "cooldown": 0,
+            "skill_type": "Маг.",
+            "crit_chance": 0.05,
+            "damage_variance": 0.0,
+            "applied_effect": null,
+            "target_self": true,
+            "delivery_type": "auto",
+            "dc": 14,
+            "half_on_save": true,
+            "resource_costs": {
+              "action_points": 2
+            },
+            "damage_formula": null,
+            "resolution_type": "auto",
+            "resolution_params": {},
+            "tags": [
+              "heal",
+              "spell",
+              "consumable"
+            ],
+            "heal_formula": "3d8 + 10",
+            "target_scope": "self",
+            "min_range": "melee",
+            "max_range": "ranged",
+            "ranged_in_melee_penalty": false,
+            "threat_modifier": 1.0,
+            "is_reaction": false,
+            "reaction_trigger": null
+          }
+        },
+        {
+          "name": "Малый эликсир жизни",
+          "quantity": 1,
+          "max_quantity": 1,
+          "resource_costs": {
+            "action_points": 1
+          },
+          "effect_skill": {
+            "name": "Малый эликсир жизни",
+            "cost": 0,
+            "damage": 0,
+            "cooldown": 0,
+            "skill_type": "Маг.",
+            "crit_chance": 0.05,
+            "damage_variance": 0.0,
+            "applied_effect": null,
+            "target_self": true,
+            "delivery_type": "auto",
+            "dc": 14,
+            "half_on_save": true,
+            "resource_costs": {
+              "action_points": 1
+            },
+            "damage_formula": null,
+            "resolution_type": "auto",
+            "resolution_params": {},
+            "tags": [
+              "heal",
+              "consumable"
+            ],
+            "heal_formula": "3d6 + 6",
+            "target_scope": "self",
+            "min_range": "melee",
+            "max_range": "ranged",
+            "ranged_in_melee_penalty": false,
+            "threat_modifier": 1.0,
+            "is_reaction": false,
+            "reaction_trigger": null
+          }
+        }
+      ],
+      "cooldowns": [],
+      "active_effects": [],
+      "shield": 0,
+      "resources": {
+        "action_points": 3,
+        "mp": 42
+      },
+      "max_resources": {
+        "action_points": 3,
+        "mp": 42
+      },
+      "resource_regen": {
+        "action_points": 3,
+        "mp": 7
+      }
+    },
+    {
+      "name": "Следопыт — Шквал клинков",
+      "hp": 104,
+      "max_hp": 104,
+      "mp": 20,
+      "max_mp": 20,
+      "attack": 0,
+      "defense": 0,
+      "ac": 14,
+      "save_bonus": 11,
+      "attack_bonus": 12,
+      "armor_soak": 0,
+      "role": null,
+      "zone": "melee",
+      "threat": 0,
+      "skills": [
+        {
+          "name": "Шквальный удар (1 AP, Agile)",
+          "cost": 0,
+          "damage": 8,
+          "cooldown": 2,
+          "skill_type": "Физ.",
+          "crit_chance": 0.05,
+          "damage_variance": 0.0,
+          "applied_effect": null,
+          "target_self": false,
+          "delivery_type": "attack_roll",
+          "dc": 14,
+          "half_on_save": true,
+          "resource_costs": {
+            "action_points": 1
+          },
+          "damage_formula": "2d6 + 1",
+          "resolution_type": "d20_over",
+          "resolution_params": {},
+          "tags": [
+            "attack",
+            "weapon",
+            "agile"
+          ],
+          "heal_formula": null,
+          "target_scope": "single_enemy",
+          "min_range": "melee",
+          "max_range": "ranged",
+          "ranged_in_melee_penalty": false,
+          "threat_modifier": 1.0,
+          "is_reaction": false,
+          "reaction_trigger": null
+        },
+        {
+          "name": "Двойной выпад (2 AP, Agile)",
+          "cost": 0,
+          "damage": 14,
+          "cooldown": 2,
+          "skill_type": "Физ.",
+          "crit_chance": 0.05,
+          "damage_variance": 0.0,
+          "applied_effect": null,
+          "target_self": false,
+          "delivery_type": "attack_roll",
+          "dc": 14,
+          "half_on_save": true,
+          "resource_costs": {
+            "action_points": 2
+          },
+          "damage_formula": "3d6 + 4",
+          "resolution_type": "d20_over",
+          "resolution_params": {},
+          "tags": [
+            "attack",
+            "agile"
+          ],
+          "heal_formula": null,
+          "target_scope": "single_enemy",
+          "min_range": "melee",
+          "max_range": "ranged",
+          "ranged_in_melee_penalty": false,
+          "threat_modifier": 1.0,
+          "is_reaction": false,
+          "reaction_trigger": null
+        },
+        {
+          "name": "Метка добычи (1 AP)",
+          "cost": 0,
+          "damage": 0,
+          "cooldown": 3,
+          "skill_type": "Физ.",
+          "crit_chance": 0.05,
+          "damage_variance": 0.0,
+          "applied_effect": {
+            "name": "Добыча выслежена",
+            "effect_type": "Усиление атаки",
+            "value": 4,
+            "duration": 3
+          },
+          "target_self": true,
+          "delivery_type": "auto",
+          "dc": 14,
+          "half_on_save": true,
+          "resource_costs": {
+            "action_points": 1
+          },
+          "damage_formula": null,
+          "resolution_type": "auto",
+          "resolution_params": {},
+          "tags": [
+            "buff"
+          ],
+          "heal_formula": null,
+          "target_scope": "self",
+          "min_range": "melee",
+          "max_range": "ranged",
+          "ranged_in_melee_penalty": false,
+          "threat_modifier": 1.0,
+          "is_reaction": false,
+          "reaction_trigger": null
+        },
+        {
+          "name": "Капкан лозы (2 AP)",
+          "cost": 6,
+          "damage": 10,
+          "cooldown": 2,
+          "skill_type": "Физ.",
+          "crit_chance": 0.05,
+          "damage_variance": 0.0,
+          "applied_effect": {
+            "name": "Опутанный",
+            "effect_type": "Оглушение",
+            "value": 0,
+            "duration": 1
+          },
+          "target_self": false,
+          "delivery_type": "saving_throw",
+          "dc": 18,
+          "half_on_save": false,
+          "resource_costs": {
+            "action_points": 2,
+            "mp": 6
+          },
+          "damage_formula": "2d6 + 3",
+          "resolution_type": "saving_throw",
+          "resolution_params": {},
+          "tags": [
+            "control"
+          ],
+          "heal_formula": null,
+          "target_scope": "single_enemy",
+          "min_range": "melee",
+          "max_range": "ranged",
+          "ranged_in_melee_penalty": false,
+          "threat_modifier": 1.0,
+          "is_reaction": false,
+          "reaction_trigger": null
+        },
+        {
+          "name": "Уклонение тенью (1 AP)",
+          "cost": 0,
+          "damage": 0,
+          "cooldown": 2,
+          "skill_type": "Физ.",
+          "crit_chance": 0.05,
+          "damage_variance": 0.0,
+          "applied_effect": {
+            "name": "Лесной манёвр",
+            "effect_type": "Щит",
+            "value": 10,
+            "duration": 1
+          },
+          "target_self": true,
+          "delivery_type": "auto",
+          "dc": 14,
+          "half_on_save": true,
+          "resource_costs": {
+            "action_points": 1
+          },
+          "damage_formula": null,
+          "resolution_type": "auto",
+          "resolution_params": {},
+          "tags": [
+            "defense"
+          ],
+          "heal_formula": null,
+          "target_scope": "self",
+          "min_range": "melee",
+          "max_range": "ranged",
+          "ranged_in_melee_penalty": false,
+          "threat_modifier": 1.0,
+          "is_reaction": false,
+          "reaction_trigger": null
+        }
+      ],
+      "equipment": [
+        {
+          "name": "Доспех разведчика +1",
+          "slot": "armor",
+          "stat_modifiers": {
+            "ac": 4,
+            "armor_soak": 1
+          },
+          "weapon_damage_formula": null,
+          "granted_skill": null
+        },
+        {
+          "name": "Парные короткие мечи +1 (Agile)",
+          "slot": "weapon",
+          "stat_modifiers": {
+            "attack_bonus": 1
+          },
+          "weapon_damage_formula": "2d6 + 1",
+          "granted_skill": null
+        },
+        {
+          "name": "Амулет следопыта",
+          "slot": "accessory",
+          "stat_modifiers": {
+            "save_bonus": 1
+          },
+          "weapon_damage_formula": null,
+          "granted_skill": null
+        }
+      ],
+      "inventory": [
+        {
+          "name": "Малый эликсир жизни",
+          "quantity": 2,
+          "max_quantity": 2,
+          "resource_costs": {
+            "action_points": 1
+          },
+          "effect_skill": {
+            "name": "Малый эликсир жизни",
+            "cost": 0,
+            "damage": 0,
+            "cooldown": 0,
+            "skill_type": "Маг.",
+            "crit_chance": 0.05,
+            "damage_variance": 0.0,
+            "applied_effect": null,
+            "target_self": true,
+            "delivery_type": "auto",
+            "dc": 14,
+            "half_on_save": true,
+            "resource_costs": {
+              "action_points": 1
+            },
+            "damage_formula": null,
+            "resolution_type": "auto",
+            "resolution_params": {},
+            "tags": [
+              "heal",
+              "consumable"
+            ],
+            "heal_formula": "3d6 + 6",
+            "target_scope": "self",
+            "min_range": "melee",
+            "max_range": "ranged",
+            "ranged_in_melee_penalty": false,
+            "threat_modifier": 1.0,
+            "is_reaction": false,
+            "reaction_trigger": null
+          }
+        },
+        {
+          "name": "Ядовитая смазка клинков",
+          "quantity": 2,
+          "max_quantity": 2,
+          "resource_costs": {
+            "action_points": 1
+          },
+          "effect_skill": {
+            "name": "Ядовитая смазка клинков",
+            "cost": 0,
+            "damage": 4,
+            "cooldown": 0,
+            "skill_type": "Физ.",
+            "crit_chance": 0.05,
+            "damage_variance": 0.0,
+            "applied_effect": {
+              "name": "Лесной токсин",
+              "effect_type": "ДоТ (периодический урон)",
+              "value": 5,
+              "duration": 3
+            },
+            "target_self": false,
+            "delivery_type": "saving_throw",
+            "dc": 18,
+            "half_on_save": true,
+            "resource_costs": {
+              "action_points": 1
+            },
+            "damage_formula": "1d6",
+            "resolution_type": "saving_throw",
+            "resolution_params": {},
+            "tags": [
+              "consumable"
+            ],
+            "heal_formula": null,
+            "target_scope": "single_enemy",
+            "min_range": "melee",
+            "max_range": "ranged",
+            "ranged_in_melee_penalty": false,
+            "threat_modifier": 1.0,
+            "is_reaction": false,
+            "reaction_trigger": null
+          }
+        }
+      ],
+      "cooldowns": [],
+      "active_effects": [],
+      "shield": 0,
+      "resources": {
+        "action_points": 3,
+        "mp": 20
+      },
+      "max_resources": {
+        "action_points": 3,
+        "mp": 20
+      },
+      "resource_regen": {
+        "action_points": 3,
+        "mp": 7
+      }
+    },
+    {
+      "name": "Магус — Spellstrike",
+      "hp": 81,
+      "max_hp": 81,
+      "mp": 36,
+      "max_mp": 36,
+      "attack": 0,
+      "defense": 0,
+      "ac": 14,
+      "save_bonus": 10,
+      "attack_bonus": 12,
+      "armor_soak": 0,
+      "role": null,
+      "zone": "melee",
+      "threat": 0,
+      "skills": [
+        {
+          "name": "Удар палашом (1 AP)",
+          "cost": 0,
+          "damage": 13,
+          "cooldown": 1,
+          "skill_type": "Физ.",
+          "crit_chance": 0.05,
+          "damage_variance": 0.0,
+          "applied_effect": null,
+          "target_self": false,
+          "delivery_type": "attack_roll",
+          "dc": 14,
+          "half_on_save": true,
+          "resource_costs": {
+            "action_points": 2
+          },
+          "damage_formula": "2d8 + 4",
+          "resolution_type": "d20_over",
+          "resolution_params": {},
+          "tags": [
+            "attack",
+            "weapon"
+          ],
+          "heal_formula": null,
+          "target_scope": "single_enemy",
+          "min_range": "melee",
+          "max_range": "ranged",
+          "ranged_in_melee_penalty": false,
+          "threat_modifier": 1.0,
+          "is_reaction": false,
+          "reaction_trigger": null
+        },
+        {
+          "name": "Spellstrike: Ледяной клинок (2 AP)",
+          "cost": 13,
+          "damage": 20,
+          "cooldown": 2,
+          "skill_type": "Маг.",
+          "crit_chance": 0.05,
+          "damage_variance": 0.0,
+          "applied_effect": null,
+          "target_self": false,
+          "delivery_type": "attack_roll",
+          "dc": 14,
+          "half_on_save": true,
+          "resource_costs": {
+            "action_points": 2,
+            "mp": 13
+          },
+          "damage_formula": "2d8 + 3d6 + 1",
+          "resolution_type": "d20_over",
+          "resolution_params": {},
+          "tags": [
+            "attack",
+            "spell"
+          ],
+          "heal_formula": null,
+          "target_scope": "single_enemy",
+          "min_range": "melee",
+          "max_range": "ranged",
+          "ranged_in_melee_penalty": false,
+          "threat_modifier": 1.0,
+          "is_reaction": false,
+          "reaction_trigger": null
+        },
+        {
+          "name": "Spellstrike: Громовой разряд (3 AP)",
+          "cost": 17,
+          "damage": 31,
+          "cooldown": 3,
+          "skill_type": "Маг.",
+          "crit_chance": 0.05,
+          "damage_variance": 0.0,
+          "applied_effect": null,
+          "target_self": false,
+          "delivery_type": "attack_roll",
+          "dc": 14,
+          "half_on_save": true,
+          "resource_costs": {
+            "action_points": 3,
+            "mp": 17
+          },
+          "damage_formula": "2d8 + 5d6 + 5",
+          "resolution_type": "d20_over",
+          "resolution_params": {},
+          "tags": [
+            "attack",
+            "spell"
+          ],
+          "heal_formula": null,
+          "target_scope": "single_enemy",
+          "min_range": "melee",
+          "max_range": "ranged",
+          "ranged_in_melee_penalty": false,
+          "threat_modifier": 1.0,
+          "is_reaction": false,
+          "reaction_trigger": null
+        },
+        {
+          "name": "Поднять щит чар (1 AP)",
+          "cost": 0,
+          "damage": 0,
+          "cooldown": 1,
+          "skill_type": "Маг.",
+          "crit_chance": 0.05,
+          "damage_variance": 0.0,
+          "applied_effect": {
+            "name": "Барьер магуса",
+            "effect_type": "Щит",
+            "value": 12,
+            "duration": 1
+          },
+          "target_self": true,
+          "delivery_type": "auto",
+          "dc": 14,
+          "half_on_save": true,
+          "resource_costs": {
+            "action_points": 1
+          },
+          "damage_formula": null,
+          "resolution_type": "auto",
+          "resolution_params": {},
+          "tags": [
+            "defense"
+          ],
+          "heal_formula": null,
+          "target_scope": "self",
+          "min_range": "melee",
+          "max_range": "ranged",
+          "ranged_in_melee_penalty": false,
+          "threat_modifier": 1.0,
+          "is_reaction": false,
+          "reaction_trigger": null
+        },
+        {
+          "name": "Деморализация (1 AP)",
+          "cost": 0,
+          "damage": 1,
+          "cooldown": 4,
+          "skill_type": "Маг.",
+          "crit_chance": 0.05,
+          "damage_variance": 0.0,
+          "applied_effect": {
+            "name": "Испуг (Frightened)",
+            "effect_type": "Срез брони",
+            "value": 3,
+            "duration": 2
+          },
+          "target_self": false,
+          "delivery_type": "saving_throw",
+          "dc": 18,
+          "half_on_save": false,
+          "resource_costs": {
+            "action_points": 3
+          },
+          "damage_formula": null,
+          "resolution_type": "saving_throw",
+          "resolution_params": {},
+          "tags": [
+            "debuff"
+          ],
+          "heal_formula": null,
+          "target_scope": "single_enemy",
+          "min_range": "melee",
+          "max_range": "ranged",
+          "ranged_in_melee_penalty": false,
+          "threat_modifier": 1.0,
+          "is_reaction": false,
+          "reaction_trigger": null
+        }
+      ],
+      "equipment": [
+        {
+          "name": "Полулаты чародейского клинка",
+          "slot": "armor",
+          "stat_modifiers": {
+            "ac": 4,
+            "armor_soak": 1
+          },
+          "weapon_damage_formula": null,
+          "granted_skill": null
+        },
+        {
+          "name": "Рунный палаш +1",
+          "slot": "weapon",
+          "stat_modifiers": {
+            "attack_bonus": 1
+          },
+          "weapon_damage_formula": "2d8 + 4",
+          "granted_skill": null
+        },
+        {
+          "name": "Перстень чародейского каскада",
+          "slot": "accessory",
+          "stat_modifiers": {
+            "mp": 8
+          },
+          "weapon_damage_formula": null,
+          "granted_skill": {
+            "name": "Чародейский каскад (1 AP)",
+            "cost": 0,
+            "damage": 0,
+            "cooldown": 3,
+            "skill_type": "Маг.",
+            "crit_chance": 0.05,
+            "damage_variance": 0.0,
+            "applied_effect": {
+              "name": "Чародейский каскад",
+              "effect_type": "Усиление атаки",
+              "value": 4,
+              "duration": 3
+            },
+            "target_self": true,
+            "delivery_type": "auto",
+            "dc": 14,
+            "half_on_save": true,
+            "resource_costs": {
+              "action_points": 1
+            },
+            "damage_formula": null,
+            "resolution_type": "auto",
+            "resolution_params": {},
+            "tags": [
+              "buff",
+              "artifact"
+            ],
+            "heal_formula": null,
+            "target_scope": "self",
+            "min_range": "melee",
+            "max_range": "ranged",
+            "ranged_in_melee_penalty": false,
+            "threat_modifier": 1.0,
+            "is_reaction": false,
+            "reaction_trigger": null
+          }
+        }
+      ],
+      "inventory": [
+        {
+          "name": "Свиток шокирующей хватки",
+          "quantity": 2,
+          "max_quantity": 2,
+          "resource_costs": {
+            "action_points": 2
+          },
+          "effect_skill": {
+            "name": "Свиток шокирующей хватки",
+            "cost": 0,
+            "damage": 22,
+            "cooldown": 0,
+            "skill_type": "Маг.",
+            "crit_chance": 0.05,
+            "damage_variance": 0.0,
+            "applied_effect": null,
+            "target_self": false,
+            "delivery_type": "attack_roll",
+            "dc": 14,
+            "half_on_save": true,
+            "resource_costs": {
+              "action_points": 2
+            },
+            "damage_formula": "4d8 + 4",
+            "resolution_type": "d20_over",
+            "resolution_params": {},
+            "tags": [
+              "attack",
+              "spell",
+              "consumable"
+            ],
+            "heal_formula": null,
+            "target_scope": "single_enemy",
+            "min_range": "melee",
+            "max_range": "ranged",
+            "ranged_in_melee_penalty": false,
+            "threat_modifier": 1.0,
+            "is_reaction": false,
+            "reaction_trigger": null
+          }
+        },
+        {
+          "name": "Малый эликсир жизни",
+          "quantity": 2,
+          "max_quantity": 2,
+          "resource_costs": {
+            "action_points": 1
+          },
+          "effect_skill": {
+            "name": "Малый эликсир жизни",
+            "cost": 0,
+            "damage": 0,
+            "cooldown": 0,
+            "skill_type": "Маг.",
+            "crit_chance": 0.05,
+            "damage_variance": 0.0,
+            "applied_effect": null,
+            "target_self": true,
+            "delivery_type": "auto",
+            "dc": 14,
+            "half_on_save": true,
+            "resource_costs": {
+              "action_points": 1
+            },
+            "damage_formula": null,
+            "resolution_type": "auto",
+            "resolution_params": {},
+            "tags": [
+              "heal",
+              "consumable"
+            ],
+            "heal_formula": "3d6 + 6",
+            "target_scope": "self",
+            "min_range": "melee",
+            "max_range": "ranged",
+            "ranged_in_melee_penalty": false,
+            "threat_modifier": 1.0,
+            "is_reaction": false,
+            "reaction_trigger": null
+          }
+        }
+      ],
+      "cooldowns": [],
+      "active_effects": [],
+      "shield": 0,
+      "resources": {
+        "action_points": 3,
+        "mp": 36
+      },
+      "max_resources": {
+        "action_points": 3,
+        "mp": 36
+      },
+      "resource_regen": {
+        "action_points": 3,
+        "mp": 6
+      }
+    }
+  ],
+  "player_party": [],
+  "enemy_party": []
+}

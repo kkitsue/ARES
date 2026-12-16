@@ -231,7 +231,7 @@ def compute_nash_equilibrium(
     }
 
 
-def _evaluate_policy_matchup(
+def _evaluate_policy_matchup_with_ttk(
     model_a: Any,
     model_b: Any,
     actor_a: Actor,
@@ -239,10 +239,10 @@ def _evaluate_policy_matchup(
     config: CombatConfig,
     resource_keys: list[str],
     n_episodes: int,
-) -> float:
+) -> tuple[float, float]:
     """
-    Оценивает Win Rate (%) обученной политики model_a (actor_a) против
-    обученной политики model_b (actor_b) через быстрый инференс на переиспользуемой среде.
+    Оценивает Win Rate (%) и средний TTK (ходы) обученной политики model_a (actor_a)
+    против обученной политики model_b (actor_b) через быстрый инференс на переиспользуемой среде.
     """
     env = CombatEnv(
         player=actor_a.model_copy(deep=True),
@@ -254,6 +254,7 @@ def _evaluate_policy_matchup(
         resource_keys=resource_keys,
     )
     wins = 0
+    total_turns = 0
     try:
         for _ in range(n_episodes):
             obs, _ = env.reset()
@@ -267,12 +268,39 @@ def _evaluate_policy_matchup(
                 )
                 obs, reward, terminated, truncated, _info = env.step(int(action))
                 done = terminated or truncated
+            total_turns += max(1, int(env.sim.turn))
             if reward > 0:
                 wins += 1
     finally:
         env.close()
 
-    return (wins / max(1, n_episodes)) * 100.0
+    count = max(1, n_episodes)
+    return (wins / count) * 100.0, total_turns / count
+
+
+def _evaluate_policy_matchup(
+    model_a: Any,
+    model_b: Any,
+    actor_a: Actor,
+    actor_b: Actor,
+    config: CombatConfig,
+    resource_keys: list[str],
+    n_episodes: int,
+) -> float:
+    """
+    Оценивает Win Rate (%) обученной политики model_a (actor_a) против
+    обученной политики model_b (actor_b) через быстрый инференс на переиспользуемой среде.
+    """
+    wr, _ = _evaluate_policy_matchup_with_ttk(
+        model_a=model_a,
+        model_b=model_b,
+        actor_a=actor_a,
+        actor_b=actor_b,
+        config=config,
+        resource_keys=resource_keys,
+        n_episodes=n_episodes,
+    )
+    return wr
 
 
 def run_round_robin_tournament(
@@ -319,6 +347,7 @@ def run_round_robin_tournament(
     all_resource_keys = collect_resource_keys(participants)
     n = len(participants)
     matrix = [[0.0 for _ in range(n)] for _ in range(n)]
+    ttk_matrix = [[0.0 for _ in range(n)] for _ in range(n)]
 
     # --- Фаза 1: Обучение K универсальных политик против полного пула участников ---
     eff_workers = resolve_n_envs(n_envs, timesteps)
@@ -355,7 +384,7 @@ def run_round_robin_tournament(
     for i, p1 in enumerate(participants):
         row_scores: list[str] = []
         for j, p2 in enumerate(participants):
-            wr = _evaluate_policy_matchup(
+            wr, match_ttk = _evaluate_policy_matchup_with_ttk(
                 model_a=trained_models[i],
                 model_b=trained_models[j],
                 actor_a=p1,
@@ -365,13 +394,15 @@ def run_round_robin_tournament(
                 n_episodes=n_episodes,
             )
             matrix[i][j] = round(wr, 2)
+            ttk_matrix[i][j] = round(match_ttk, 2)
             row_scores.append(f"{wr:.0f}%")
         console.print(f"  [green][OK][/green] {p1.name}: [{', '.join(row_scores)}]")
 
-    # Вычисление мета-метрик: средние винрейты, дисперсия и энтропия меты
+    # Вычисление мета-метрик: средние винрейты, средний TTK, дисперсия и энтропия меты
     avg_winrates = [sum(matrix[i]) / n for i in range(n)]
     global_avg = sum(avg_winrates) / n
     variance = sum((wr - global_avg) ** 2 for wr in avg_winrates) / n
+    global_avg_ttk = round(float(np.mean(ttk_matrix)), 2) if ttk_matrix else 0.0
 
     total_wr = sum(avg_winrates)
     probs = [wr / (total_wr + 1e-9) for wr in avg_winrates]
@@ -389,6 +420,8 @@ def run_round_robin_tournament(
         "meta_variance": round(variance, 4),
         "meta_entropy": round(entropy, 4),
         "avg_winrates": [round(w, 2) for w in avg_winrates],
+        "avg_ttk": global_avg_ttk,
+        "ttk_matrix": ttk_matrix,
         "nash_equilibrium": nash_equilibrium,
     }
 
@@ -405,10 +438,12 @@ def run_round_robin_tournament(
     return {
         "preset_name": preset_name,
         "matrix": matrix,
+        "ttk_matrix": ttk_matrix,
         "archetype_names": archetype_names,
         "meta_variance": variance,
         "meta_entropy": entropy,
         "avg_winrates": avg_winrates,
+        "avg_ttk": global_avg_ttk,
         "nash_equilibrium": nash_equilibrium,
         "max_actions_per_turn": combat_config.max_actions_per_turn,
         "resource_pools": all_resource_keys,

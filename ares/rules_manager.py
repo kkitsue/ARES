@@ -364,25 +364,35 @@ def _adjust_damage_formula(formula: str, delta: int, actor_context: dict[str, in
         return formula
 
 
+_TURN_ECONOMY_KEYS = frozenset({"action", "bonus_action", "reaction"})
+
+
 def _adjust_resource_costs(
     skill: Skill,
     cost_delta: int,
     preset: RulesPreset,
+    owner_actor: Actor | None = None,
 ) -> str | None:
     """
-    Корректирует стоимость навыка в основном ресурсном пуле:
+    Корректирует стоимость навыка в основном ресурсном пуле с защитой от порчи
+    токенов экономики хода (action, bonus_action, reaction) и малых классовых пулов:
       1. Если 'mp' > 0 в resource_costs -> корректирует 'mp' (>= 0).
-      2. Иначе, если есть кастомные не-AP пулы (willpower, stamina и др.) ->
-         корректирует основной не-AP пул (>= 0).
-      3. Иначе, если единственный ресурс — 'action_points' -> ограничивает
-         в диапазоне [1, preset.combat_config.max_actions_per_turn].
-      4. Иначе (legacy 0-MP навыки) -> корректирует legacy 'mp' (или первый
-         не-AP пул игрока при отсутствии 'mp').
+      2. Иначе, если есть кастомные не-AP/не-экономические пулы (willpower, stamina, slot_1..3, ki и др.) ->
+         масштабирует шаг (+1/-1 при max <= 6) и ограничивает по max_resources владельца.
+      3. Иначе, если используется 'action_points' -> сдвигает на +-1 в [1, max_actions_per_turn].
+      4. Если затраты состоят только из токенов (action/bonus_action/reaction) -> не изменяет их.
+      5. Иначе (legacy-навыки с MP) -> корректирует legacy 'mp'.
     """
     if cost_delta == 0:
         return None
 
     costs = skill.resource_costs
+    res_max_map = (
+        owner_actor.max_resources if owner_actor is not None else preset.player.max_resources
+    ) or {}
+    actor_res_map = (
+        owner_actor.resources if owner_actor is not None else preset.player.resources
+    ) or {}
 
     if "mp" in costs and costs["mp"] > 0:
         old_val = costs["mp"]
@@ -391,31 +401,54 @@ def _adjust_resource_costs(
         skill.cost = new_val
         return f"mp: {old_val} -> {new_val}" if new_val != old_val else None
 
-    non_ap_keys = [k for k in costs if k not in ("action_points", "mp")]
+    non_ap_keys = [
+        k for k in costs if k not in ("action_points", "mp") and k not in _TURN_ECONOMY_KEYS
+    ]
     if non_ap_keys:
         primary_key = max(non_ap_keys, key=lambda k: costs[k])
         old_val = costs[primary_key]
-        new_val = max(0, old_val + cost_delta)
+        pool_max = int(res_max_map.get(primary_key, 0))
+        if 0 < pool_max <= 6:
+            step = 1 if cost_delta > 0 else -1
+            new_val = max(0, min(pool_max, old_val + step))
+        elif pool_max > 6:
+            new_val = max(0, min(pool_max, old_val + cost_delta))
+        else:
+            new_val = max(0, old_val + cost_delta)
         costs[primary_key] = new_val
         return f"{primary_key}: {old_val} -> {new_val}" if new_val != old_val else None
 
-    if set(costs.keys()) == {"action_points"}:
+    if "action_points" in costs:
         old_val = costs["action_points"]
         max_ap = max(1, preset.combat_config.max_actions_per_turn)
-        new_val = max(1, min(max_ap, old_val + cost_delta))
+        step = 1 if cost_delta > 0 else -1
+        new_val = max(1, min(max_ap, old_val + step))
         costs["action_points"] = new_val
         return f"action_points: {old_val} -> {new_val}" if new_val != old_val else None
 
+    if costs and set(costs.keys()).issubset(_TURN_ECONOMY_KEYS):
+        return None
+
     # Fallback для бесплатных навыков без явных не-AP ключей
-    player_res = preset.player.resources
-    if "mp" not in player_res:
-        custom_player_pools = [k for k in player_res if k != "action_points"]
+    if "mp" not in actor_res_map:
+        custom_player_pools = [
+            k for k in actor_res_map if k != "action_points" and k not in _TURN_ECONOMY_KEYS
+        ]
         if custom_player_pools:
             primary_key = custom_player_pools[0]
             old_val = costs.get(primary_key, 0)
-            new_val = max(0, old_val + cost_delta)
+            pool_max = int(res_max_map.get(primary_key, 0))
+            if 0 < pool_max <= 6:
+                step = 1 if cost_delta > 0 else -1
+                new_val = max(0, min(pool_max, old_val + step))
+            elif pool_max > 6:
+                new_val = max(0, min(pool_max, old_val + cost_delta))
+            else:
+                new_val = max(0, old_val + cost_delta)
             costs[primary_key] = new_val
             return f"{primary_key}: {old_val} -> {new_val}" if new_val != old_val else None
+        if skill.cost == 0:
+            return None
 
     old_val = skill.cost
     new_val = max(0, old_val + cost_delta)
@@ -432,37 +465,66 @@ def _sync_skill_copy(target_skills: list[Skill], updated_skill: Skill) -> None:
             target_skills[idx] = updated_skill.model_copy(deep=True)
 
 
+def _sync_actor_equipment_on_skill_patch(
+    actor: Actor,
+    updated_skill: Skill,
+    old_formula: str | None,
+) -> None:
+    """
+    Синхронизирует weapon_damage_formula и granted_skill в экипировке бойца,
+    если они привязаны к изменённому навыку (предотвращает откат патча при apply_equipment).
+    """
+    owns_skill = any(s.name == updated_skill.name for s in actor.skills)
+    new_formula = updated_skill.damage_formula
+    for eq in actor.equipment:
+        if eq.granted_skill is not None and eq.granted_skill.name == updated_skill.name:
+            eq.granted_skill = updated_skill.model_copy(deep=True)
+            owns_skill = True
+        if owns_skill and new_formula and old_formula and eq.weapon_damage_formula:
+            if "weapon" in updated_skill.tags or eq.weapon_damage_formula == old_formula:
+                eq.weapon_damage_formula = new_formula
+
+
+def _find_skill_context_owner(
+    preset: RulesPreset,
+    skill_name: str,
+) -> tuple[Skill | None, dict[str, int], Actor | None]:
+    """
+    Находит навык по имени в пресете (skills, archetypes, enemies_pool, parties, player, enemy,
+    а также в equipment.granted_skill) и возвращает (skill, actor_ctx, owner_actor).
+    """
+    for skill in preset.skills:
+        if skill.name == skill_name:
+            return skill, _build_actor_context(preset.player), preset.player
+
+    actor_pools = [
+        *preset.archetypes,
+        *preset.enemies_pool,
+        *preset.player_party,
+        *preset.enemy_party,
+        preset.player,
+        preset.enemy,
+    ]
+    for actor_obj in actor_pools:
+        for skill in actor_obj.skills:
+            if skill.name == skill_name:
+                return skill, _build_actor_context(actor_obj), actor_obj
+        for eq in actor_obj.equipment:
+            if eq.granted_skill is not None and eq.granted_skill.name == skill_name:
+                return eq.granted_skill, _build_actor_context(actor_obj), actor_obj
+
+    return None, _build_actor_context(preset.player), None
+
+
 def _find_skill_and_context(
     preset: RulesPreset,
     skill_name: str,
 ) -> tuple[Skill | None, dict[str, int]]:
     """
-    Находит навык по имени в пресете (skills, archetypes, enemies_pool, player, enemy)
-    и возвращает его вместе с контекстом характеристик владельца.
+    Находит навык по имени в пресете и возвращает его вместе с контекстом характеристик владельца.
     """
-    for skill in preset.skills:
-        if skill.name == skill_name:
-            return skill, _build_actor_context(preset.player)
-
-    for arch in preset.archetypes:
-        for skill in arch.skills:
-            if skill.name == skill_name:
-                return skill, _build_actor_context(arch)
-
-    for enemy in preset.enemies_pool:
-        for skill in enemy.skills:
-            if skill.name == skill_name:
-                return skill, _build_actor_context(enemy)
-
-    for skill in preset.player.skills:
-        if skill.name == skill_name:
-            return skill, _build_actor_context(preset.player)
-
-    for skill in preset.enemy.skills:
-        if skill.name == skill_name:
-            return skill, _build_actor_context(preset.enemy)
-
-    return None, _build_actor_context(preset.player)
+    skill, ctx, _ = _find_skill_context_owner(preset, skill_name)
+    return skill, ctx
 
 
 def apply_balance_recommendations(
@@ -493,7 +555,7 @@ def apply_balance_recommendations(
         if not apply_frozen_buffs and "ЗАМОРОЖЕНО" in rec.reason:
             continue
 
-        skill, actor_ctx = _find_skill_and_context(new_preset, rec.skill_name)
+        skill, actor_ctx, owner_actor = _find_skill_context_owner(new_preset, rec.skill_name)
         if skill is None:
             continue
 
@@ -503,7 +565,7 @@ def apply_balance_recommendations(
         old_formula = skill.damage_formula
         old_cd = skill.cooldown
 
-        # 1. Корректировка урона (формула или плоский урон)
+        # 1. Корректировка урона (формула, dice_pool или плоский урон)
         if skill.damage_formula:
             new_formula = _adjust_damage_formula(skill.damage_formula, rec.damage_delta, actor_ctx)
             if new_formula != old_formula:
@@ -512,6 +574,23 @@ def apply_balance_recommendations(
                     new_ev = estimate_formula_expected_value(new_formula, actor_ctx)
                     skill.damage = max(1, int(round(new_ev)))
                 changes.append(f"формула '{old_formula}' -> '{new_formula}'")
+        elif skill.resolution_type == "dice_pool" and rec.damage_delta != 0:
+            params = dict(skill.resolution_params or {})
+            dps = int(params.get("damage_per_success", 4))
+            pool_sz = int(params.get("pool_size", 6))
+            step = -1 if rec.damage_delta < 0 else 1
+            new_dps = max(1, dps + step)
+            if new_dps != dps:
+                params["damage_per_success"] = new_dps
+                skill.resolution_params = params
+                skill.damage = max(1, new_dps * max(1, pool_sz // 2))
+                changes.append(f"dice_pool damage_per_success: {dps} -> {new_dps}")
+            elif step < 0 and pool_sz > 2:
+                new_pool = max(2, pool_sz - 1)
+                params["pool_size"] = new_pool
+                skill.resolution_params = params
+                skill.damage = max(1, dps * max(1, new_pool // 2))
+                changes.append(f"dice_pool pool_size: {pool_sz} -> {new_pool}")
         else:
             is_auto = (skill.delivery_type == "auto" or skill.resolution_type == "auto")
             min_dmg = 1 if (old_dmg > 0 or not is_auto) else 0
@@ -527,19 +606,23 @@ def apply_balance_recommendations(
             changes.append(f"кулдаун: {old_cd} -> {skill.cooldown}")
 
         # 3. Корректировка стоимости ресурсов (MP / кастомные пулы / AP)
-        res_diff = _adjust_resource_costs(skill, rec.cost_delta, new_preset)
+        res_diff = _adjust_resource_costs(skill, rec.cost_delta, new_preset, owner_actor=owner_actor)
         if res_diff:
             changes.append(res_diff)
 
         if changes:
-            # Синхронизируем копии навыка по всем контейнерам пресета
+            # Синхронизируем копии навыка и экипировку по всем контейнерам пресета
             _sync_skill_copy(new_preset.skills, skill)
-            _sync_skill_copy(new_preset.player.skills, skill)
-            _sync_skill_copy(new_preset.enemy.skills, skill)
-            for arch in new_preset.archetypes:
-                _sync_skill_copy(arch.skills, skill)
-            for enemy in new_preset.enemies_pool:
-                _sync_skill_copy(enemy.skills, skill)
+            for actor_obj in (
+                new_preset.player,
+                new_preset.enemy,
+                *new_preset.archetypes,
+                *new_preset.enemies_pool,
+                *new_preset.player_party,
+                *new_preset.enemy_party,
+            ):
+                _sync_skill_copy(actor_obj.skills, skill)
+                _sync_actor_equipment_on_skill_patch(actor_obj, skill, old_formula)
             diff_log.append(f"[bold cyan]{skill.name}[/bold cyan]: " + ", ".join(changes))
 
     # --- Применение рекомендаций по базовым характеристикам бойцов (StatRecommendation) ---

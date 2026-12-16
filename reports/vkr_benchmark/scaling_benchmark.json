@@ -1,0 +1,31 @@
+{
+  "preset_file": "massive_rules.json",
+  "total_timesteps": 20000,
+  "spawn_sec": 15.9586,
+  "learn_sec": 48.9493,
+  "total_sec": 64.9078,
+  "speedup_learn": 1.046,
+  "speedup_total": 0.789,
+  "dummy_n1": {
+    "vec_env_class": "DummyVecEnv",
+    "n_envs": 1,
+    "use_subproc": false,
+    "timesteps": 20000,
+    "spawn_sec": 0.0206,
+    "learn_sec": 51.197,
+    "total_sec": 51.2176,
+    "steps_per_sec_learn": 390.65,
+    "steps_per_sec_total": 390.49
+  },
+  "subproc_n4": {
+    "vec_env_class": "SubprocVecEnv",
+    "n_envs": 4,
+    "use_subproc": true,
+    "timesteps": 20000,
+    "spawn_sec": 15.9586,
+    "learn_sec": 48.9493,
+    "total_sec": 64.9078,
+    "steps_per_sec_learn": 408.59,
+    "steps_per_sec_total": 308.13
+  }
+}

@@ -577,6 +577,7 @@ def generate_balance_report(
     actor_context: dict[str, int] | None = None,
     export_graph: bool = True,
     actor: Actor | None = None,
+    reports_dir: str | Path | None = None,
 ) -> BalanceReport:
     """
     Генерирует отчёт СППР на основе результатов оценки.
@@ -1202,16 +1203,19 @@ def generate_balance_report(
     if export_graph and total_transitions:
         try:
             from ares.analytics import export_synergy_graph, export_transition_heatmap
+            out_dir = Path(reports_dir) if reports_dir is not None else Path("reports")
+            out_dir.mkdir(parents=True, exist_ok=True)
             skill_types_map = {
                 s.name: (s.skill_type.value if hasattr(s.skill_type, "value") else str(s.skill_type))
                 for s in skills
             }
             export_synergy_graph(
                 total_transitions,
+                reports_dir=str(out_dir),
                 synergy_cycles=synergy_cycles,
                 skill_types=skill_types_map,
             )
-            export_transition_heatmap(total_transitions, path="reports/transition_heatmap.png")
+            export_transition_heatmap(total_transitions, path=str(out_dir / "transition_heatmap.png"))
         except Exception as e:
             print(f'[WARN] Не удалось экспортировать граф синергий/тепловую карту: {e}')
 
@@ -1247,6 +1251,7 @@ def run_closed_loop_optimization(
     timesteps: int = 10_000,
     n_episodes: int = 200,
     n_envs: int | None = None,
+    reports_dir: str | Path | None = None,
 ) -> tuple["RulesPreset", list[dict]]:
     """
     Запускает автономный цикл оптимизации баланса (Обучение -> Оценка -> Ребаланс).
@@ -1274,6 +1279,8 @@ def run_closed_loop_optimization(
     from ares.tournament import collect_resource_keys, resolve_tournament_participants
 
     console = Console()
+    out_dir = Path(reports_dir) if reports_dir is not None else REPORTS_DIR
+    out_dir.mkdir(parents=True, exist_ok=True)
     history: list[dict] = []
     current_preset = preset.model_copy(deep=True)
 
@@ -1378,8 +1385,24 @@ def run_closed_loop_optimization(
                     try:
                         from ares.analytics import export_synergy_graph, export_transition_heatmap
                         all_cycles = [cyc for rep in arch_reports for cyc in rep.synergy_cycles]
-                        export_synergy_graph(agg_transitions, synergy_cycles=all_cycles)
-                        export_transition_heatmap(agg_transitions, path=str(REPORTS_DIR / "transition_heatmap.png"))
+                        all_skill_types: dict[str, str] = {}
+                        for p in participants:
+                            p_eq = p.model_copy(deep=True)
+                            p_eq.apply_equipment()
+                            for sk in p_eq.skills:
+                                all_skill_types[sk.name] = (
+                                    sk.skill_type.value if hasattr(sk.skill_type, "value") else str(sk.skill_type)
+                                )
+                        export_synergy_graph(
+                            agg_transitions,
+                            reports_dir=str(out_dir),
+                            synergy_cycles=all_cycles,
+                            skill_types=all_skill_types,
+                        )
+                        export_transition_heatmap(
+                            agg_transitions,
+                            path=str(out_dir / "transition_heatmap.png"),
+                        )
                     except Exception:
                         pass
 
@@ -1437,6 +1460,7 @@ def run_closed_loop_optimization(
                             f"WR(R/G/M)={wr_random:.1f}%/{wr_greedy:.1f}%/{wr_mirror:.1f}%, "
                             f"Avg TTK={avg_ttk:.1f}, Доминантов={dom_skills_count}"
                         ),
+                        changelog_path=out_dir / "changelog.md",
                     )
             else:
                 update_ui(f"Обучение агента ({timesteps} шагов)...")
@@ -1462,6 +1486,7 @@ def run_closed_loop_optimization(
                     skills_for_report,
                     actor_context=_actor_to_context(equipped_player),
                     actor=equipped_player,
+                    reports_dir=out_dir,
                 )
 
                 wr_random = report.win_rate_vs_random
@@ -1514,10 +1539,11 @@ def run_closed_loop_optimization(
                             f"WR(R/G/M)={wr_random:.1f}%/{wr_greedy:.1f}%/{wr_mirror:.1f}%, "
                             f"Avg TTK={avg_ttk:.1f}, Доминантов={dom_skills_count}"
                         ),
+                        changelog_path=out_dir / "changelog.md",
                     )
 
-    # Экспорт истории сходимости и сохранение итогового пресета в reports/
-    export_convergence_history(history, reports_dir=str(REPORTS_DIR))
-    save_rules(current_preset, REPORTS_DIR / "optimized_rules.json")
+    # Экспорт истории сходимости и сохранение итогового пресета
+    export_convergence_history(history, reports_dir=str(out_dir))
+    save_rules(current_preset, out_dir / "optimized_rules.json")
 
     return current_preset, history

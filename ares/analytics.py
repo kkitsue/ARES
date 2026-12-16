@@ -2,6 +2,8 @@ import json
 import math
 from pathlib import Path
 
+import matplotlib
+matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
 def calculate_entropy(skill_usage: dict[str, float]) -> float:
@@ -488,7 +490,15 @@ def export_tournament_heatmap(
         "archetypes": archetype_names,
         "matrix": matrix_data,
     }
-    for extra_key in ("is_stochastic", "meta_variance", "meta_entropy", "avg_winrates", "nash_equilibrium"):
+    for extra_key in (
+        "is_stochastic",
+        "meta_variance",
+        "meta_entropy",
+        "avg_winrates",
+        "avg_ttk",
+        "ttk_matrix",
+        "nash_equilibrium",
+    ):
         if extra_key in meta:
             report_payload[extra_key] = meta[extra_key]
 

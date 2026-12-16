@@ -1,0 +1,78 @@
+[
+    {
+        "iteration": 1,
+        "win_rate_random": 81.67,
+        "win_rate_greedy": 62.5,
+        "win_rate_mirror": 63.33,
+        "avg_ttk": 5.52,
+        "dominant_skills_count": 7,
+        "entropy": 0.9797,
+        "archetypes_evaluated": [
+            "Охотник на ведьм (d100)",
+            "Рыцарь Рейксгвардии (d100)",
+            "Инженер Нульна (d100)",
+            "Ассасин клана Эшин (d100)",
+            "Оккультист Бездны (Pool)",
+            "Оборотень-Гару (Pool)",
+            "Кибер-самурай (Pool)",
+            "Инквизитор-Телепат (Pool)"
+        ]
+    },
+    {
+        "iteration": 2,
+        "win_rate_random": 80.0,
+        "win_rate_greedy": 51.67,
+        "win_rate_mirror": 68.33,
+        "avg_ttk": 7.1,
+        "dominant_skills_count": 2,
+        "entropy": 1.2541,
+        "archetypes_evaluated": [
+            "Охотник на ведьм (d100)",
+            "Рыцарь Рейксгвардии (d100)",
+            "Инженер Нульна (d100)",
+            "Ассасин клана Эшин (d100)",
+            "Оккультист Бездны (Pool)",
+            "Оборотень-Гару (Pool)",
+            "Кибер-самурай (Pool)",
+            "Инквизитор-Телепат (Pool)"
+        ]
+    },
+    {
+        "iteration": 3,
+        "win_rate_random": 78.33,
+        "win_rate_greedy": 47.5,
+        "win_rate_mirror": 65.42,
+        "avg_ttk": 8.24,
+        "dominant_skills_count": 0,
+        "entropy": 1.3188,
+        "archetypes_evaluated": [
+            "Охотник на ведьм (d100)",
+            "Рыцарь Рейксгвардии (d100)",
+            "Инженер Нульна (d100)",
+            "Ассасин клана Эшин (d100)",
+            "Оккультист Бездны (Pool)",
+            "Оборотень-Гару (Pool)",
+            "Кибер-самурай (Pool)",
+            "Инквизитор-Телепат (Pool)"
+        ]
+    },
+    {
+        "iteration": 4,
+        "win_rate_random": 79.17,
+        "win_rate_greedy": 45.83,
+        "win_rate_mirror": 58.33,
+        "avg_ttk": 10.79,
+        "dominant_skills_count": 2,
+        "entropy": 1.4057,
+        "archetypes_evaluated": [
+            "Охотник на ведьм (d100)",
+            "Рыцарь Рейксгвардии (d100)",
+            "Инженер Нульна (d100)",
+            "Ассасин клана Эшин (d100)",
+            "Оккультист Бездны (Pool)",
+            "Оборотень-Гару (Pool)",
+            "Кибер-самурай (Pool)",
+            "Инквизитор-Телепат (Pool)"
+        ]
+    }
+]
