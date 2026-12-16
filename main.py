@@ -44,10 +44,16 @@ from ares.models import (
 from ares.rules_manager import (
     DEFAULT_RULES_PATH,
     PRESETS_DIR,
+    PROJECT_ROOT,
     REPORTS_DIR,
     RulesPreset,
+    append_patch_changelog,
     apply_balance_recommendations,
     ensure_default_rules,
+    export_preset_to_csv_dir,
+    export_preset_to_excel,
+    import_preset_from_csv_dir,
+    import_preset_from_excel,
     load_rules,
     resolve_preset_path,
     save_rules,
@@ -343,10 +349,11 @@ def load_rules_interactive() -> bool:
         preset_table.add_row(str(idx), f"{p.name}{marker}", _peek_preset_name(p))
 
     preset_table.add_row("c", "Указать свой путь к JSON-файлу", "[dim]Ручной ввод пути[/dim]")
+    preset_table.add_row("t", "Импорт из таблицы Excel (.xlsx) / CSV", "[dim]Табличный пресет геймдизайнера[/dim]")
     preset_table.add_row("[red]0[/red]", "[red]Назад[/red]", "[dim]Отмена[/dim]")
     console.print(preset_table)
 
-    valid_choices = ["0", *[str(i) for i in range(1, len(available) + 1)], "c"]
+    valid_choices = ["0", *[str(i) for i in range(1, len(available) + 1)], "c", "t"]
     selection = Prompt.ask(
         "[bold yellow]Выберите пресет[/bold yellow]",
         choices=valid_choices,
@@ -357,7 +364,14 @@ def load_rules_interactive() -> bool:
         console.print("[dim]Отмена загрузки пресета.[/dim]")
         return False
 
-    if selection == "c":
+    is_tabular_import = selection == "t"
+    if is_tabular_import:
+        path_str = Prompt.ask(
+            "[bold yellow]Путь к файлу .xlsx или папке с CSV-таблицами[/bold yellow]",
+            default=str(PROJECT_ROOT / "exports"),
+        ).strip()
+        target_path = Path(path_str)
+    elif selection == "c":
         path_str = Prompt.ask(
             "[bold yellow]Путь к JSON-файлу правил[/bold yellow]",
             default=str(DEFAULT_RULES_PATH),
@@ -369,7 +383,7 @@ def load_rules_interactive() -> bool:
     if not target_path.exists():
         console.print(
             Panel(
-                f"[red]Файл не найден: {target_path}[/red]",
+                f"[red]Файл или директория не найдены: {target_path}[/red]",
                 title="[ERROR] Ошибка загрузки",
                 border_style="red",
             )
@@ -377,7 +391,13 @@ def load_rules_interactive() -> bool:
         return False
 
     try:
-        preset = load_rules(target_path)
+        if is_tabular_import or target_path.suffix.lower() == ".xlsx" or target_path.is_dir():
+            if target_path.is_dir():
+                preset = import_preset_from_csv_dir(target_path)
+            else:
+                preset = import_preset_from_excel(target_path)
+        else:
+            preset = load_rules(target_path)
         _current_preset = preset
         _current_preset_path = target_path
         _current_report = None
@@ -923,18 +943,117 @@ def show_report(report: BalanceReport) -> None:
                 )
         console.print()
 
+    # Информация об автоэкспортированных визуальных артефактах
+    out_dir = _get_reports_dir()
+    artifacts_info: list[str] = []
+    for fname in ("synergy_graph.png", "synergy_graph.html", "transition_heatmap.png"):
+        fpath = out_dir / fname
+        if fpath.exists():
+            artifacts_info.append(f"[dim]{fpath}[/dim]")
+    if artifacts_info:
+        console.print(
+            "[bold cyan][ARTIFACTS][/bold cyan] Визуальные артефакты отчёта: "
+            + " | ".join(artifacts_info)
+        )
+        console.print()
+
+
+def _open_replay_inspector(report: BalanceReport) -> None:
+    """Интерактивный инспектор пошаговых реплеев боя с детализацией бросков костей."""
+    replays = getattr(report, "replays", None) or []
+    if not replays:
+        console.print(
+            Panel(
+                "[yellow]Реплеи боёв отсутствуют в текущем отчёте.[/yellow]\n"
+                "Запустите симуляцию (пункт [2]), чтобы собрать пошаговые протоколы.",
+                title="[INFO] Инспектор реплеев",
+                border_style="yellow",
+            )
+        )
+        return
+
+    while True:
+        tbl = Table(
+            title="Инспектор реплеев боя (Показательные эпизоды)",
+            box=box.ROUNDED,
+            border_style="cyan",
+        )
+        tbl.add_column("#", style="bold cyan", justify="right")
+        tbl.add_column("ID", style="bold")
+        tbl.add_column("Тег аномалии", justify="center")
+        tbl.add_column("Оппонент", justify="center")
+        tbl.add_column("Исход", justify="center")
+        tbl.add_column("Ходов", justify="center")
+        tbl.add_column("Событий", justify="center")
+
+        for idx, rep in enumerate(replays, start=1):
+            out_color = "green" if rep.outcome == "win" else ("red" if rep.outcome == "loss" else "yellow")
+            tbl.add_row(
+                str(idx),
+                rep.replay_id,
+                f"[bold magenta][{rep.anomaly_tag}][/bold magenta]",
+                rep.opponent_type,
+                f"[{out_color}]{rep.outcome.upper()}[/{out_color}]",
+                str(rep.turns),
+                str(len(rep.steps)),
+            )
+
+        console.print()
+        console.print(tbl)
+        choices = ["0", *[str(i) for i in range(1, len(replays) + 1)]]
+        sel = Prompt.ask(
+            "[bold yellow]Выберите номер реплея для просмотра (0 — выход)[/bold yellow]",
+            choices=choices,
+            default="0",
+        )
+        if sel == "0":
+            break
+
+        chosen = replays[int(sel) - 1]
+        formatted_lines: list[str] = []
+        for step_no, line in enumerate(chosen.steps, start=1):
+            if "[REACTION]" in line:
+                styled = f"[bold magenta]{line}[/bold magenta]"
+            elif "[HEAL]" in line:
+                styled = f"[green]{line}[/green]"
+            elif "[SOAK]" in line:
+                styled = f"[cyan]{line}[/cyan]"
+            elif "[MOVE]" in line:
+                styled = f"[yellow]{line}[/yellow]"
+            elif "КРИТИЧЕСКОЕ ПОПАДАНИЕ" in line:
+                styled = f"[bold red]{line}[/bold red]"
+            else:
+                styled = line
+            formatted_lines.append(f"[dim]{step_no:02d}.[/dim] {styled}")
+
+        console.print(
+            Panel(
+                "\n".join(formatted_lines) if formatted_lines else "[dim]Протокол пуст.[/dim]",
+                title=(
+                    f"[REPLAY] {chosen.replay_id} | [{chosen.anomaly_tag}] | "
+                    f"vs {chosen.opponent_type} | {chosen.outcome.upper()} ({chosen.turns} х.)"
+                ),
+                border_style="bright_cyan",
+                box=box.ROUNDED,
+            )
+        )
+
 
 def export_report(report: BalanceReport) -> None:
     """
-    Запрашивает формат и экспортирует отчёт СППР в файл (Markdown, JSON или оба).
+    Запрашивает действие для текущего отчёта: экспорт (.md/.json), выгрузка
+    активного пресета в Excel/CSV (в exports/) или открытие инспектора реплеев.
 
     Args:
         report: Объект BalanceReport для экспорта.
     """
+    replays_cnt = len(getattr(report, "replays", None) or [])
     fmt = Prompt.ask(
-        "[bold yellow]Экспортировать отчёт в файл? "
-        "[1: Markdown (.md) / 2: JSON (.json) / 3: Оба / 0: Нет][/bold yellow]",
-        choices=["0", "1", "2", "3"],
+        "[bold yellow]Действие с отчётом и пресетом: "
+        "[1: Markdown (.md) / 2: JSON (.json) / 3: Оба / "
+        "4: Пресет в Excel (.xlsx) / 5: Пресет в CSV / "
+        f"6: Инспектор реплеев ({replays_cnt}) / 0: Нет][/bold yellow]",
+        choices=["0", "1", "2", "3", "4", "5", "6"],
         default="0",
     )
 
@@ -945,6 +1064,20 @@ def export_report(report: BalanceReport) -> None:
     elif fmt == "3":
         _export_markdown(report)
         _export_json(report)
+    elif fmt == "4":
+        active = _current_preset or ensure_default_rules()
+        exports_dir = PROJECT_ROOT / "exports"
+        safe_stem = _current_preset_path.stem or "preset"
+        out_xlsx = export_preset_to_excel(active, exports_dir / f"{safe_stem}.xlsx")
+        console.print(f"[green][OK] Пресет выгружен в Excel: [bold]{out_xlsx}[/bold][/green]")
+    elif fmt == "5":
+        active = _current_preset or ensure_default_rules()
+        exports_dir = PROJECT_ROOT / "exports"
+        safe_stem = _current_preset_path.stem or "preset"
+        out_csv_dir = export_preset_to_csv_dir(active, exports_dir / f"{safe_stem}_csv")
+        console.print(f"[green][OK] Пресет выгружен в CSV-папку: [bold]{out_csv_dir}[/bold][/green]")
+    elif fmt == "6":
+        _open_replay_inspector(report)
 
 
 def _export_markdown(report: BalanceReport) -> None:
@@ -1559,8 +1692,24 @@ def _apply_step_rebalance(apply_frozen_buffs: bool) -> None:
     if save_choice.lower() == "y":
         save_rules(new_preset, _current_preset_path)
         _current_preset = new_preset
+        skill_ch = [d for d in diff_log if "[STAT]" not in d]
+        stat_ch = [d for d in diff_log if "[STAT]" in d]
+        mode_lbl = "Полный пошаговый авто-патч (с баффами)" if apply_frozen_buffs else "Безопасный пошаговый авто-патч (только нерфы)"
+        metrics_str = (
+            f"WR(R/G/M)={_current_report.win_rate_vs_random:.1f}%/"
+            f"{_current_report.win_rate_vs_greedy:.1f}%/{_current_report.win_rate_vs_mirror:.1f}%, "
+            f"TTK(R)={_current_report.avg_ttk_vs_random:.1f}"
+        )
+        changelog_file = append_patch_changelog(
+            preset_name=new_preset.name,
+            mode_label=mode_lbl,
+            skill_changes=skill_ch,
+            stat_changes=stat_ch,
+            metrics_summary=metrics_str,
+        )
         console.print(
-            f"  [green][OK][/green] Патч успешно сохранён в [cyan]{_current_preset_path.name}[/cyan]"
+            f"  [green][OK][/green] Патч успешно сохранён в [cyan]{_current_preset_path.name}[/cyan] "
+            f"(журнал: [dim]{changelog_file}[/dim])"
         )
         console.print("\n[bold]Запуск повторного стресс-тестирования...[/bold]\n")
         _current_report = run_stress_test()

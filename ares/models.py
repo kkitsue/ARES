@@ -513,6 +513,23 @@ class StatRecommendation(BaseModel):
     reason: str = Field("", description="Диагностическое обоснование СППР")
 
 
+class BattleReplay(BaseModel):
+    """
+    Показательный пошаговый реплей одного боевого эпизода с детализацией бросков костей.
+    """
+    replay_id: str = Field(..., description="Уникальный идентификатор реплея")
+    opponent_type: str = Field(..., description="Тип оппонента (random, greedy, mirror)")
+    outcome: Literal["win", "loss", "draw"] = Field(..., description="Исход боя для агента")
+    turns: int = Field(..., ge=0, description="Длительность боя в ходах")
+    anomaly_tag: str = Field(
+        "STANDARD_WIN",
+        description="Классификатор эпизода (FASTEST_WIN, LONGEST_STALL, DEFEAT_SAMPLE, STANDARD_WIN)",
+    )
+    steps: list[str] = Field(
+        default_factory=list, description="Пошаговый протокол боя со строками бросков костей"
+    )
+
+
 # ---------------------------------------------------------------------------
 # Отчёт СППР (DSS)
 # ---------------------------------------------------------------------------
@@ -568,6 +585,9 @@ class BalanceReport(BaseModel):
     )
     stat_recommendations: list[StatRecommendation] = Field(
         default_factory=list, description="Рекомендации по корректировке базовых статов бойца"
+    )
+    replays: list[BattleReplay] = Field(
+        default_factory=list, description="Показательные пошаговые реплеи боёв с бросками костей"
     )
 
 

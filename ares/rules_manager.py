@@ -10,11 +10,14 @@ rules_manager.py — Модуль управления JSON-пресетами �
 
 from __future__ import annotations
 
+import csv
+from datetime import datetime
 import json
 import math
 import random
 import re
 from pathlib import Path
+from typing import Any
 
 from pydantic import BaseModel, Field
 
@@ -23,7 +26,13 @@ from ares.models import (
     Actor,
     BalanceReport,
     CombatConfig,
+    ConsumableItem,
+    EffectType,
+    EquipmentItem,
+    RangeZone,
     Skill,
+    SkillType,
+    StatusEffect,
     default_config,
     default_enemy,
     default_player,
@@ -599,3 +608,619 @@ def apply_balance_recommendations(
             diff_log.append(f"[bold yellow][STAT] {stat_rec.actor_name}[/bold yellow]: {stat_changed_desc}")
 
     return new_preset, diff_log
+
+
+# ---------------------------------------------------------------------------
+# Автоматический журнал патчей (reports/changelog.md)
+# ---------------------------------------------------------------------------
+
+_RICH_TAG_RE = re.compile(r"\[/?[a-zA-Z0-9_ #]+\]")
+
+
+def _strip_rich_tags(text: str) -> str:
+    """Удаляет форматирующие теги Rich для аккуратной записи в Markdown."""
+    # Сохраняем инженерные теги в верхнем регистре ([STAT], [OK], [ITEM]), убирая только стили Rich
+    def _repl(match: re.Match[str]) -> str:
+        inner = match.group(0)[1:-1].strip().lstrip("/")
+        if inner.isupper():
+            return match.group(0)
+        return ""
+    return _RICH_TAG_RE.sub(_repl, text).strip()
+
+
+def append_patch_changelog(
+    preset_name: str,
+    mode_label: str,
+    skill_changes: list[str],
+    stat_changes: list[str],
+    metrics_summary: str = "",
+    changelog_path: str | Path = "reports/changelog.md",
+) -> str:
+    """
+    Дописывает структурированный Markdown-блок о применённом патче ребаланса
+    в reports/changelog.md с временной меткой, сводкой метрик и списком правок.
+    """
+    path = Path(changelog_path)
+    if not path.is_absolute():
+        path = PROJECT_ROOT / path
+    path.parent.mkdir(parents=True, exist_ok=True)
+
+    timestamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    lines: list[str] = []
+    if not path.exists() or path.stat().st_size == 0:
+        lines.extend([
+            "# Журнал патчей авто-ребаланса ARES (Changelog)",
+            "",
+        ])
+
+    lines.append(f"## [{timestamp}] Пресет: {preset_name} — {mode_label}")
+    lines.append("")
+    if metrics_summary:
+        lines.append(f"- **Метрики:** {metrics_summary}")
+        lines.append("")
+
+    if skill_changes:
+        lines.append("### Изменения навыков")
+        for entry in skill_changes:
+            lines.append(f"- {_strip_rich_tags(entry)}")
+        lines.append("")
+
+    if stat_changes:
+        lines.append("### Изменения базовых характеристик")
+        for entry in stat_changes:
+            lines.append(f"- {_strip_rich_tags(entry)}")
+        lines.append("")
+
+    if not skill_changes and not stat_changes:
+        lines.append("- Изменений не внесено.")
+        lines.append("")
+
+    lines.append("---")
+    lines.append("")
+
+    with open(path, "a", encoding="utf-8") as f:
+        f.write("\n".join(lines))
+
+    return str(path)
+
+
+# ---------------------------------------------------------------------------
+# Двусторонний конвертер Excel (.xlsx) / CSV-директория <-> RulesPreset
+# ---------------------------------------------------------------------------
+
+_CONFIG_HEADERS = ["key", "value"]
+_ACTOR_HEADERS = [
+    "group",
+    "name",
+    "hp",
+    "max_hp",
+    "mp",
+    "max_mp",
+    "attack",
+    "defense",
+    "ac",
+    "armor_soak",
+    "attack_bonus",
+    "save_bonus",
+    "role",
+    "zone",
+    "resources_json",
+    "max_resources_json",
+    "resource_regen_json",
+]
+_SKILL_HEADERS = [
+    "actor_group",
+    "actor_name",
+    "name",
+    "cost",
+    "damage",
+    "damage_formula",
+    "heal_formula",
+    "cooldown",
+    "skill_type",
+    "crit_chance",
+    "damage_variance",
+    "target_self",
+    "target_scope",
+    "delivery_type",
+    "resolution_type",
+    "resolution_params_json",
+    "dc",
+    "half_on_save",
+    "min_range",
+    "max_range",
+    "ranged_in_melee_penalty",
+    "threat_modifier",
+    "is_reaction",
+    "reaction_trigger",
+    "resource_costs_json",
+    "tags_json",
+    "effect_name",
+    "effect_type",
+    "effect_value",
+    "effect_duration",
+]
+_EQUIPMENT_HEADERS = [
+    "actor_group",
+    "actor_name",
+    "name",
+    "slot",
+    "stat_modifiers_json",
+    "weapon_damage_formula",
+    "granted_skill_json",
+]
+_CONSUMABLE_HEADERS = [
+    "actor_group",
+    "actor_name",
+    "name",
+    "quantity",
+    "max_quantity",
+    "resource_costs_json",
+    "heal_formula",
+    "damage_formula",
+    "effect_skill_json",
+]
+
+
+def _dump_json_cell(obj: Any) -> str:
+    return json.dumps(obj, ensure_ascii=False)
+
+
+def _parse_bool_cell(val: Any, default: bool = False) -> bool:
+    if isinstance(val, bool):
+        return val
+    if val is None or str(val).strip() == "":
+        return default
+    return str(val).strip().lower() in ("1", "true", "yes", "да", "y")
+
+
+def _parse_int_cell(val: Any, default: int = 0) -> int:
+    if val is None or str(val).strip() == "":
+        return default
+    return int(float(val))
+
+
+def _parse_float_cell(val: Any, default: float = 0.0) -> float:
+    if val is None or str(val).strip() == "":
+        return default
+    return float(val)
+
+
+def _parse_str_opt(val: Any) -> str | None:
+    if val is None:
+        return None
+    s = str(val).strip()
+    return s if s else None
+
+
+def _parse_json_cell(val: Any, default: Any) -> Any:
+    if val is None:
+        return default
+    s = str(val).strip()
+    if not s:
+        return default
+    return json.loads(s)
+
+
+def _preset_to_tables(preset: RulesPreset) -> dict[str, tuple[list[str], list[list[Any]]]]:
+    """Преобразует RulesPreset в 5 нормализованных таблиц (Config, Actors, Skills, Equipment, Consumables)."""
+    cfg = preset.combat_config
+    config_rows: list[list[Any]] = [
+        ["name", preset.name],
+        ["max_turns", cfg.max_turns],
+        ["mp_regen", cfg.mp_regen],
+        ["is_stochastic", cfg.is_stochastic],
+        ["max_actions_per_turn", cfg.max_actions_per_turn],
+        ["enable_map", cfg.enable_map],
+    ]
+
+    actor_rows: list[list[Any]] = []
+    skill_rows: list[list[Any]] = []
+    equip_rows: list[list[Any]] = []
+    cons_rows: list[list[Any]] = []
+
+    def _skill_to_row(a_group: str, a_name: str, s: Skill) -> list[Any]:
+        eff = s.applied_effect
+        return [
+            a_group,
+            a_name,
+            s.name,
+            s.cost,
+            s.damage,
+            s.damage_formula or "",
+            s.heal_formula or "",
+            s.cooldown,
+            s.skill_type.value if isinstance(s.skill_type, SkillType) else str(s.skill_type),
+            s.crit_chance,
+            s.damage_variance,
+            s.target_self,
+            s.target_scope,
+            s.delivery_type,
+            s.resolution_type or "",
+            _dump_json_cell(s.resolution_params),
+            s.dc,
+            s.half_on_save,
+            s.min_range.value if isinstance(s.min_range, RangeZone) else str(s.min_range),
+            s.max_range.value if isinstance(s.max_range, RangeZone) else str(s.max_range),
+            s.ranged_in_melee_penalty,
+            s.threat_modifier,
+            s.is_reaction,
+            s.reaction_trigger or "",
+            _dump_json_cell(s.resource_costs),
+            _dump_json_cell(s.tags),
+            eff.name if eff else "",
+            (eff.effect_type.value if isinstance(eff.effect_type, EffectType) else str(eff.effect_type)) if eff else "",
+            eff.value if eff else "",
+            eff.duration if eff else "",
+        ]
+
+    # Общие навыки пресета (preset.skills)
+    for shared_skill in preset.skills:
+        skill_rows.append(_skill_to_row("shared", "", shared_skill))
+
+    grouped_actors: list[tuple[str, list[Actor]]] = [
+        ("player", [preset.player]),
+        ("enemy", [preset.enemy]),
+        ("archetypes", list(preset.archetypes)),
+        ("enemies_pool", list(preset.enemies_pool)),
+        ("player_party", list(preset.player_party)),
+        ("enemy_party", list(preset.enemy_party)),
+    ]
+
+    for group_name, actors in grouped_actors:
+        for actor in actors:
+            actor_rows.append([
+                group_name,
+                actor.name,
+                actor.hp,
+                actor.max_hp,
+                actor.mp,
+                actor.max_mp,
+                actor.attack,
+                actor.defense,
+                actor.ac,
+                actor.armor_soak,
+                actor.attack_bonus,
+                actor.save_bonus,
+                actor.role or "",
+                actor.zone.value if isinstance(actor.zone, RangeZone) else str(actor.zone),
+                _dump_json_cell(actor.resources),
+                _dump_json_cell(actor.max_resources),
+                _dump_json_cell(actor.resource_regen),
+            ])
+            for s in actor.skills:
+                skill_rows.append(_skill_to_row(group_name, actor.name, s))
+            for eq in actor.equipment:
+                equip_rows.append([
+                    group_name,
+                    actor.name,
+                    eq.name,
+                    eq.slot,
+                    _dump_json_cell(eq.stat_modifiers),
+                    eq.weapon_damage_formula or "",
+                    _dump_json_cell(eq.granted_skill.model_dump(mode="json")) if eq.granted_skill else "",
+                ])
+            for item in actor.inventory:
+                cons_rows.append([
+                    group_name,
+                    actor.name,
+                    item.name,
+                    item.quantity,
+                    item.max_quantity,
+                    _dump_json_cell(item.resource_costs),
+                    item.effect_skill.heal_formula or "",
+                    item.effect_skill.damage_formula or "",
+                    _dump_json_cell(item.effect_skill.model_dump(mode="json")),
+                ])
+
+    return {
+        "Config": (_CONFIG_HEADERS, config_rows),
+        "Actors": (_ACTOR_HEADERS, actor_rows),
+        "Skills": (_SKILL_HEADERS, skill_rows),
+        "Equipment": (_EQUIPMENT_HEADERS, equip_rows),
+        "Consumables": (_CONSUMABLE_HEADERS, cons_rows),
+    }
+
+
+def _tables_to_preset(tables: dict[str, list[dict[str, Any]]]) -> RulesPreset:
+    """Восстанавливает и валидирует RulesPreset из словаря табличных строк."""
+    cfg_map: dict[str, Any] = {}
+    for row in tables.get("Config", []):
+        k = _parse_str_opt(row.get("key"))
+        if k:
+            cfg_map[k] = row.get("value")
+
+    preset_name = _parse_str_opt(cfg_map.get("name")) or "Imported Rules"
+    combat_config = CombatConfig(
+        max_turns=_parse_int_cell(cfg_map.get("max_turns"), 50),
+        mp_regen=_parse_int_cell(cfg_map.get("mp_regen"), 5),
+        is_stochastic=_parse_bool_cell(cfg_map.get("is_stochastic"), True),
+        max_actions_per_turn=_parse_int_cell(cfg_map.get("max_actions_per_turn"), 1),
+        enable_map=_parse_bool_cell(cfg_map.get("enable_map"), False),
+    )
+
+    # Собираем навыки по ключу (actor_group, actor_name)
+    skills_by_owner: dict[tuple[str, str], list[Skill]] = {}
+    for row in tables.get("Skills", []):
+        s_name = _parse_str_opt(row.get("name"))
+        if not s_name:
+            continue
+        owner = (str(row.get("actor_group") or "").strip(), str(row.get("actor_name") or "").strip())
+
+        eff_type_str = _parse_str_opt(row.get("effect_type"))
+        applied_effect = None
+        if eff_type_str:
+            eff_name = _parse_str_opt(row.get("effect_name")) or s_name
+            applied_effect = StatusEffect(
+                name=eff_name,
+                effect_type=EffectType(eff_type_str),
+                value=_parse_int_cell(row.get("effect_value"), 0),
+                duration=max(1, _parse_int_cell(row.get("effect_duration"), 1)),
+            )
+
+        skill_obj = Skill(
+            name=s_name,
+            cost=_parse_int_cell(row.get("cost"), 0),
+            damage=_parse_int_cell(row.get("damage"), 0),
+            damage_formula=_parse_str_opt(row.get("damage_formula")),
+            heal_formula=_parse_str_opt(row.get("heal_formula")),
+            cooldown=_parse_int_cell(row.get("cooldown"), 0),
+            skill_type=SkillType(_parse_str_opt(row.get("skill_type")) or SkillType.PHYSICAL.value),
+            crit_chance=_parse_float_cell(row.get("crit_chance"), 0.10),
+            damage_variance=_parse_float_cell(row.get("damage_variance"), 0.15),
+            applied_effect=applied_effect,
+            target_self=_parse_bool_cell(row.get("target_self"), False),
+            target_scope=_parse_str_opt(row.get("target_scope")) or "single_enemy",  # type: ignore[arg-type]
+            delivery_type=_parse_str_opt(row.get("delivery_type")) or "attack_roll",
+            resolution_type=_parse_str_opt(row.get("resolution_type")),
+            resolution_params=_parse_json_cell(row.get("resolution_params_json"), {}),
+            dc=_parse_int_cell(row.get("dc"), 13),
+            half_on_save=_parse_bool_cell(row.get("half_on_save"), True),
+            min_range=RangeZone(_parse_str_opt(row.get("min_range")) or RangeZone.MELEE.value),
+            max_range=RangeZone(_parse_str_opt(row.get("max_range")) or RangeZone.RANGED.value),
+            ranged_in_melee_penalty=_parse_bool_cell(row.get("ranged_in_melee_penalty"), False),
+            threat_modifier=_parse_float_cell(row.get("threat_modifier"), 1.0),
+            is_reaction=_parse_bool_cell(row.get("is_reaction"), False),
+            reaction_trigger=_parse_str_opt(row.get("reaction_trigger")),  # type: ignore[arg-type]
+            resource_costs=_parse_json_cell(row.get("resource_costs_json"), {}),
+            tags=_parse_json_cell(row.get("tags_json"), []),
+        )
+        skills_by_owner.setdefault(owner, []).append(skill_obj)
+
+    # Собираем экипировку по ключу (actor_group, actor_name)
+    equip_by_owner: dict[tuple[str, str], list[EquipmentItem]] = {}
+    for row in tables.get("Equipment", []):
+        eq_name = _parse_str_opt(row.get("name"))
+        if not eq_name:
+            continue
+        owner = (str(row.get("actor_group") or "").strip(), str(row.get("actor_name") or "").strip())
+        granted_raw = _parse_json_cell(row.get("granted_skill_json"), None)
+        granted_skill = Skill.model_validate(granted_raw) if isinstance(granted_raw, dict) else None
+        eq_obj = EquipmentItem(
+            name=eq_name,
+            slot=_parse_str_opt(row.get("slot")) or "accessory",  # type: ignore[arg-type]
+            stat_modifiers=_parse_json_cell(row.get("stat_modifiers_json"), {}),
+            weapon_damage_formula=_parse_str_opt(row.get("weapon_damage_formula")),
+            granted_skill=granted_skill,
+        )
+        equip_by_owner.setdefault(owner, []).append(eq_obj)
+
+    # Собираем расходники по ключу (actor_group, actor_name)
+    cons_by_owner: dict[tuple[str, str], list[ConsumableItem]] = {}
+    for row in tables.get("Consumables", []):
+        c_name = _parse_str_opt(row.get("name"))
+        if not c_name:
+            continue
+        owner = (str(row.get("actor_group") or "").strip(), str(row.get("actor_name") or "").strip())
+        res_costs = _parse_json_cell(row.get("resource_costs_json"), {})
+        heal_f = _parse_str_opt(row.get("heal_formula"))
+        dmg_f = _parse_str_opt(row.get("damage_formula"))
+        eff_raw = _parse_json_cell(row.get("effect_skill_json"), None)
+
+        if isinstance(eff_raw, dict):
+            eff_skill = Skill.model_validate(eff_raw)
+            if heal_f != eff_skill.heal_formula or dmg_f != eff_skill.damage_formula:
+                eff_skill = eff_skill.model_copy(update={"heal_formula": heal_f, "damage_formula": dmg_f})
+        else:
+            is_heal = bool(heal_f and not dmg_f)
+            eff_skill = Skill(
+                name=c_name,
+                damage=0,
+                damage_formula=dmg_f,
+                heal_formula=heal_f,
+                target_self=is_heal,
+                target_scope="self" if is_heal else "single_enemy",
+                delivery_type="auto" if is_heal else "attack_roll",
+                resolution_type="auto" if is_heal else "d20_over",
+                resource_costs=res_costs,
+                tags=["consumable", "heal"] if is_heal else ["consumable"],
+            )
+
+        qty = _parse_int_cell(row.get("quantity"), 1)
+        max_qty = max(1, _parse_int_cell(row.get("max_quantity"), max(1, qty)))
+        cons_by_owner.setdefault(owner, []).append(
+            ConsumableItem(
+                name=c_name,
+                quantity=qty,
+                max_quantity=max_qty,
+                resource_costs=res_costs,
+                effect_skill=eff_skill,
+            )
+        )
+
+    # Собираем актёров по группам
+    groups: dict[str, list[Actor]] = {
+        "player": [],
+        "enemy": [],
+        "archetypes": [],
+        "enemies_pool": [],
+        "player_party": [],
+        "enemy_party": [],
+    }
+    for row in tables.get("Actors", []):
+        a_name = _parse_str_opt(row.get("name"))
+        group = _parse_str_opt(row.get("group")) or "archetypes"
+        if not a_name:
+            continue
+        owner_key = (group, a_name)
+        actor_obj = Actor(
+            name=a_name,
+            hp=max(1, _parse_int_cell(row.get("hp"), 100)),
+            max_hp=max(1, _parse_int_cell(row.get("max_hp"), 100)),
+            mp=max(0, _parse_int_cell(row.get("mp"), 0)),
+            max_mp=max(0, _parse_int_cell(row.get("max_mp"), 0)),
+            attack=max(0, _parse_int_cell(row.get("attack"), 0)),
+            defense=max(0, _parse_int_cell(row.get("defense"), 0)),
+            ac=max(0, _parse_int_cell(row.get("ac"), 10)),
+            armor_soak=max(0, _parse_int_cell(row.get("armor_soak"), 0)),
+            attack_bonus=_parse_int_cell(row.get("attack_bonus"), 3),
+            save_bonus=_parse_int_cell(row.get("save_bonus"), 2),
+            role=_parse_str_opt(row.get("role")),  # type: ignore[arg-type]
+            zone=RangeZone(_parse_str_opt(row.get("zone")) or RangeZone.MELEE.value),
+            resources=_parse_json_cell(row.get("resources_json"), {}),
+            max_resources=_parse_json_cell(row.get("max_resources_json"), {}),
+            resource_regen=_parse_json_cell(row.get("resource_regen_json"), {}),
+            skills=list(skills_by_owner.get(owner_key, [])),
+            equipment=list(equip_by_owner.get(owner_key, [])),
+            inventory=list(cons_by_owner.get(owner_key, [])),
+        )
+        groups.setdefault(group, []).append(actor_obj)
+
+    shared_skills = list(skills_by_owner.get(("shared", ""), []))
+    player_actor = (
+        groups["player"][0]
+        if groups["player"]
+        else (groups["archetypes"][0] if groups["archetypes"] else default_player())
+    )
+    enemy_actor = (
+        groups["enemy"][0]
+        if groups["enemy"]
+        else (groups["archetypes"][-1] if groups["archetypes"] else default_enemy())
+    )
+
+    return RulesPreset(
+        name=preset_name,
+        combat_config=combat_config,
+        player=player_actor,
+        enemy=enemy_actor,
+        skills=shared_skills,
+        enemies_pool=groups["enemies_pool"],
+        archetypes=groups["archetypes"],
+        player_party=groups["player_party"],
+        enemy_party=groups["enemy_party"],
+    )
+
+
+def export_preset_to_excel(preset: RulesPreset, xlsx_path: str | Path) -> str:
+    """
+    Выгружает RulesPreset в книгу Excel (.xlsx) с листами:
+    Config, Actors, Skills, Equipment, Consumables.
+    """
+    import openpyxl
+
+    out_path = Path(xlsx_path)
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+
+    wb = openpyxl.Workbook()
+    # Удаляем стандартный пустой лист
+    default_ws = wb.active
+    if default_ws is not None:
+        wb.remove(default_ws)
+
+    tables = _preset_to_tables(preset)
+    for sheet_name, (headers, rows) in tables.items():
+        ws = wb.create_sheet(title=sheet_name)
+        ws.append(headers)
+        for row in rows:
+            ws.append(row)
+
+    wb.save(out_path)
+    return str(out_path)
+
+
+def import_preset_from_excel(xlsx_path: str | Path) -> RulesPreset:
+    """Читает книгу Excel (.xlsx) и восстанавливает валидированный RulesPreset."""
+    import openpyxl
+
+    in_path = Path(xlsx_path)
+    if not in_path.exists():
+        raise FileNotFoundError(f"Файл Excel не найден: {in_path}")
+
+    wb = openpyxl.load_workbook(in_path, data_only=True)
+    tables: dict[str, list[dict[str, Any]]] = {}
+
+    for sheet_name in ("Config", "Actors", "Skills", "Equipment", "Consumables"):
+        if sheet_name not in wb.sheetnames:
+            tables[sheet_name] = []
+            continue
+        ws = wb[sheet_name]
+        rows_iter = list(ws.iter_rows(values_only=True))
+        if not rows_iter:
+            tables[sheet_name] = []
+            continue
+        headers = [str(h).strip() if h is not None else "" for h in rows_iter[0]]
+        records: list[dict[str, Any]] = []
+        for raw_row in rows_iter[1:]:
+            if all(cell is None or str(cell).strip() == "" for cell in raw_row):
+                continue
+            record = {headers[i]: (raw_row[i] if i < len(raw_row) else None) for i in range(len(headers)) if headers[i]}
+            records.append(record)
+        tables[sheet_name] = records
+
+    wb.close()
+    return _tables_to_preset(tables)
+
+
+def export_preset_to_csv_dir(preset: RulesPreset, dir_path: str | Path) -> str:
+    """
+    Выгружает RulesPreset в директорию с CSV-файлами:
+    config.csv, actors.csv, skills.csv, equipment.csv, consumables.csv.
+    """
+    out_dir = Path(dir_path)
+    out_dir.mkdir(parents=True, exist_ok=True)
+
+    tables = _preset_to_tables(preset)
+    file_map = {
+        "Config": "config.csv",
+        "Actors": "actors.csv",
+        "Skills": "skills.csv",
+        "Equipment": "equipment.csv",
+        "Consumables": "consumables.csv",
+    }
+
+    for sheet_name, filename in file_map.items():
+        headers, rows = tables[sheet_name]
+        csv_file = out_dir / filename
+        with open(csv_file, "w", encoding="utf-8-sig", newline="") as f:
+            writer = csv.writer(f)
+            writer.writerow(headers)
+            writer.writerows(rows)
+
+    return str(out_dir)
+
+
+def import_preset_from_csv_dir(dir_path: str | Path) -> RulesPreset:
+    """Читает директорию с CSV-таблицами и восстанавливает валидированный RulesPreset."""
+    in_dir = Path(dir_path)
+    if not in_dir.is_dir():
+        raise FileNotFoundError(f"Директория CSV не найдена: {in_dir}")
+
+    file_map = {
+        "Config": "config.csv",
+        "Actors": "actors.csv",
+        "Skills": "skills.csv",
+        "Equipment": "equipment.csv",
+        "Consumables": "consumables.csv",
+    }
+
+    tables: dict[str, list[dict[str, Any]]] = {}
+    for sheet_name, filename in file_map.items():
+        csv_file = in_dir / filename
+        if not csv_file.exists():
+            tables[sheet_name] = []
+            continue
+        with open(csv_file, "r", encoding="utf-8-sig", newline="") as f:
+            reader = csv.DictReader(f)
+            tables[sheet_name] = [dict(row) for row in reader]
+
+    return _tables_to_preset(tables)

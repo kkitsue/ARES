@@ -192,7 +192,10 @@ def run_tests() -> None:
     test_nash_equilibrium_solver()
     test_synergy_lift_delta_wr_calculation()
     test_stat_recommendations_generation_and_patching()
-    console.print("[green][OK] Все механики предметов, брони, MAP, зон, реакций, N×M и СППР 2.0 проверены.[/green]")
+    test_excel_and_csv_round_trip_conversion()
+    test_cycle_highlighted_synergy_graph_and_heatmap()
+    test_battle_replays_and_patch_changelog()
+    console.print("[green][OK] Все механики, СППР 2.0 и инструменты геймдизайнера проверены.[/green]")
 
     console.print("\n[bold green][ALL_TESTS_PASSED] Комплексная проверка пройдена![/bold green]")
 
@@ -1130,6 +1133,126 @@ def test_stat_recommendations_generation_and_patching() -> None:
     patched_weak, _ = apply_balance_recommendations(preset_weak, rep_weak, apply_frozen_buffs=True)
     assert patched_weak.player.max_hp == 56 and patched_weak.player.hp == 56
     assert patched_weak.player.resource_regen["mp"] == 4
+
+
+def test_excel_and_csv_round_trip_conversion() -> None:
+    """Проверяет двустороннюю конвертацию Excel (.xlsx) <-> RulesPreset и CSV dir <-> RulesPreset."""
+    import tempfile
+    from ares.rules_manager import (
+        export_preset_to_csv_dir,
+        export_preset_to_excel,
+        import_preset_from_csv_dir,
+        import_preset_from_excel,
+        load_rules,
+    )
+
+    dnd = load_rules("dnd_archetypes.json")
+    party = load_rules("party_tactical_3v3.json")
+
+    with tempfile.TemporaryDirectory() as tmpdir:
+        tmp_path = Path(tmpdir)
+
+        # 1. Excel round-trip на компендиуме D&D 5e (8 архетипов, экипировка, расходники)
+        xlsx_file = tmp_path / "dnd_roundtrip.xlsx"
+        export_preset_to_excel(dnd, xlsx_file)
+        assert xlsx_file.exists() and xlsx_file.stat().st_size > 0
+
+        dnd_from_xlsx = import_preset_from_excel(xlsx_file)
+        assert dnd_from_xlsx.name == dnd.name
+        assert dnd_from_xlsx.combat_config.max_actions_per_turn == 2
+        assert len(dnd_from_xlsx.archetypes) == len(dnd.archetypes) == 8
+        assert sum(len(a.skills) for a in dnd_from_xlsx.archetypes) == sum(len(a.skills) for a in dnd.archetypes)
+        assert sum(len(a.equipment) for a in dnd_from_xlsx.archetypes) == sum(len(a.equipment) for a in dnd.archetypes)
+        assert sum(len(a.inventory) for a in dnd_from_xlsx.archetypes) == sum(len(a.inventory) for a in dnd.archetypes)
+        assert dnd_from_xlsx.build_player().ac == dnd.build_player().ac
+
+        # 2. CSV dir round-trip на отрядном пресете 3v3 (зоны, роли, реакции)
+        csv_dir = tmp_path / "party_csv"
+        export_preset_to_csv_dir(party, csv_dir)
+        for fname in ("config.csv", "actors.csv", "skills.csv", "equipment.csv", "consumables.csv"):
+            assert (csv_dir / fname).exists(), f"Отсутствует таблица {fname}"
+
+        party_from_csv = import_preset_from_csv_dir(csv_dir)
+        assert party_from_csv.is_party_preset() is True
+        assert len(party_from_csv.player_party) == 3 and len(party_from_csv.enemy_party) == 3
+        assert party_from_csv.player_party[2].zone.value == "ranged"
+        assert any(s.is_reaction and s.reaction_trigger == "on_enemy_spell" for s in party_from_csv.player_party[2].skills)
+
+
+def test_cycle_highlighted_synergy_graph_and_heatmap() -> None:
+    """Проверяет рендеринг synergy_graph.png/.html с подсветкой циклов (#E63946) и transition_heatmap.png."""
+    import tempfile
+    from ares.analytics import export_synergy_graph, export_transition_heatmap
+
+    transitions = {
+        ("Огненный шар", "Щит"): 55,
+        ("Щит", "Огненный шар"): 48,
+        ("Огненный шар", "Волшебная стрела"): 18,
+        ("Волшебная стрела", "[ITEM] Зелье лечения"): 9,
+    }
+    cycles = [(["Огненный шар", "Щит", "Огненный шар"], 48)]
+    skill_types = {"Огненный шар": "Маг.", "Щит": "Маг.", "Волшебная стрела": "Маг."}
+
+    with tempfile.TemporaryDirectory() as tmpdir:
+        tmp_path = Path(tmpdir)
+        png_path = Path(
+            export_synergy_graph(
+                transitions,
+                reports_dir=str(tmp_path),
+                synergy_cycles=cycles,
+                skill_types=skill_types,
+            )
+        )
+        html_path = tmp_path / "synergy_graph.html"
+        heatmap_path = Path(export_transition_heatmap(transitions, path=str(tmp_path / "transition_heatmap.png")))
+
+        assert png_path.exists() and png_path.stat().st_size > 1000
+        assert html_path.exists() and "#E63946" in html_path.read_text(encoding="utf-8")
+        assert heatmap_path.exists() and heatmap_path.stat().st_size > 1000
+
+
+def test_battle_replays_and_patch_changelog() -> None:
+    """Проверяет сбор BattleReplay с детализацией бросков костей и запись патчей в changelog.md."""
+    import tempfile
+    from ares.ares_core import _actor_to_context, evaluate_agent, generate_balance_report, train_agent
+    from ares.rules_manager import append_patch_changelog, load_rules
+
+    dnd = load_rules("dnd_archetypes.json")
+    model = train_agent(preset=dnd, total_timesteps=256, model_path=None)
+    eval_res = evaluate_agent(model=model, preset=dnd, n_episodes=8)
+    player = dnd.build_player()
+    report = generate_balance_report(
+        eval_res,
+        player.skills,
+        actor_context=_actor_to_context(player),
+        export_graph=False,
+        actor=player,
+    )
+
+    assert 1 <= len(report.replays) <= 4, f"Ожидалось от 1 до 4 реплеев, получено {len(report.replays)}"
+    all_steps = [line for rep in report.replays for line in rep.steps]
+    assert len(all_steps) > 0, "Реплеи должны содержать пошаговый протокол"
+    assert any(("[D20]" in s or "[SAVE]" in s or "[AUTO]" in s) for s in all_steps), (
+        "В протоколе реплея должны фиксироваться детализированные строки бросков из CombatSimulator"
+    )
+
+    with tempfile.TemporaryDirectory() as tmpdir:
+        cl_path = Path(tmpdir) / "changelog.md"
+        out_str = append_patch_changelog(
+            preset_name="D&D Test",
+            mode_label="Closed-Loop Итерация 1/5",
+            skill_changes=["[bold cyan]Огненный шар[/bold cyan]: формула '8d6' -> '8d6 - 4'"],
+            stat_changes=["[bold yellow][STAT] Воин[/bold yellow]: max_hp: 49 -> 44"],
+            metrics_summary="WR(R/G/M)=75.0%/65.0%/50.0%",
+            changelog_path=cl_path,
+        )
+        assert Path(out_str).exists()
+        content = cl_path.read_text(encoding="utf-8")
+        assert "Журнал патчей авто-ребаланса ARES" in content
+        assert "D&D Test" in content
+        assert "Огненный шар: формула '8d6' -> '8d6 - 4'" in content
+        assert "[STAT] Воин: max_hp: 49 -> 44" in content
+        assert "[bold cyan]" not in content, "Стили Rich должны очищаться перед записью в Markdown"
 
 
 if __name__ == "__main__":

@@ -25,6 +25,7 @@ from ares.models import (
     Actor,
     BalanceRecommendation,
     BalanceReport,
+    BattleReplay,
     CombatConfig,
     StatRecommendation,
     SynergyLiftItem,
@@ -168,6 +169,7 @@ def evaluate_agent(
         transition_counts: dict[tuple[str, str], int] = defaultdict(int)
         pair_episode_counts: dict[tuple[str, str], int] = defaultdict(int)
         pair_win_counts: dict[tuple[str, str], int] = defaultdict(int)
+        replay_candidates: list[dict[str, Any]] = []
         total_actions = 0
         total_item_actions = 0
         skip_count = 0
@@ -225,7 +227,7 @@ def evaluate_agent(
         wrapped_env = ActionMasker(env, _mask_fn)
 
         try:
-            for _ in range(n_episodes):
+            for ep_idx in range(n_episodes):
                 obs, _ = wrapped_env.reset()
                 done = False
                 truncated = False
@@ -286,6 +288,19 @@ def evaluate_agent(
 
                 rounds_elapsed = max(1, env.sim.turn if truncated else env.sim.turn + 1)
                 is_win = reward > 0
+                outcome_str = "win" if is_win else ("draw" if truncated else "loss")
+
+                # Сохраняем реплей-кандидат с полным протоколом бросков из CombatSimulator
+                sim_steps = list(getattr(env.sim, "combat_log", []))
+                if not sim_steps:
+                    sim_steps = [f"[STEP] {act}" for act in episode_actions]
+                replay_candidates.append({
+                    "replay_id": f"{opponent_name}_ep{ep_idx + 1}",
+                    "opponent_type": opponent_name,
+                    "outcome": outcome_str,
+                    "turns": rounds_elapsed,
+                    "steps": sim_steps,
+                })
 
                 # Учитываем уникальные последовательные переходы эпизода (для расчёта Synergy Lift ΔWR)
                 unique_pairs = {
@@ -361,6 +376,7 @@ def evaluate_agent(
             "total_wins": wins,
             "pair_episode_counts": dict(pair_episode_counts),
             "pair_win_counts": dict(pair_win_counts),
+            "replays": replay_candidates,
         }
 
     return results
@@ -1112,13 +1128,67 @@ def generate_balance_report(
     # Нерфы и проблемные расходники первыми, баффы — вторыми
     recommendations = nerf_recs + item_recs + buff_recs
 
-    # --- Экспорт графа синергий ---
+    # --- Отбор до 4 показательных реплеев боя (FASTEST_WIN, LONGEST_STALL, DEFEAT_SAMPLE, STANDARD_WIN) ---
+    all_replays_raw: list[dict[str, Any]] = []
+    for res_dict in (random_res, greedy_res, mirror_res):
+        for r_entry in res_dict.get("replays", []):
+            if isinstance(r_entry, BattleReplay):
+                all_replays_raw.append(r_entry.model_dump())
+            elif isinstance(r_entry, dict):
+                all_replays_raw.append(r_entry)
+
+    selected_replays: list[BattleReplay] = []
+    used_ids: set[str] = set()
+
+    def _pick_replay(candidates: list[dict[str, Any]], tag: str, key_fn: Callable[[dict[str, Any]], float], pick_max: bool = False) -> None:
+        pool = [c for c in candidates if c.get("replay_id") not in used_ids]
+        if not pool:
+            return
+        chosen = max(pool, key=key_fn) if pick_max else min(pool, key=key_fn)
+        used_ids.add(str(chosen["replay_id"]))
+        selected_replays.append(
+            BattleReplay(
+                replay_id=str(chosen["replay_id"]),
+                opponent_type=str(chosen.get("opponent_type", "unknown")),
+                outcome=chosen.get("outcome", "win"),  # type: ignore[arg-type]
+                turns=int(chosen.get("turns", 1)),
+                anomaly_tag=tag,
+                steps=list(chosen.get("steps", [])),
+            )
+        )
+
+    win_pool = [r for r in all_replays_raw if r.get("outcome") == "win"]
+    loss_pool = [r for r in all_replays_raw if r.get("outcome") == "loss"]
+    draw_pool = [r for r in all_replays_raw if r.get("outcome") == "draw"]
+
+    if win_pool:
+        _pick_replay(win_pool, "FASTEST_WIN", lambda r: float(r.get("turns", 999)))
+    if all_replays_raw:
+        _pick_replay(all_replays_raw, "LONGEST_STALL", lambda r: float(r.get("turns", 0)), pick_max=True)
+    if loss_pool:
+        _pick_replay(loss_pool, "DEFEAT_SAMPLE", lambda r: float(r.get("turns", 999)))
+    elif draw_pool:
+        _pick_replay(draw_pool, "DEFEAT_SAMPLE", lambda r: float(r.get("turns", 999)))
+    if win_pool:
+        med_turns = float(np.median([r.get("turns", 1) for r in win_pool]))
+        _pick_replay(win_pool, "STANDARD_WIN", lambda r: abs(float(r.get("turns", 1)) - med_turns))
+
+    # --- Экспорт графа синергий (PNG с подсветкой циклов + HTML) и тепловой карты переходов ---
     if export_graph and total_transitions:
         try:
-            from ares.analytics import export_synergy_graph
-            export_synergy_graph(total_transitions)
+            from ares.analytics import export_synergy_graph, export_transition_heatmap
+            skill_types_map = {
+                s.name: (s.skill_type.value if hasattr(s.skill_type, "value") else str(s.skill_type))
+                for s in skills
+            }
+            export_synergy_graph(
+                total_transitions,
+                synergy_cycles=synergy_cycles,
+                skill_types=skill_types_map,
+            )
+            export_transition_heatmap(total_transitions, path="reports/transition_heatmap.png")
         except Exception as e:
-            print(f'[WARN] Не удалось экспортировать граф синергий: {e}')
+            print(f'[WARN] Не удалось экспортировать граф синергий/тепловую карту: {e}')
 
     return BalanceReport(
         win_rate_vs_random=round(random_res.get("win_rate", 0.0), 2),
@@ -1137,6 +1207,7 @@ def generate_balance_report(
         broken_consumables=broken_consumables,
         synergy_lifts=synergy_lifts,
         stat_recommendations=stat_recommendations,
+        replays=selected_replays,
     )
 
 
@@ -1167,7 +1238,13 @@ def run_closed_loop_optimization(
     from rich.table import Table
 
     from ares.analytics import calculate_entropy, export_convergence_history
-    from ares.rules_manager import REPORTS_DIR, RulesPreset, apply_balance_recommendations, save_rules
+    from ares.rules_manager import (
+        REPORTS_DIR,
+        RulesPreset,
+        append_patch_changelog,
+        apply_balance_recommendations,
+        save_rules,
+    )
     from ares.tournament import collect_resource_keys, resolve_tournament_participants
 
     console = Console()
@@ -1272,8 +1349,10 @@ def run_closed_loop_optimization(
 
                 if agg_transitions:
                     try:
-                        from ares.analytics import export_synergy_graph
-                        export_synergy_graph(agg_transitions)
+                        from ares.analytics import export_synergy_graph, export_transition_heatmap
+                        all_cycles = [cyc for rep in arch_reports for cyc in rep.synergy_cycles]
+                        export_synergy_graph(agg_transitions, synergy_cycles=all_cycles)
+                        export_transition_heatmap(agg_transitions, path=str(REPORTS_DIR / "transition_heatmap.png"))
                     except Exception:
                         pass
 
@@ -1311,11 +1390,26 @@ def run_closed_loop_optimization(
                     break
 
                 update_ui("Применение правок по архетипам (Auto-Patching)...", avg_wr, dom_skills_count)
+                iter_diffs: list[str] = []
                 for rep in arch_reports:
-                    current_preset, _applied = apply_balance_recommendations(
+                    current_preset, applied = apply_balance_recommendations(
                         preset=current_preset,
                         report=rep,
                         apply_frozen_buffs=False,
+                    )
+                    iter_diffs.extend(applied)
+                if iter_diffs:
+                    skill_ch = [d for d in iter_diffs if "[STAT]" not in d]
+                    stat_ch = [d for d in iter_diffs if "[STAT]" in d]
+                    append_patch_changelog(
+                        preset_name=current_preset.name,
+                        mode_label=f"Closed-Loop Макро (Итерация {iteration}/{max_iterations})",
+                        skill_changes=skill_ch,
+                        stat_changes=stat_ch,
+                        metrics_summary=(
+                            f"WR(R/G/M)={wr_random:.1f}%/{wr_greedy:.1f}%/{wr_mirror:.1f}%, "
+                            f"Avg TTK={avg_ttk:.1f}, Доминантов={dom_skills_count}"
+                        ),
                     )
             else:
                 update_ui(f"Обучение агента ({timesteps} шагов)...")
@@ -1375,11 +1469,24 @@ def run_closed_loop_optimization(
                     break
 
                 update_ui("Применение правок (Auto-Patching)...", avg_wr, dom_skills_count)
-                current_preset, _applied_recs = apply_balance_recommendations(
+                current_preset, applied_recs = apply_balance_recommendations(
                     preset=current_preset,
                     report=report,
                     apply_frozen_buffs=False,
                 )
+                if applied_recs:
+                    skill_ch = [d for d in applied_recs if "[STAT]" not in d]
+                    stat_ch = [d for d in applied_recs if "[STAT]" in d]
+                    append_patch_changelog(
+                        preset_name=current_preset.name,
+                        mode_label=f"Closed-Loop (Итерация {iteration}/{max_iterations})",
+                        skill_changes=skill_ch,
+                        stat_changes=stat_ch,
+                        metrics_summary=(
+                            f"WR(R/G/M)={wr_random:.1f}%/{wr_greedy:.1f}%/{wr_mirror:.1f}%, "
+                            f"Avg TTK={avg_ttk:.1f}, Доминантов={dom_skills_count}"
+                        ),
+                    )
 
     # Экспорт истории сходимости и сохранение итогового пресета в reports/
     export_convergence_history(history, reports_dir=str(REPORTS_DIR))
