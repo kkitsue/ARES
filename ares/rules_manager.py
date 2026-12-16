@@ -101,6 +101,12 @@ class RulesPreset(BaseModel):
     skills: list[Skill] = Field(default_factory=default_skills)
     enemies_pool: list[Actor] = Field(default_factory=list, description="Пул возможных противников")
     archetypes: list[Actor] = Field(default_factory=list, description="Пул архетипов (классов) для турнира")
+    player_party: list[Actor] = Field(
+        default_factory=list, description="Отряд игрока (для командных боёв N×M)"
+    )
+    enemy_party: list[Actor] = Field(
+        default_factory=list, description="Отряд противников (для командных боёв N×M)"
+    )
 
     def build_player(self) -> Actor:
         """Возвращает нового актёра-игрока с актуальными навыками и применённой экипировкой."""
@@ -125,6 +131,38 @@ class RulesPreset(BaseModel):
         e.apply_equipment()
         e.init_cooldowns()
         return e
+
+    def build_player_party(self) -> list[Actor]:
+        """Возвращает отряд игрока (если player_party пуст — одиночный [build_player()])."""
+        if not self.player_party:
+            return [self.build_player()]
+        party: list[Actor] = []
+        for member in self.player_party:
+            m = member.model_copy(deep=True)
+            if self.skills and not m.skills:
+                m.skills = [s.model_copy(deep=True) for s in self.skills]
+            m.apply_equipment()
+            m.init_cooldowns()
+            party.append(m)
+        return party
+
+    def build_enemy_party(self) -> list[Actor]:
+        """Возвращает отряд противников (если enemy_party пуст — одиночный [build_enemy()])."""
+        if not self.enemy_party:
+            return [self.build_enemy()]
+        party: list[Actor] = []
+        for member in self.enemy_party:
+            m = member.model_copy(deep=True)
+            if self.skills and not m.skills:
+                m.skills = [s.model_copy(deep=True) for s in self.skills]
+            m.apply_equipment()
+            m.init_cooldowns()
+            party.append(m)
+        return party
+
+    def is_party_preset(self) -> bool:
+        """Возвращает True, если пресет задаёт отрядный бой (N > 1 или M > 1)."""
+        return len(self.player_party) > 1 or len(self.enemy_party) > 1
 
 
 # ---------------------------------------------------------------------------

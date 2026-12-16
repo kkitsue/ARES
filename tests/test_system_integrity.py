@@ -185,7 +185,11 @@ def run_tests() -> None:
     test_broken_consumable_dss_detection()
     test_backward_compatibility_and_authentic_presets()
     test_k_policy_asymmetric_tournament_inference()
-    console.print("[green][OK] Все механики предметов, брони и штрафа MAP проверены.[/green]")
+    test_roll_d20_advantage_disadvantage_and_cancellation()
+    test_range_zones_and_tactical_movement()
+    test_off_turn_reactions_counterspell_aoo_and_shield()
+    test_party_3v3_aoe_ally_heal_and_action_masking()
+    console.print("[green][OK] Все механики предметов, брони, MAP, зон, реакций и N×M проверены.[/green]")
 
     console.print("\n[bold green][ALL_TESTS_PASSED] Комплексная проверка пройдена![/bold green]")
 
@@ -650,6 +654,291 @@ def test_k_policy_asymmetric_tournament_inference() -> None:
     for row in res["matrix"]:
         for val in row:
             assert 0.0 <= val <= 100.0
+
+
+def test_roll_d20_advantage_disadvantage_and_cancellation() -> None:
+    """Проверяет roll_d20 (normal/advantage/disadvantage), ranged_in_melee_penalty и взаимное гашение."""
+    import random
+    from ares.dice_engine import roll_d20
+    from ares.models import Actor, CombatConfig, EffectType, RangeZone, Skill, SkillType, StatusEffect
+    from ares.simulator import CombatSimulator
+
+    # Проверка roll_d20 на фиксированных сидах
+    rng_adv = random.Random(1234)
+    val_adv, str_adv = roll_d20("advantage", rng_adv)
+    rng_check = random.Random(1234)
+    d1, d2 = rng_check.randint(1, 20), rng_check.randint(1, 20)
+    assert val_adv == max(d1, d2)
+    assert str_adv == f"[2d20 adv({d1}, {d2}) = {val_adv}]"
+
+    rng_dis = random.Random(1234)
+    val_dis, str_dis = roll_d20("disadvantage", rng_dis)
+    assert val_dis == min(d1, d2)
+    assert str_dis == f"[2d20 dis({d1}, {d2}) = {val_dis}]"
+
+    rng_norm = random.Random(1234)
+    val_norm, str_norm = roll_d20("normal", rng_norm)
+    assert val_norm == d1 and str_norm == f"[1d20({d1}) = {d1}]"
+
+    # Проверка определения режима и взаимного гашения в CombatSimulator
+    ranged_shot = Skill(
+        name="Выстрел из лука",
+        damage=10,
+        skill_type=SkillType.PHYSICAL,
+        tags=["attack"],
+        ranged_in_melee_penalty=True,
+        resolution_type="d20_over",
+    )
+    archer = Actor(name="Лучник", hp=40, max_hp=40, zone=RangeZone.MELEE, skills=[ranged_shot])
+    target = Actor(name="Цель", hp=40, max_hp=40, zone=RangeZone.MELEE, skills=[ranged_shot.model_copy(deep=True)])
+    sim = CombatSimulator(archer, target, CombatConfig(is_stochastic=True), seed=7)
+
+    # Оба в MELEE + ranged_in_melee_penalty -> disadvantage
+    assert sim.determine_d20_mode(sim.player, sim.enemy, sim.player.skills[0]) == "disadvantage"
+
+    # Добавляем атакующему ADVANTAGE_NEXT -> взаимное гашение с ranged_in_melee_penalty -> normal
+    sim.player.active_effects.append(
+        StatusEffect(name="Преимущество", effect_type=EffectType.ADVANTAGE_NEXT, value=0, duration=1)
+    )
+    assert sim.determine_d20_mode(sim.player, sim.enemy, sim.player.skills[0]) == "normal"
+
+    # При consume=True ADVANTAGE_NEXT снимается после броска
+    sim.player.zone = RangeZone.RANGED
+    assert sim.determine_d20_mode(sim.player, sim.enemy, sim.player.skills[0], consume=True) == "advantage"
+    assert not any(e.effect_type == EffectType.ADVANTAGE_NEXT for e in sim.player.active_effects)
+
+    # Наличие DISADVANTAGE_NEXT у цели даёт помеху
+    sim.enemy.active_effects.append(
+        StatusEffect(name="Уклонение", effect_type=EffectType.DISADVANTAGE_NEXT, value=0, duration=1)
+    )
+    assert sim.determine_d20_mode(sim.player, sim.enemy, sim.player.skills[0]) == "disadvantage"
+
+
+def test_range_zones_and_tactical_movement() -> None:
+    """Проверяет зоны дистанции MELEE/MID/RANGED, проверку min_range..max_range и маневры advance/retreat."""
+    from ares.models import Actor, CombatConfig, RangeZone, Skill, SkillType
+    from ares.simulator import CombatSimulator
+
+    melee_slash = Skill(
+        name="Удар мечом",
+        damage=12,
+        skill_type=SkillType.PHYSICAL,
+        min_range=RangeZone.MELEE,
+        max_range=RangeZone.MELEE,
+        resource_costs={"action": 1},
+    )
+    sniper_shot = Skill(
+        name="Дальний выстрел",
+        damage=12,
+        skill_type=SkillType.PHYSICAL,
+        min_range=RangeZone.MID,
+        max_range=RangeZone.RANGED,
+        resource_costs={"action": 1},
+    )
+
+    knight = Actor(
+        name="Рыцарь",
+        hp=50,
+        max_hp=50,
+        zone=RangeZone.RANGED,
+        resources={"action": 2},
+        max_resources={"action": 2},
+        resource_regen={"action": 2},
+        skills=[melee_slash, sniper_shot],
+    )
+    goblin = Actor(
+        name="Гоблин",
+        hp=40,
+        max_hp=40,
+        zone=RangeZone.MELEE,
+        resources={"action": 1},
+        max_resources={"action": 1},
+        skills=[melee_slash.model_copy(deep=True)],
+    )
+    sim = CombatSimulator(knight, goblin, CombatConfig(is_stochastic=False), seed=11)
+
+    # Дистанция |RANGED(2) - MELEE(0)| = 2: ближний удар недоступен, дальний выстрел доступен
+    assert sim.get_distance(sim.player, sim.enemy) == 2
+    mask = sim.get_valid_actions(sim.player)
+    assert mask[0] is False, "Навык max_range=MELEE должен быть заблокирован на дистанции 2"
+    assert mask[1] is True, "Навык min_range=MID..RANGED должен быть доступен на дистанции 2"
+
+    # Два сближения (advance): RANGED -> MID -> MELEE
+    assert sim.execute_move(sim.player, "advance") is True
+    assert sim.player.zone == RangeZone.MID
+    assert sim.execute_move(sim.player, "advance") is True
+    assert sim.player.zone == RangeZone.MELEE
+    assert sim.player.resources["action"] == 0
+
+    # Восстанавливаем действия: теперь на дистанции 0 доступен ближний удар, а sniper (min=MID) заблокирован
+    sim.start_turn_phase(sim.player)
+    mask_melee = sim.get_valid_actions(sim.player)
+    assert mask_melee[0] is True, "В зоне MELEE ближний удар должен стать доступным"
+    assert mask_melee[1] is False, "Навык с min_range=MID должен быть заблокирован вплотную (dist=0)"
+
+    # Отход (retreat): MELEE -> MID
+    assert sim.execute_move(sim.player, "retreat") is True
+    assert sim.player.zone == RangeZone.MID
+
+
+def test_off_turn_reactions_counterspell_aoo_and_shield() -> None:
+    """Проверяет реакции вне хода: Контрзаклинание, Атаку по возможности и Реактивный Щит (+5 AC)."""
+    from ares.models import Actor, CombatConfig, RangeZone, Skill, SkillType
+    from ares.simulator import CombatSimulator
+
+    fireball = Skill(
+        name="Огненный шар",
+        damage=25,
+        damage_formula="25",
+        skill_type=SkillType.MAGICAL,
+        tags=["spell"],
+        resolution_type="auto",
+        resource_costs={"action": 1},
+    )
+    counterspell = Skill(
+        name="Контрзаклинание",
+        damage=0,
+        skill_type=SkillType.MAGICAL,
+        tags=["spell"],
+        is_reaction=True,
+        reaction_trigger="on_enemy_spell",
+        resolution_type="auto",
+        resource_costs={"reaction": 1},
+    )
+    aoo = Skill(
+        name="Атака по возможности",
+        damage=12,
+        damage_formula="12",
+        skill_type=SkillType.PHYSICAL,
+        tags=["attack"],
+        min_range=RangeZone.MELEE,
+        max_range=RangeZone.MELEE,
+        is_reaction=True,
+        reaction_trigger="on_enemy_retreat",
+        resolution_type="auto",
+        resource_costs={"reaction": 1},
+    )
+    react_shield = Skill(
+        name="Реактивный Щит",
+        damage=0,
+        skill_type=SkillType.MAGICAL,
+        tags=["spell"],
+        target_scope="self",
+        is_reaction=True,
+        reaction_trigger="on_hit_taken",
+        resolution_type="auto",
+        resolution_params={"ac_bonus": 5},
+        resource_costs={"reaction": 1},
+    )
+
+    caster = Actor(
+        name="Маг",
+        hp=40,
+        max_hp=40,
+        zone=RangeZone.MELEE,
+        resources={"action": 2, "reaction": 1},
+        max_resources={"action": 2, "reaction": 1},
+        resource_regen={"action": 2, "reaction": 1},
+        skills=[fireball],
+    )
+    defender = Actor(
+        name="Страж-Чародей",
+        hp=50,
+        max_hp=50,
+        ac=12,
+        zone=RangeZone.MELEE,
+        resources={"action": 1, "reaction": 1},
+        max_resources={"action": 1, "reaction": 1},
+        resource_regen={"action": 1, "reaction": 1},
+        skills=[counterspell, aoo, react_shield],
+    )
+
+    # 1. Контрзаклинание отменяет заклинание и тратит reaction
+    sim = CombatSimulator(caster, defender, CombatConfig(is_stochastic=False), seed=5)
+    dmg = sim.execute_action(sim.player, sim.enemy, 0)
+    assert dmg == 0 and sim.enemy.hp == 50, "Контрзаклинание обязано отменить урон заклинания"
+    assert sim.enemy.resources["reaction"] == 0, "Реакция должна быть израсходована"
+    assert any("ОТМЕНЕНО" in entry for entry in sim.combat_log)
+
+    # 2. Восстанавливаем reaction в начале хода Стража -> отход Мага из MELEE вызывает Атаку по возможности
+    sim.start_turn_phase(sim.enemy)
+    assert sim.enemy.resources["reaction"] == 1
+    moved = sim.execute_move(sim.player, "retreat")
+    assert moved is True and sim.player.zone == RangeZone.MID
+    assert sim.player.hp == 28, f"Атака по возможности (12 урона) должна снизить HP до 28, получено {sim.player.hp}"
+    assert sim.enemy.resources["reaction"] == 0
+
+    # 3. Реакция on_hit_taken (+5 AC) отражает пограничное попадание и держит бонус до начала хода
+    sim.start_turn_phase(sim.enemy)
+    blocked, new_ac = sim._try_hit_taken_reaction(sim.player, sim.enemy, total_attack=15, base_ac=12, verbose=False)
+    assert blocked is True and new_ac == 17 and sim.get_effective_ac(sim.enemy) == 17
+    sim.start_turn_phase(sim.enemy)
+    assert sim.get_effective_ac(sim.enemy) == 12, "Временный бонус AC от реакции должен сброситься в начале хода"
+
+
+def test_party_3v3_aoe_ally_heal_and_action_masking() -> None:
+    """Проверяет отрядный бой 3×3: AoE, лечение союзника, маскирование [Action×Target] и шаг CombatEnv."""
+    from ares.combat_env import CombatEnv
+    from ares.rules_manager import load_rules
+
+    preset = load_rules("party_tactical_3v3.json")
+    assert preset.is_party_preset() is True
+    allies = preset.build_player_party()
+    enemies = preset.build_enemy_party()
+    assert len(allies) == 3 and len(enemies) == 3
+
+    env = CombatEnv(allies=allies, enemies=enemies, config=preset.combat_config)
+    assert env.is_party_mode is True
+    assert env.action_space.n == env.total_action_slots * env.max_targets + 1
+
+    obs, _ = env.reset(seed=42)
+    assert len(obs) == env.obs_size
+
+    # Активный союзник 0: Танк-Страж в MELEE.
+    # Удар топором (слот 0, max_range=MELEE): доступен ТОЛЬКО по Орку (target 0 в MELEE),
+    # но заблокирован по Гоблину (MID, dist=1) и Некроманту (RANGED, dist=2)!
+    mask_tank = env.action_masks()
+    assert bool(mask_tank[0 * env.max_targets + 0]) is True, "Танк должен доставать Орка в MELEE"
+    assert bool(mask_tank[0 * env.max_targets + 1]) is False, "Топор (MELEE) не должен доставать Гоблина в MID"
+    assert bool(mask_tank[0 * env.max_targets + 2]) is False, "Топор (MELEE) не должен доставать Некроманта в RANGED"
+    # Провокация (слот 1, target_scope=self): разрешён ТОЛЬКО target_slot == 0
+    assert bool(mask_tank[1 * env.max_targets + 0]) is True
+    assert bool(mask_tank[1 * env.max_targets + 1]) is False
+    assert bool(mask_tank[1 * env.max_targets + 2]) is False
+    # Реакция (слот 4, is_reaction=True): заблокирована в свой ход
+    assert not any(bool(mask_tank[4 * env.max_targets + t]) for t in range(env.max_targets))
+    # Перемещение: из MELEE можно retreat (слот move_retreat, target 0), но нельзя advance
+    assert bool(mask_tank[env.move_advance_slot * env.max_targets]) is False
+    assert bool(mask_tank[env.move_retreat_slot * env.max_targets]) is True
+
+    # Отключаем реакцию Контрзаклинания Некроманта, чтобы изолированно проверить лечение и AoE
+    env.sim.enemies[2].resources["reaction"] = 0
+
+    # Проверка лечения союзника Жрецом (союзник 1 -> лечит раненого Танка 0)
+    tank = env.sim.allies[0]
+    healer = env.sim.allies[1]
+    mage = env.sim.allies[2]
+    tank.hp = 30
+    env.sim.execute_action(healer, tank, 0)  # Лечение ран (single_ally)
+    assert tank.hp > 30, "Жрец должен восстановить HP раненому союзнику-Танку"
+
+    # Проверка AoE-Огненного шара Мага (урон по всем 3 врагам)
+    hp_before = [e.hp for e in env.sim.enemies]
+    total_aoe_dmg = env.sim.execute_action(mage, env.sim.enemies[0], 1)  # Огненный шар (all_enemies)
+    assert total_aoe_dmg > 0
+    assert all(e.hp < before for e, before in zip(env.sim.enemies, hp_before)), (
+        "AoE-Огненный шар должен нанести урон всем трём живым противникам"
+    )
+
+    # Проверка полного цикла step() в командном режиме 3×3 без исключений
+    obs, _ = env.reset(seed=99)
+    for _ in range(15):
+        m = env.action_masks()
+        valid_acts = [i for i, ok in enumerate(m) if ok]
+        obs, reward, term, trunc, _info = env.step(valid_acts[0])
+        assert len(obs) == env.obs_size
+        if term or trunc:
+            break
 
 
 if __name__ == "__main__":

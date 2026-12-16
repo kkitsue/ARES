@@ -17,7 +17,7 @@ import ast
 import operator
 import random
 import re
-from typing import Any
+from typing import Any, Literal, Optional
 
 
 # Разрешённые бинарные и унарные операции AST
@@ -253,3 +253,39 @@ def roll_dice_pool(
     rolls = [active_rng.randint(1, die_faces) for _ in range(pool_size)]
     successes = sum(1 for r in rolls if r >= success_threshold)
     return successes, rolls
+
+
+def roll_d20(
+    mode: Literal["normal", "advantage", "disadvantage"] = "normal",
+    rng: Optional[random.Random] = None,
+) -> tuple[int, str]:
+    """
+    Выполняет бросок d20 в режиме normal, advantage (2d20, максимум)
+    или disadvantage (2d20, минимум).
+
+    Args:
+        mode: Режим броска ("normal", "advantage", "disadvantage").
+        rng: Экземпляр random.Random для детерминированных бросков.
+
+    Returns:
+        Кортеж (выпавшее_значение_1_20, строка_детализации).
+    """
+    active_rng = rng if rng is not None else random.Random()
+
+    if mode == "normal":
+        d1 = active_rng.randint(1, 20)
+        return d1, f"[1d20({d1}) = {d1}]"
+
+    if mode == "advantage":
+        d1 = active_rng.randint(1, 20)
+        d2 = active_rng.randint(1, 20)
+        best = max(d1, d2)
+        return best, f"[2d20 adv({d1}, {d2}) = {best}]"
+
+    if mode == "disadvantage":
+        d1 = active_rng.randint(1, 20)
+        d2 = active_rng.randint(1, 20)
+        worst = min(d1, d2)
+        return worst, f"[2d20 dis({d1}, {d2}) = {worst}]"
+
+    raise ValueError(f"Неизвестный режим броска d20: {mode!r}")

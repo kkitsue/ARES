@@ -67,11 +67,20 @@ def train_agent(
     """
     Обучает агента MaskablePPO.
     """
+    allies_party: list[Actor] | None = None
+    enemies_party: list[Actor] | None = None
     if preset:
-        player = preset.build_player()
-        enemy = preset.build_enemy()
         config = preset.combat_config
-        enemies_pool = getattr(preset, "enemies_pool", None) or [enemy]
+        if preset.is_party_preset():
+            allies_party = preset.build_player_party()
+            enemies_party = preset.build_enemy_party()
+            player = allies_party[0]
+            enemy = enemies_party[0]
+            enemies_pool = enemies_party
+        else:
+            player = preset.build_player()
+            enemy = preset.build_enemy()
+            enemies_pool = getattr(preset, "enemies_pool", None) or [enemy]
 
     enemies_pool = enemies_pool or ([enemy] if enemy else [default_enemy()])
 
@@ -81,6 +90,8 @@ def train_agent(
         config=config or default_config(),
         enemies_pool=enemies_pool,
         resource_keys=resource_keys,
+        allies=allies_party,
+        enemies=enemies_party,
     )
     env = ActionMasker(env, _mask_fn)
 
@@ -127,16 +138,25 @@ def evaluate_agent(
     """
     Оценивает обученного агента.
     """
+    allies_party: list[Actor] | None = None
+    enemies_party: list[Actor] | None = None
     if preset:
-        player = preset.build_player()
-        enemy = preset.build_enemy()
         config = preset.combat_config
-        enemies_pool = getattr(preset, "enemies_pool", None) or [enemy]
+        if preset.is_party_preset():
+            allies_party = preset.build_player_party()
+            enemies_party = preset.build_enemy_party()
+            player = allies_party[0]
+            enemy = enemies_party[0]
+        else:
+            player = preset.build_player()
+            enemy = preset.build_enemy()
+            enemies_pool = getattr(preset, "enemies_pool", None) or [enemy]
     elif player is not None:
         player = player.model_copy(deep=True)
         player.apply_equipment()
 
     enemies_pool = enemies_pool or ([enemy] if enemy else [default_enemy()])
+    is_party = bool(allies_party and len(allies_party) > 1) or bool(enemies_party and len(enemies_party) > 1)
     results: dict[str, Any] = {}
 
     for opponent_name in ["random", "greedy", "mirror"]:
@@ -150,8 +170,9 @@ def evaluate_agent(
         total_stun_turns_in_wins = 0
         total_turns_in_wins = 0
 
-        # В зеркальном матче передаём саму модель
-        enemy_model = model if opponent_name == "mirror" else None
+        # В командном режиме N×M mirror использует greedy-бот для отряда противников
+        eff_opponent = "greedy" if (is_party and opponent_name == "mirror") else opponent_name
+        enemy_model = model if (eff_opponent == "mirror") else None
 
         # Имена навыков и расходников для логирования (с учётом экипировки)
         eval_player_ref = (player or default_player()).model_copy(deep=True)
@@ -165,23 +186,37 @@ def evaluate_agent(
         )
 
         # Статистика применения расходников по эпизодам
-        item_use_counts: dict[str, int] = {it.name: 0 for it in actual_items}
-        item_battle_counts: dict[str, int] = {it.name: 0 for it in actual_items}
-        item_wins_with: dict[str, int] = {it.name: 0 for it in actual_items}
-        item_ttk_with: dict[str, int] = {it.name: 0 for it in actual_items}
-        item_wins_without: dict[str, int] = {it.name: 0 for it in actual_items}
-        item_battles_without: dict[str, int] = {it.name: 0 for it in actual_items}
-        item_ttk_without: dict[str, int] = {it.name: 0 for it in actual_items}
+        if is_party and allies_party:
+            all_party_items = []
+            seen_item_names: set[str] = set()
+            for member in allies_party:
+                for it in member.inventory:
+                    if it.name not in seen_item_names:
+                        seen_item_names.add(it.name)
+                        all_party_items.append(it)
+            tracked_items = all_party_items
+        else:
+            tracked_items = actual_items
+
+        item_use_counts: dict[str, int] = {it.name: 0 for it in tracked_items}
+        item_battle_counts: dict[str, int] = {it.name: 0 for it in tracked_items}
+        item_wins_with: dict[str, int] = {it.name: 0 for it in tracked_items}
+        item_ttk_with: dict[str, int] = {it.name: 0 for it in tracked_items}
+        item_wins_without: dict[str, int] = {it.name: 0 for it in tracked_items}
+        item_battles_without: dict[str, int] = {it.name: 0 for it in tracked_items}
+        item_ttk_without: dict[str, int] = {it.name: 0 for it in tracked_items}
 
         # Переиспользуем одну среду на все эпизоды оценки данного оппонента
         env = CombatEnv(
             player=player or default_player(),
             enemy=enemy or default_enemy(),
             config=config or default_config(),
-            enemy_type=opponent_name,
+            enemy_type=eff_opponent,
             enemy_model=enemy_model,
             enemies_pool=enemies_pool,
             resource_keys=resource_keys,
+            allies=allies_party,
+            enemies=enemies_party,
         )
         wrapped_env = ActionMasker(env, _mask_fn)
 
@@ -205,22 +240,45 @@ def evaluate_agent(
                     if info.get("enemy_stunned_this_turn", False):
                         enemy_stunned_turns += 1
 
-                    # Логируем действие (навык / расходник / пропуск)
+                    # Логируем действие (навык / расходник / перемещение / пропуск)
                     action_idx = int(action)
-                    if action_idx < len(action_names):
-                        episode_actions.append(action_names[action_idx])
-
-                    if action_idx < env.num_skills:
-                        skill_counts[action_idx] += 1
-                        total_actions += 1
-                    elif action_idx < env.skip_action_idx:
-                        item_name = info.get("used_consumable")
-                        if item_name:
+                    if env.is_party_mode:
+                        if action_idx >= env.skip_action_idx:
+                            episode_actions.append("Пропуск хода")
+                            skip_count += 1
+                        elif info.get("move"):
+                            episode_actions.append(f"[MOVE] {info['move']}")
+                            total_actions += 1
+                        elif info.get("used_consumable"):
+                            item_name = str(info["used_consumable"])
+                            episode_actions.append(f"[ITEM] {item_name}")
                             item_use_counts[item_name] = item_use_counts.get(item_name, 0) + 1
                             used_items_in_episode.add(item_name)
                             total_item_actions += 1
+                        else:
+                            a_slot = info.get("action_slot")
+                            ally_i = info.get("active_ally_idx", 0)
+                            if a_slot is not None and ally_i < len(env.sim.allies):
+                                ally_ref = env.sim.allies[ally_i]
+                                if a_slot < len(ally_ref.skills):
+                                    episode_actions.append(ally_ref.skills[a_slot].name)
+                                skill_counts[a_slot] += 1
+                                total_actions += 1
                     else:
-                        skip_count += 1
+                        if action_idx < len(action_names):
+                            episode_actions.append(action_names[action_idx])
+
+                        if action_idx < env.num_skills:
+                            skill_counts[action_idx] += 1
+                            total_actions += 1
+                        elif action_idx < env.skip_action_idx:
+                            item_name = info.get("used_consumable")
+                            if item_name:
+                                item_use_counts[item_name] = item_use_counts.get(item_name, 0) + 1
+                                used_items_in_episode.add(item_name)
+                                total_item_actions += 1
+                        else:
+                            skip_count += 1
 
                 rounds_elapsed = max(1, env.sim.turn if truncated else env.sim.turn + 1)
                 is_win = reward > 0

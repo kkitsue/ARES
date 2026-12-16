@@ -27,6 +27,30 @@ VALID_RESOLUTION_TYPES = frozenset({
 })
 
 
+class RangeZone(str, Enum):
+    """Тактическая зона дистанции бойца на поле боя (0=MELEE, 1=MID, 2=RANGED)."""
+    MELEE = "melee"
+    MID = "mid"
+    RANGED = "ranged"
+
+    @property
+    def rank(self) -> int:
+        """Числовой ранг зоны для вычисления дистанции abs(z1.rank - z2.rank)."""
+        return _RANGE_ZONE_RANKS[self]
+
+
+_RANGE_ZONE_RANKS: dict[RangeZone, int] = {
+    RangeZone.MELEE: 0,
+    RangeZone.MID: 1,
+    RangeZone.RANGED: 2,
+}
+
+
+def zone_distance(z1: RangeZone, z2: RangeZone) -> int:
+    """Возвращает тактическую дистанцию между двумя зонами: abs(z1 - z2)."""
+    return abs(z1.rank - z2.rank)
+
+
 class SkillType(str, Enum):
     """Тип навыка (определяет логику применения или визуализацию)."""
     PHYSICAL = "Физ."
@@ -40,6 +64,9 @@ class EffectType(str, Enum):
     SHIELD = "Щит"
     BUFF_ATTACK = "Усиление атаки"
     DEBUFF_DEFENSE = "Срез брони"
+    ADVANTAGE_NEXT = "advantage_next"
+    DISADVANTAGE_NEXT = "disadvantage_next"
+    TAUNT = "taunt"
 
 
 class StatusEffect(BaseModel):
@@ -118,10 +145,32 @@ class Skill(BaseModel):
     heal_formula: Optional[str] = Field(
         None, description="Дайсовая формула лечения HP (не выше max_hp)"
     )
+    target_scope: Literal["single_enemy", "all_enemies", "single_ally", "all_allies", "self"] = Field(
+        "single_enemy",
+        description="Область действия: одиночный враг, все враги, союзник, все союзники или на себя",
+    )
+    min_range: RangeZone = Field(
+        RangeZone.MELEE, description="Минимальная тактическая дистанция применения"
+    )
+    max_range: RangeZone = Field(
+        RangeZone.RANGED, description="Максимальная тактическая дистанция применения"
+    )
+    ranged_in_melee_penalty: bool = Field(
+        False, description="Помеха (disadvantage) при применении дальнобойного навыка в зоне MELEE"
+    )
+    threat_modifier: float = Field(
+        1.0, ge=0.0, description="Множитель генерации угрозы (агро)"
+    )
+    is_reaction: bool = Field(
+        False, description="Флаг навыка-реакции вне хода"
+    )
+    reaction_trigger: Optional[Literal["on_enemy_spell", "on_enemy_retreat", "on_hit_taken"]] = Field(
+        None, description="Триггер срабатывания реакции вне хода"
+    )
 
     @model_validator(mode="after")
     def _sync_legacy_and_universal_fields(self) -> Skill:
-        """Синхронизирует устаревшие поля (cost, delivery_type) с универсальными."""
+        """Синхронизирует устаревшие поля (cost, delivery_type, target_self) с универсальными."""
         for res_name, res_cost in self.resource_costs.items():
             if res_cost < 0:
                 raise ValueError(f"Стоимость ресурса '{res_name}' не может быть отрицательной: {res_cost}")
@@ -130,6 +179,17 @@ class Skill(BaseModel):
             self.resource_costs = {"mp": self.cost}
         elif "mp" in self.resource_costs and self.cost == 0:
             self.cost = self.resource_costs["mp"]
+
+        if self.target_self and self.target_scope == "single_enemy":
+            self.target_scope = "self"
+        elif self.target_scope == "self":
+            self.target_self = True
+
+        if self.min_range.rank > self.max_range.rank:
+            raise ValueError(
+                f"min_range ({self.min_range.value}) не может превышать max_range ({self.max_range.value}) "
+                f"у навыка '{self.name}'"
+            )
 
         if self.resolution_type is None:
             legacy_map = {
@@ -244,6 +304,15 @@ class Actor(BaseModel):
     save_bonus: int = Field(2, description="Бонус к спасброскам")
     attack_bonus: int = Field(3, description="Бонус мастерства к атаке")
     armor_soak: int = Field(0, ge=0, description="Плоское снижение входящего физ. урона")
+    role: Optional[Literal["tank", "healer", "dps"]] = Field(
+        None, description="Тактическая роль бойца в отряде (tank, healer, dps)"
+    )
+    zone: RangeZone = Field(
+        RangeZone.MELEE, description="Текущая зона тактической дистанции бойца"
+    )
+    threat: int = Field(
+        0, ge=0, description="Накопленный уровень угрозы (агро) для целеуказания ИИ"
+    )
     skills: list[Skill] = Field(default_factory=list, description="Навыки")
     equipment: list[EquipmentItem] = Field(default_factory=list, description="Пассивная экипировка")
     inventory: list[ConsumableItem] = Field(default_factory=list, description="Инвентарь расходников")
