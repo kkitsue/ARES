@@ -37,6 +37,7 @@ from rich.prompt import IntPrompt, Prompt
 from rich.table import Table
 
 from ares.models import (
+    Actor,
     BalanceReport,
     Skill,
 )
@@ -79,9 +80,11 @@ def _format_resources(preset: RulesPreset) -> str:
 
 
 def _format_skill_damage(skill: Skill) -> str:
-    """Возвращает строку урона навыка с учётом damage_formula."""
+    """Возвращает строку урона или лечения навыка с учётом damage_formula / heal_formula."""
     if skill.damage_formula:
         return f"{skill.damage_formula} (баз. {skill.damage})"
+    if getattr(skill, "heal_formula", None):
+        return f"[HEAL] {skill.heal_formula}"
     return str(skill.damage)
 
 
@@ -90,6 +93,66 @@ def _format_skill_costs(skill: Skill) -> str:
     if skill.resource_costs:
         return ", ".join(f"{k}:{v}" for k, v in skill.resource_costs.items())
     return str(skill.cost)
+
+
+def _format_equipment_summary(actor: Actor) -> str:
+    """Форматирует экипированные предметы по слотам (weapon, armor, accessory)."""
+    equipment = getattr(actor, "equipment", None) or []
+    if not equipment:
+        return "—"
+    slot_order = ("weapon", "armor", "accessory")
+    parts: list[str] = []
+    for slot in slot_order:
+        items = [it.name for it in equipment if it.slot == slot]
+        if items:
+            parts.append(f"{slot}: {', '.join(items)}")
+    return " | ".join(parts) if parts else "—"
+
+
+def _format_inventory_summary(actor: Actor) -> str:
+    """Форматирует список боевых расходников с количеством зарядов (например, 'Зелье x2')."""
+    inventory = getattr(actor, "inventory", None) or []
+    if not inventory:
+        return "—"
+    return ", ".join(f"{it.name} x{it.quantity}" for it in inventory)
+
+
+def _build_archetypes_summary_table(
+    preset: RulesPreset,
+    title: str = "Сводка архетипов, экипировки и расходников",
+) -> Table | None:
+    """Строит сводную таблицу Rich по архетипам пресета с итоговыми HP/AC/Soak и снаряжением."""
+    actors: list[Actor] = list(getattr(preset, "archetypes", None) or [])
+    if not actors:
+        has_gear = bool(getattr(preset.player, "equipment", None) or getattr(preset.player, "inventory", None))
+        if not has_gear and not preset.enemies_pool:
+            return None
+        actors = [preset.player]
+
+    tbl = Table(
+        title=f"[bold]{title}[/bold]",
+        box=box.ROUNDED,
+        border_style="cyan",
+        show_lines=False,
+    )
+    tbl.add_column("#", style="bold cyan", justify="right")
+    tbl.add_column("Архетип", style="bold")
+    tbl.add_column("HP / AC / Soak", justify="center")
+    tbl.add_column("Экипировка (слоты)", style="white")
+    tbl.add_column("Расходники", style="yellow")
+
+    for idx, raw_actor in enumerate(actors, start=1):
+        preview = raw_actor.model_copy(deep=True)
+        preview.apply_equipment()
+        stats_str = f"{preview.max_hp} / {preview.ac} / {preview.armor_soak}"
+        tbl.add_row(
+            str(idx),
+            preview.name,
+            stats_str,
+            _format_equipment_summary(raw_actor),
+            _format_inventory_summary(raw_actor),
+        )
+    return tbl
 
 
 def _discover_preset_files() -> list[Path]:
@@ -166,8 +229,35 @@ def show_status_header() -> None:
     max_ap = getattr(_current_preset.combat_config, "max_actions_per_turn", 1)
     if max_ap > 1:
         meta_parts.append(f"[bold yellow]ОД за ход: {max_ap}[/bold yellow]")
+    if getattr(_current_preset.combat_config, "enable_map", False):
+        meta_parts.append("[bold magenta]MAP: вкл.[/bold magenta]")
 
     meta_parts.append(f"Ресурсы: [cyan]{_format_resources(_current_preset)}[/cyan]")
+
+    # Краткая сводка по архетипам, экипировке и расходникам в шапке состояния
+    summary_lines: list[str] = []
+    archetypes_list = list(getattr(_current_preset, "archetypes", None) or [])
+    if archetypes_list:
+        summary_lines.append("[bold]Архетипы и снаряжение:[/bold]")
+        for raw_arch in archetypes_list:
+            arch = raw_arch.model_copy(deep=True)
+            arch.apply_equipment()
+            eq_str = _format_equipment_summary(raw_arch)
+            inv_str = _format_inventory_summary(raw_arch)
+            summary_lines.append(
+                f"  [dim]•[/dim] [bold]{arch.name}[/bold] "
+                f"(HP {arch.max_hp} / AC {arch.ac} / Soak {arch.armor_soak}) | "
+                f"Экип.: [dim]{eq_str}[/dim] | Расх.: [yellow]{inv_str}[/yellow]"
+            )
+    else:
+        p_preview = _current_preset.build_player()
+        if p_preview.equipment or p_preview.inventory:
+            summary_lines.append(
+                f"  [bold]{p_preview.name}[/bold] "
+                f"(HP {p_preview.max_hp} / AC {p_preview.ac} / Soak {p_preview.armor_soak}) | "
+                f"Экип.: [dim]{_format_equipment_summary(_current_preset.player)}[/dim] | "
+                f"Расх.: [yellow]{_format_inventory_summary(_current_preset.player)}[/yellow]"
+            )
 
     report_badge = (
         "[green][Отчёт готов][/green]"
@@ -175,11 +265,17 @@ def show_status_header() -> None:
         else "[dim][Отчёт не сформирован][/dim]"
     )
 
+    body = (
+        f"[bold green]Активный пресет:[/bold green] [cyan]{_current_preset.name}[/cyan] "
+        f"| Файл: [dim]{_current_preset_path.name}[/dim] | {report_badge}\n"
+        + " | ".join(meta_parts)
+    )
+    if summary_lines:
+        body += "\n" + "\n".join(summary_lines)
+
     console.print(
         Panel(
-            f"[bold green]Активный пресет:[/bold green] [cyan]{_current_preset.name}[/cyan] "
-            f"| Файл: [dim]{_current_preset_path.name}[/dim] | {report_badge}\n"
-            + " | ".join(meta_parts),
+            body,
             border_style="green",
             box=box.ROUNDED,
         )
@@ -304,16 +400,20 @@ def load_rules_interactive() -> bool:
                 f"[bold]Параметры системы:[/bold]\n"
                 f"  Механики разрешения: [cyan]{res_mechanics_str}[/cyan]\n"
                 f"  Пулы ресурсов:       [cyan]{_format_resources(preset)}[/cyan]\n"
-                f"  Действий за ход:     {preset.combat_config.max_actions_per_turn}\n"
-                f"  Лимит ходов:         {preset.combat_config.max_turns} | "
+                f"  Действий за ход:     {preset.combat_config.max_actions_per_turn}"
+                + (" | [magenta]MAP: вкл.[/magenta]" if preset.combat_config.enable_map else "")
+                + f"\n  Лимит ходов:         {preset.combat_config.max_turns} | "
                 f"Стохастика: {'вкл.' if preset.combat_config.is_stochastic else 'выкл.'}\n\n"
-                f"[bold]Навыки ({len(loaded_skills)} шт.):[/bold]\n"
+                f"[bold]Навыки активного героя ({len(loaded_skills)} шт.):[/bold]\n"
                 + "\n".join(preview_lines)
                 + "\n\n[dim][INFO] Для запуска оценки перейдите к пункту [2].[/dim]",
                 title=f"[OK] Загружен: {target_path.name}",
                 border_style="green",
             )
         )
+        arch_table = _build_archetypes_summary_table(preset)
+        if arch_table is not None:
+            console.print(arch_table)
         return True
 
     except Exception as exc:
@@ -888,42 +988,16 @@ def _parse_value(raw: str, current: int) -> int:
         return current
 
 
-def what_if_analysis() -> BalanceReport | None:
-    """
-    Интерактивный режим сценарного анализа «Что, если?».
-
-    Отображает навыки активного пресета (включая damage_formula, resource_costs
-    и cooldown), позволяет внести дельты или абсолютные значения, сохранить
-    изменения и немедленно выполнить повторную симуляцию.
-
-    Returns:
-        Новый отчёт BalanceReport или None при отмене.
-    """
-    global _current_preset
-
-    active_preset = _current_preset or ensure_default_rules()
-    source_skills = active_preset.skills or active_preset.player.skills
-    skills = [s.model_copy(deep=True) for s in source_skills]
-
-    console.print(
-        Panel(
-            "[bold]Режим сценарного анализа «Что, если?»[/bold]\n"
-            f"Активный пресет: [cyan]{active_preset.name}[/cyan]\n"
-            "Введите дельту (+3, -5) или абсолютное значение (22). Пусто — без изменений.",
-            title="[4] Сценарный анализ",
-            border_style="cyan",
-        )
-    )
-    console.print()
-
+def _what_if_edit_skills(target_actor: Actor, skills: list[Skill]) -> bool:
+    """Интерактивно редактирует выбранный навык (урон, формулу, ресурсы, КД). Возвращает True при изменении."""
     skill_table = Table(
-        title="Текущие параметры навыков",
+        title=f"Текущие параметры навыков — {target_actor.name}",
         box=box.SIMPLE_HEAVY,
         border_style="cyan",
     )
     skill_table.add_column("#", style="bold", justify="center")
     skill_table.add_column("Навык", style="bold")
-    skill_table.add_column("Урон / Формула", justify="center")
+    skill_table.add_column("Урон / Лечение", justify="center")
     skill_table.add_column("Ресурсы", justify="center")
     skill_table.add_column("Кулдаун", justify="center")
     skill_table.add_column("Разрешение", justify="center")
@@ -963,10 +1037,8 @@ def what_if_analysis() -> BalanceReport | None:
         choices=choices,
         default="0",
     )
-
     if idx_str == "0":
-        console.print("[dim]Отмена сценарного анализа.[/dim]")
-        return None
+        return False
 
     skill_idx = int(idx_str) - 1
     skill = skills[skill_idx]
@@ -975,11 +1047,16 @@ def what_if_analysis() -> BalanceReport | None:
         f"\n[bold]Редактирование навыка: [cyan]{skill.name}[/cyan][/bold]\n"
         f"Текущие ресурсы: [dim]{_format_skill_costs(skill)}[/dim]"
         + (f" | Формула: [dim]{skill.damage_formula}[/dim]" if skill.damage_formula else "")
+        + (f" | Лечение: [dim]{skill.heal_formula}[/dim]" if skill.heal_formula else "")
         + "\nВведите дельту ([bold]+3[/bold], [bold]-5[/bold]) или "
         "абсолютное значение ([bold]22[/bold]). Пусто — без изменений.\n"
     )
 
     raw_damage = Prompt.ask(f"  Базовый урон [dim](текущий: {skill.damage})[/dim]", default="")
+    raw_formula = Prompt.ask(
+        f"  Формула урона [dim](текущая: {skill.damage_formula or 'нет'})[/dim]",
+        default="",
+    )
     raw_cost = Prompt.ask(f"  Стоимость MP [dim](текущая: {skill.cost})[/dim]", default="")
     raw_cd = Prompt.ask(f"  Кулдаун [dim](текущий: {skill.cooldown})[/dim]", default="")
 
@@ -988,6 +1065,7 @@ def what_if_analysis() -> BalanceReport | None:
     min_dmg = 1 if (skill.damage > 0 or not is_auto) else 0
     new_damage = max(min_dmg, new_damage)
 
+    new_formula = raw_formula.strip() if raw_formula.strip() else skill.damage_formula
     new_cost = _parse_value(raw_cost, skill.cost)
     new_cd = _parse_value(raw_cd, skill.cooldown)
 
@@ -998,6 +1076,7 @@ def what_if_analysis() -> BalanceReport | None:
     skills[skill_idx] = skill.model_copy(
         update={
             "damage": new_damage,
+            "damage_formula": new_formula,
             "cost": new_cost,
             "cooldown": new_cd,
             "resource_costs": new_resource_costs,
@@ -1007,25 +1086,281 @@ def what_if_analysis() -> BalanceReport | None:
     console.print(
         Panel(
             f"[bold green]Навык «{skill.name}» изменён:[/bold green]\n"
-            f"  Урон:      {skill.damage} -> {skills[skill_idx].damage}\n"
+            f"  Урон:      {_format_skill_damage(skill)} -> {_format_skill_damage(skills[skill_idx])}\n"
             f"  Ресурсы:   {_format_skill_costs(skill)} -> {_format_skill_costs(skills[skill_idx])}\n"
             f"  Кулдаун:   {skill.cooldown} -> {skills[skill_idx].cooldown}",
             border_style="green",
         )
     )
+    return True
+
+
+def _what_if_edit_equipment(target_actor: Actor) -> bool:
+    """Интерактивно редактирует экипировку архетипа (модификаторы статов и формулу оружия)."""
+    if not target_actor.equipment:
+        console.print("[yellow][INFO] У выбранного архетипа нет экипированных предметов.[/yellow]")
+        return False
+
+    eq_table = Table(
+        title=f"Экипировка — {target_actor.name}",
+        box=box.SIMPLE_HEAVY,
+        border_style="cyan",
+    )
+    eq_table.add_column("#", style="bold", justify="center")
+    eq_table.add_column("Предмет", style="bold")
+    eq_table.add_column("Слот", justify="center")
+    eq_table.add_column("Модификаторы", justify="left")
+    eq_table.add_column("Формула оружия", justify="center")
+
+    for idx, item in enumerate(target_actor.equipment, start=1):
+        mods = ", ".join(f"{k}:{v:+d}" for k, v in item.stat_modifiers.items()) or "—"
+        eq_table.add_row(str(idx), item.name, item.slot, mods, item.weapon_damage_formula or "—")
+
+    console.print(eq_table)
+    choices = [str(i) for i in range(1, len(target_actor.equipment) + 1)] + ["0"]
+    sel = Prompt.ask(
+        "[bold yellow]Выберите номер предмета экипировки (0 — отмена)[/]",
+        choices=choices,
+        default="0",
+    )
+    if sel == "0":
+        return False
+
+    item_idx = int(sel) - 1
+    item = target_actor.equipment[item_idx]
+    new_mods = dict(item.stat_modifiers)
+
+    console.print(f"\n[bold]Редактирование экипировки: [cyan]{item.name}[/cyan] ({item.slot})[/bold]")
+    if item.slot == "weapon" or item.weapon_damage_formula:
+        raw_wf = Prompt.ask(
+            f"  Формула урона оружия [dim](текущая: {item.weapon_damage_formula or 'нет'})[/dim]",
+            default="",
+        )
+        new_wf = raw_wf.strip() if raw_wf.strip() else item.weapon_damage_formula
+    else:
+        new_wf = item.weapon_damage_formula
+
+    for stat_key, cur_val in list(new_mods.items()):
+        raw_val = Prompt.ask(f"  Модификатор {stat_key} [dim](текущий: {cur_val:+d})[/dim]", default="")
+        if raw_val.strip():
+            new_mods[stat_key] = _parse_value(raw_val, cur_val)
+
+    extra_stat = Prompt.ask(
+        "  Добавить/изменить модификатор (формат key=value, например ac=2; пусто — пропуск)",
+        default="",
+    ).strip()
+    if "=" in extra_stat:
+        k_raw, v_raw = extra_stat.split("=", 1)
+        k_clean = k_raw.strip()
+        try:
+            new_mods[k_clean] = int(v_raw.strip())
+        except ValueError:
+            pass
+
+    target_actor.equipment[item_idx] = item.model_copy(
+        update={"stat_modifiers": new_mods, "weapon_damage_formula": new_wf}
+    )
+    console.print(
+        Panel(
+            f"[bold green]Предмет «{item.name}» обновлён:[/bold green]\n"
+            f"  Модификаторы: {new_mods}\n"
+            f"  Формула оружия: {new_wf or '—'}",
+            border_style="green",
+        )
+    )
+    return True
+
+
+def _what_if_edit_consumables(target_actor: Actor) -> bool:
+    """Интерактивно редактирует боевые расходники архетипа (заряды, урон/лечение)."""
+    if not target_actor.inventory:
+        console.print("[yellow][INFO] У выбранного архетипа нет боевых расходников.[/yellow]")
+        return False
+
+    inv_table = Table(
+        title=f"Боевые расходники — {target_actor.name}",
+        box=box.SIMPLE_HEAVY,
+        border_style="yellow",
+    )
+    inv_table.add_column("#", style="bold", justify="center")
+    inv_table.add_column("Расходник", style="bold")
+    inv_table.add_column("Заряды", justify="center")
+    inv_table.add_column("Ресурсы", justify="center")
+    inv_table.add_column("Эффект / Формула", justify="left")
+
+    for idx, item in enumerate(target_actor.inventory, start=1):
+        res_s = ", ".join(f"{k}:{v}" for k, v in item.resource_costs.items()) or "—"
+        inv_table.add_row(
+            str(idx),
+            item.name,
+            f"{item.quantity}/{item.max_quantity}",
+            res_s,
+            _format_skill_damage(item.effect_skill),
+        )
+
+    console.print(inv_table)
+    choices = [str(i) for i in range(1, len(target_actor.inventory) + 1)] + ["0"]
+    sel = Prompt.ask(
+        "[bold yellow]Выберите номер расходника (0 — отмена)[/]",
+        choices=choices,
+        default="0",
+    )
+    if sel == "0":
+        return False
+
+    item_idx = int(sel) - 1
+    item = target_actor.inventory[item_idx]
+    eff = item.effect_skill
+
+    console.print(f"\n[bold]Редактирование расходника: [yellow]{item.name}[/yellow][/bold]")
+    raw_qty = Prompt.ask(f"  Количество зарядов [dim](текущее: {item.quantity})[/dim]", default="")
+    new_qty = _parse_value(raw_qty, item.quantity)
+    new_max_qty = max(item.max_quantity, new_qty, 1)
+
+    raw_heal = Prompt.ask(
+        f"  Формула лечения heal_formula [dim](текущая: {eff.heal_formula or 'нет'})[/dim]",
+        default="",
+    )
+    raw_dmg = Prompt.ask(
+        f"  Формула урона damage_formula [dim](текущая: {eff.damage_formula or 'нет'})[/dim]",
+        default="",
+    )
+
+    updated_eff = eff.model_copy(
+        update={
+            "heal_formula": raw_heal.strip() if raw_heal.strip() else eff.heal_formula,
+            "damage_formula": raw_dmg.strip() if raw_dmg.strip() else eff.damage_formula,
+        }
+    )
+    target_actor.inventory[item_idx] = item.model_copy(
+        update={
+            "quantity": new_qty,
+            "max_quantity": new_max_qty,
+            "effect_skill": updated_eff,
+        }
+    )
+    console.print(
+        Panel(
+            f"[bold green]Расходник «{item.name}» обновлён:[/bold green]\n"
+            f"  Заряды: {item.quantity} -> {new_qty} (макс. {new_max_qty})\n"
+            f"  Эффект: {_format_skill_damage(updated_eff)}",
+            border_style="green",
+        )
+    )
+    return True
+
+
+def what_if_analysis() -> BalanceReport | None:
+    """
+    Интерактивный режим сценарного анализа «Что, если?».
+
+    Для многоархетипных пресетов позволяет выбрать любой архетип из preset.archetypes
+    и редактировать его навыки, экипировку или расходники с последующим сохранением
+    и повторной симуляцией.
+
+    Returns:
+        Новый отчёт BalanceReport или None при отмене.
+    """
+    global _current_preset
+
+    active_preset = _current_preset or ensure_default_rules()
+    working_preset = active_preset.model_copy(deep=True)
+    archetypes = working_preset.archetypes
+
+    console.print(
+        Panel(
+            "[bold]Режим сценарного анализа «Что, если?»[/bold]\n"
+            f"Активный пресет: [cyan]{working_preset.name}[/cyan]\n"
+            "Введите дельту (+3, -5) или абсолютное значение (22). Пусто — без изменений.",
+            title="[4] Сценарный анализ",
+            border_style="cyan",
+        )
+    )
+    console.print()
+
+    selected_arch_idx: int | None = None
+    if len(archetypes) >= 2:
+        arch_tbl = _build_archetypes_summary_table(
+            working_preset,
+            title="Выберите архетип для сценарного анализа",
+        )
+        if arch_tbl is not None:
+            console.print(arch_tbl)
+            console.print()
+        arch_choices = [str(i) for i in range(1, len(archetypes) + 1)] + ["0"]
+        arch_sel = Prompt.ask(
+            "[bold yellow]Выберите номер архетипа (0 — отмена)[/]",
+            choices=arch_choices,
+            default="0",
+        )
+        if arch_sel == "0":
+            console.print("[dim]Отмена сценарного анализа.[/dim]")
+            return None
+        selected_arch_idx = int(arch_sel) - 1
+        target_actor = archetypes[selected_arch_idx]
+    else:
+        target_actor = working_preset.player
+
+    has_items_or_gear = bool(target_actor.equipment or target_actor.inventory)
+    if has_items_or_gear:
+        console.print(
+            Panel(
+                f"[bold]Архетип: [cyan]{target_actor.name}[/cyan][/bold]\n"
+                f"  [bold green]1[/] | Навыки и заклинания ({len(target_actor.skills or working_preset.skills)} шт.)\n"
+                f"  [bold cyan]2[/] | Экипировка ({len(target_actor.equipment)} шт.)\n"
+                f"  [bold yellow]3[/] | Боевые расходники ({len(target_actor.inventory)} шт.)\n"
+                "  [bold red]0[/] | Отмена",
+                title="Категория редактирования",
+                border_style="blue",
+            )
+        )
+        cat = Prompt.ask(
+            "[bold yellow]Что изменить?[/]",
+            choices=["0", "1", "2", "3"],
+            default="1",
+        )
+    else:
+        cat = "1"
+
+    if cat == "0":
+        console.print("[dim]Отмена сценарного анализа.[/dim]")
+        return None
+
+    changed = False
+    edited_shared_skills: list[Skill] | None = None
+
+    if cat == "1":
+        if selected_arch_idx is None and working_preset.skills:
+            edited_shared_skills = [s.model_copy(deep=True) for s in working_preset.skills]
+            changed = _what_if_edit_skills(target_actor, edited_shared_skills)
+            if changed:
+                working_preset.skills = edited_shared_skills
+        else:
+            changed = _what_if_edit_skills(target_actor, target_actor.skills)
+    elif cat == "2":
+        changed = _what_if_edit_equipment(target_actor)
+    elif cat == "3":
+        changed = _what_if_edit_consumables(target_actor)
+
+    if not changed:
+        console.print("[dim]Отмена сценарного анализа.[/dim]")
+        return None
+
+    # Синхронизируем изменённый архетип с player / enemies_pool при совпадении имени
+    if selected_arch_idx is not None:
+        if working_preset.player.name == target_actor.name:
+            working_preset.player = target_actor.model_copy(deep=True)
+        for idx, pool_actor in enumerate(working_preset.enemies_pool):
+            if pool_actor.name == target_actor.name:
+                working_preset.enemies_pool[idx] = target_actor.model_copy(deep=True)
 
     save_choice = Prompt.ask(
         f"\n[bold yellow]Сохранить изменения в {_current_preset_path.name}?[/bold yellow] [dim][y/N][/dim]",
         default="n",
     )
     if save_choice.lower() == "y":
-        updated_preset = active_preset.model_copy(deep=True)
-        if updated_preset.skills:
-            updated_preset.skills = skills
-        else:
-            updated_preset.player.skills = skills
-        save_rules(updated_preset, _current_preset_path)
-        _current_preset = updated_preset
+        save_rules(working_preset, _current_preset_path)
+        _current_preset = working_preset
         console.print(
             f"  [green][OK][/green] Изменения сохранены в [cyan]{_current_preset_path.name}[/cyan]"
         )
@@ -1033,7 +1368,15 @@ def what_if_analysis() -> BalanceReport | None:
         console.print("  [dim][INFO] Изменения применяются только для текущего прогона.[/dim]")
 
     console.print("\n[bold]Запуск повторного стресс-тестирования...[/bold]\n")
-    return run_stress_test(skills=skills)
+    if selected_arch_idx is not None:
+        eval_preset = working_preset.model_copy(deep=True)
+        eval_preset.player = target_actor.model_copy(deep=True)
+        eval_preset.enemies_pool = [a.model_copy(deep=True) for a in working_preset.archetypes]
+        eval_preset.skills = []
+        return run_stress_test(preset=eval_preset)
+    if edited_shared_skills is not None:
+        return run_stress_test(preset=working_preset, skills=edited_shared_skills)
+    return run_stress_test(preset=working_preset)
 
 
 # =========================================================================

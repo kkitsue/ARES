@@ -1,14 +1,14 @@
 {
-  "name": "D&D 5e — Архетипы 5-го уровня (Экономика действий, ячеек и расходников)",
+  "name": "D&D 5e — Компендиум 8 архетипов (5-й уровень)",
   "combat_config": {
-    "max_turns": 30,
+    "max_turns": 40,
     "mp_regen": 0,
     "is_stochastic": true,
     "max_actions_per_turn": 2,
     "enable_map": false
   },
   "player": {
-    "name": "Воин (Мастер боя, 5 ур.)",
+    "name": "Воин — Мастер боя",
     "hp": 49,
     "max_hp": 49,
     "mp": 0,
@@ -19,22 +19,118 @@
     "save_bonus": 5,
     "attack_bonus": 7,
     "armor_soak": 0,
-    "resources": {
-      "action": 1,
-      "bonus_action": 1,
-      "superiority_dice": 4,
-      "second_wind": 1
-    },
-    "max_resources": {
-      "action": 1,
-      "bonus_action": 1,
-      "superiority_dice": 4,
-      "second_wind": 1
-    },
-    "resource_regen": {
-      "action": 1,
-      "bonus_action": 1
-    },
+    "skills": [
+      {
+        "name": "Серия ударов длинным мечом",
+        "cost": 0,
+        "damage": 19,
+        "cooldown": 0,
+        "skill_type": "Физ.",
+        "crit_chance": 0.05,
+        "damage_variance": 0.0,
+        "applied_effect": null,
+        "target_self": false,
+        "delivery_type": "attack_roll",
+        "dc": 14,
+        "half_on_save": true,
+        "resource_costs": {
+          "action": 1
+        },
+        "damage_formula": "2d8 + 8",
+        "resolution_type": "d20_over",
+        "resolution_params": {},
+        "tags": [
+          "attack",
+          "weapon"
+        ],
+        "heal_formula": null
+      },
+      {
+        "name": "Опрокидывающая атака",
+        "cost": 0,
+        "damage": 23,
+        "cooldown": 1,
+        "skill_type": "Физ.",
+        "crit_chance": 0.05,
+        "damage_variance": 0.0,
+        "applied_effect": {
+          "name": "Сбит с ног",
+          "effect_type": "Оглушение",
+          "value": 0,
+          "duration": 1
+        },
+        "target_self": false,
+        "delivery_type": "attack_roll",
+        "dc": 14,
+        "half_on_save": true,
+        "resource_costs": {
+          "action": 1,
+          "superiority_dice": 1
+        },
+        "damage_formula": "3d8 + 10",
+        "resolution_type": "d20_over",
+        "resolution_params": {},
+        "tags": [
+          "attack"
+        ],
+        "heal_formula": null
+      },
+      {
+        "name": "Точный пробивающий выпад",
+        "cost": 0,
+        "damage": 20,
+        "cooldown": 1,
+        "skill_type": "Физ.",
+        "crit_chance": 0.05,
+        "damage_variance": 0.0,
+        "applied_effect": {
+          "name": "Пробитая стойка",
+          "effect_type": "Срез брони",
+          "value": 3,
+          "duration": 2
+        },
+        "target_self": false,
+        "delivery_type": "attack_roll",
+        "dc": 14,
+        "half_on_save": true,
+        "resource_costs": {
+          "action": 1,
+          "superiority_dice": 1
+        },
+        "damage_formula": "2d8 + 1d8 + 8",
+        "resolution_type": "d20_over",
+        "resolution_params": {},
+        "tags": [
+          "attack"
+        ],
+        "heal_formula": null
+      },
+      {
+        "name": "Второе дыхание",
+        "cost": 0,
+        "damage": 0,
+        "cooldown": 0,
+        "skill_type": "Физ.",
+        "crit_chance": 0.05,
+        "damage_variance": 0.0,
+        "applied_effect": null,
+        "target_self": true,
+        "delivery_type": "auto",
+        "dc": 14,
+        "half_on_save": true,
+        "resource_costs": {
+          "bonus_action": 1,
+          "second_wind": 1
+        },
+        "damage_formula": null,
+        "resolution_type": "auto",
+        "resolution_params": {},
+        "tags": [
+          "heal"
+        ],
+        "heal_formula": "1d10 + 5"
+      }
+    ],
     "equipment": [
       {
         "name": "Латы",
@@ -62,6 +158,39 @@
         },
         "weapon_damage_formula": "2d8 + 10",
         "granted_skill": null
+      },
+      {
+        "name": "Кольцо тактика",
+        "slot": "accessory",
+        "stat_modifiers": {
+          "save_bonus": 1
+        },
+        "weapon_damage_formula": null,
+        "granted_skill": {
+          "name": "Всплеск действий: Выпад",
+          "cost": 0,
+          "damage": 14,
+          "cooldown": 3,
+          "skill_type": "Физ.",
+          "crit_chance": 0.05,
+          "damage_variance": 0.0,
+          "applied_effect": null,
+          "target_self": false,
+          "delivery_type": "attack_roll",
+          "dc": 14,
+          "half_on_save": true,
+          "resource_costs": {
+            "bonus_action": 1
+          },
+          "damage_formula": "1d8 + 5",
+          "resolution_type": "d20_over",
+          "resolution_params": {},
+          "tags": [
+            "attack",
+            "artifact"
+          ],
+          "heal_formula": null
+        }
       }
     ],
     "inventory": [
@@ -76,134 +205,89 @@
           "name": "Зелье лечения",
           "cost": 0,
           "damage": 0,
-          "damage_formula": null,
-          "heal_formula": "2d4 + 2",
           "cooldown": 0,
           "skill_type": "Маг.",
-          "tags": ["heal", "consumable"],
-          "crit_chance": 0.0,
+          "crit_chance": 0.05,
           "damage_variance": 0.0,
           "applied_effect": null,
           "target_self": true,
           "delivery_type": "auto",
-          "resolution_type": "auto",
-          "resolution_params": {},
+          "dc": 14,
+          "half_on_save": true,
           "resource_costs": {
             "bonus_action": 1
           },
-          "dc": 13,
-          "half_on_save": true
+          "damage_formula": null,
+          "resolution_type": "auto",
+          "resolution_params": {},
+          "tags": [
+            "heal",
+            "consumable"
+          ],
+          "heal_formula": "2d4 + 2"
         }
-      }
-    ],
-    "skills": [
-      {
-        "name": "Атака длинным мечом (Доп. атака)",
-        "cost": 0,
-        "damage": 17,
-        "damage_formula": "2d8 + 8",
-        "heal_formula": null,
-        "cooldown": 0,
-        "skill_type": "Физ.",
-        "tags": ["attack", "weapon"],
-        "crit_chance": 0.05,
-        "damage_variance": 0.0,
-        "applied_effect": null,
-        "target_self": false,
-        "delivery_type": "attack_roll",
-        "resolution_type": "d20_over",
-        "resolution_params": {},
-        "resource_costs": {
-          "action": 1
-        },
-        "dc": 13,
-        "half_on_save": true
       },
       {
-        "name": "Опрокидывающая атака",
-        "cost": 0,
-        "damage": 23,
-        "damage_formula": "3d8 + 10",
-        "heal_formula": null,
-        "cooldown": 1,
-        "skill_type": "Физ.",
-        "tags": ["attack"],
-        "crit_chance": 0.05,
-        "damage_variance": 0.0,
-        "applied_effect": {
-          "name": "Сбит с ног",
-          "effect_type": "Оглушение",
-          "value": 0,
-          "duration": 1
-        },
-        "target_self": false,
-        "delivery_type": "attack_roll",
-        "resolution_type": "d20_over",
-        "resolution_params": {},
-        "resource_costs": {
-          "action": 1,
-          "superiority_dice": 1
-        },
-        "dc": 15,
-        "half_on_save": true
-      },
-      {
-        "name": "Второе дыхание",
-        "cost": 0,
-        "damage": 0,
-        "damage_formula": null,
-        "heal_formula": "1d10 + 5",
-        "cooldown": 0,
-        "skill_type": "Физ.",
-        "tags": ["heal"],
-        "crit_chance": 0.0,
-        "damage_variance": 0.0,
-        "applied_effect": null,
-        "target_self": true,
-        "delivery_type": "auto",
-        "resolution_type": "auto",
-        "resolution_params": {},
-        "resource_costs": {
-          "bonus_action": 1,
-          "second_wind": 1
-        },
-        "dc": 13,
-        "half_on_save": true
-      },
-      {
-        "name": "Защитная стойка щитом",
-        "cost": 0,
-        "damage": 0,
-        "damage_formula": null,
-        "heal_formula": null,
-        "cooldown": 2,
-        "skill_type": "Физ.",
-        "tags": ["defense"],
-        "crit_chance": 0.0,
-        "damage_variance": 0.0,
-        "applied_effect": {
-          "name": "Блок щитом",
-          "effect_type": "Щит",
-          "value": 6,
-          "duration": 1
-        },
-        "target_self": true,
-        "delivery_type": "auto",
-        "resolution_type": "auto",
-        "resolution_params": {},
+        "name": "Зелье героизма",
+        "quantity": 1,
+        "max_quantity": 1,
         "resource_costs": {
           "bonus_action": 1
         },
-        "dc": 13,
-        "half_on_save": true
+        "effect_skill": {
+          "name": "Зелье героизма",
+          "cost": 0,
+          "damage": 0,
+          "cooldown": 0,
+          "skill_type": "Маг.",
+          "crit_chance": 0.05,
+          "damage_variance": 0.0,
+          "applied_effect": {
+            "name": "Героизм (врем. HP)",
+            "effect_type": "Щит",
+            "value": 12,
+            "duration": 3
+          },
+          "target_self": true,
+          "delivery_type": "auto",
+          "dc": 14,
+          "half_on_save": true,
+          "resource_costs": {
+            "bonus_action": 1
+          },
+          "damage_formula": null,
+          "resolution_type": "auto",
+          "resolution_params": {},
+          "tags": [
+            "buff",
+            "consumable"
+          ],
+          "heal_formula": null
+        }
       }
     ],
     "cooldowns": [],
     "active_effects": [],
-    "shield": 0
+    "shield": 0,
+    "resources": {
+      "action": 1,
+      "bonus_action": 1,
+      "superiority_dice": 4,
+      "second_wind": 1
+    },
+    "max_resources": {
+      "action": 1,
+      "bonus_action": 1,
+      "superiority_dice": 4,
+      "second_wind": 1
+    },
+    "resource_regen": {
+      "action": 1,
+      "bonus_action": 1
+    }
   },
   "enemy": {
-    "name": "Волшебник (Воплощение, 5 ур.)",
+    "name": "Волшебник — Воплощение",
     "hp": 34,
     "max_hp": 34,
     "mp": 0,
@@ -214,6 +298,304 @@
     "save_bonus": 4,
     "attack_bonus": 7,
     "armor_soak": 0,
+    "skills": [
+      {
+        "name": "Огненный снаряд",
+        "cost": 0,
+        "damage": 11,
+        "cooldown": 0,
+        "skill_type": "Маг.",
+        "crit_chance": 0.05,
+        "damage_variance": 0.0,
+        "applied_effect": null,
+        "target_self": false,
+        "delivery_type": "attack_roll",
+        "dc": 14,
+        "half_on_save": true,
+        "resource_costs": {
+          "action": 1
+        },
+        "damage_formula": "2d10",
+        "resolution_type": "d20_over",
+        "resolution_params": {},
+        "tags": [
+          "cantrip",
+          "spell",
+          "attack"
+        ],
+        "heal_formula": null
+      },
+      {
+        "name": "Волшебная стрела",
+        "cost": 0,
+        "damage": 10,
+        "cooldown": 0,
+        "skill_type": "Маг.",
+        "crit_chance": 0.05,
+        "damage_variance": 0.0,
+        "applied_effect": null,
+        "target_self": false,
+        "delivery_type": "auto",
+        "dc": 14,
+        "half_on_save": true,
+        "resource_costs": {
+          "action": 1,
+          "slot_1": 1
+        },
+        "damage_formula": "3d4 + 3",
+        "resolution_type": "auto",
+        "resolution_params": {},
+        "tags": [
+          "spell"
+        ],
+        "heal_formula": null
+      },
+      {
+        "name": "Опаляющий луч",
+        "cost": 0,
+        "damage": 21,
+        "cooldown": 0,
+        "skill_type": "Маг.",
+        "crit_chance": 0.05,
+        "damage_variance": 0.0,
+        "applied_effect": null,
+        "target_self": false,
+        "delivery_type": "attack_roll",
+        "dc": 14,
+        "half_on_save": true,
+        "resource_costs": {
+          "action": 1,
+          "slot_2": 1
+        },
+        "damage_formula": "6d6",
+        "resolution_type": "d20_over",
+        "resolution_params": {},
+        "tags": [
+          "spell",
+          "attack"
+        ],
+        "heal_formula": null
+      },
+      {
+        "name": "Огненный шар",
+        "cost": 0,
+        "damage": 28,
+        "cooldown": 0,
+        "skill_type": "Маг.",
+        "crit_chance": 0.05,
+        "damage_variance": 0.0,
+        "applied_effect": null,
+        "target_self": false,
+        "delivery_type": "saving_throw",
+        "dc": 15,
+        "half_on_save": true,
+        "resource_costs": {
+          "action": 1,
+          "slot_3": 1
+        },
+        "damage_formula": "8d6",
+        "resolution_type": "saving_throw",
+        "resolution_params": {},
+        "tags": [
+          "spell"
+        ],
+        "heal_formula": null
+      },
+      {
+        "name": "Щит",
+        "cost": 0,
+        "damage": 0,
+        "cooldown": 1,
+        "skill_type": "Маг.",
+        "crit_chance": 0.05,
+        "damage_variance": 0.0,
+        "applied_effect": {
+          "name": "Магический Щит",
+          "effect_type": "Щит",
+          "value": 14,
+          "duration": 1
+        },
+        "target_self": true,
+        "delivery_type": "auto",
+        "dc": 14,
+        "half_on_save": true,
+        "resource_costs": {
+          "bonus_action": 1,
+          "slot_1": 1
+        },
+        "damage_formula": null,
+        "resolution_type": "auto",
+        "resolution_params": {},
+        "tags": [
+          "spell",
+          "defense"
+        ],
+        "heal_formula": null
+      }
+    ],
+    "equipment": [
+      {
+        "name": "Мантия Доспеха мага",
+        "slot": "armor",
+        "stat_modifiers": {
+          "ac": 3
+        },
+        "weapon_damage_formula": null,
+        "granted_skill": null
+      },
+      {
+        "name": "Магический фокус +1",
+        "slot": "weapon",
+        "stat_modifiers": {
+          "attack_bonus": 1
+        },
+        "weapon_damage_formula": null,
+        "granted_skill": null
+      },
+      {
+        "name": "Жезл волшебных стрел",
+        "slot": "accessory",
+        "stat_modifiers": {
+          "save_bonus": 1
+        },
+        "weapon_damage_formula": null,
+        "granted_skill": {
+          "name": "Залп жезла стрел",
+          "cost": 0,
+          "damage": 10,
+          "cooldown": 2,
+          "skill_type": "Маг.",
+          "crit_chance": 0.05,
+          "damage_variance": 0.0,
+          "applied_effect": null,
+          "target_self": false,
+          "delivery_type": "auto",
+          "dc": 14,
+          "half_on_save": true,
+          "resource_costs": {
+            "action": 1
+          },
+          "damage_formula": "3d4 + 3",
+          "resolution_type": "auto",
+          "resolution_params": {},
+          "tags": [
+            "spell",
+            "artifact"
+          ],
+          "heal_formula": null
+        }
+      }
+    ],
+    "inventory": [
+      {
+        "name": "Свиток спешки",
+        "quantity": 1,
+        "max_quantity": 1,
+        "resource_costs": {
+          "action": 1
+        },
+        "effect_skill": {
+          "name": "Свиток спешки",
+          "cost": 0,
+          "damage": 0,
+          "cooldown": 0,
+          "skill_type": "Маг.",
+          "crit_chance": 0.05,
+          "damage_variance": 0.0,
+          "applied_effect": {
+            "name": "Спешка",
+            "effect_type": "Усиление атаки",
+            "value": 6,
+            "duration": 3
+          },
+          "target_self": true,
+          "delivery_type": "auto",
+          "dc": 14,
+          "half_on_save": true,
+          "resource_costs": {
+            "action": 1
+          },
+          "damage_formula": null,
+          "resolution_type": "auto",
+          "resolution_params": {},
+          "tags": [
+            "spell",
+            "buff",
+            "consumable"
+          ],
+          "heal_formula": null
+        }
+      },
+      {
+        "name": "Свиток конуса холода",
+        "quantity": 1,
+        "max_quantity": 1,
+        "resource_costs": {
+          "action": 1
+        },
+        "effect_skill": {
+          "name": "Свиток конуса холода",
+          "cost": 0,
+          "damage": 27,
+          "cooldown": 0,
+          "skill_type": "Маг.",
+          "crit_chance": 0.05,
+          "damage_variance": 0.0,
+          "applied_effect": null,
+          "target_self": false,
+          "delivery_type": "saving_throw",
+          "dc": 15,
+          "half_on_save": true,
+          "resource_costs": {
+            "action": 1
+          },
+          "damage_formula": "6d8",
+          "resolution_type": "saving_throw",
+          "resolution_params": {},
+          "tags": [
+            "spell",
+            "consumable"
+          ],
+          "heal_formula": null
+        }
+      },
+      {
+        "name": "Зелье лечения",
+        "quantity": 1,
+        "max_quantity": 1,
+        "resource_costs": {
+          "bonus_action": 1
+        },
+        "effect_skill": {
+          "name": "Зелье лечения",
+          "cost": 0,
+          "damage": 0,
+          "cooldown": 0,
+          "skill_type": "Маг.",
+          "crit_chance": 0.05,
+          "damage_variance": 0.0,
+          "applied_effect": null,
+          "target_self": true,
+          "delivery_type": "auto",
+          "dc": 14,
+          "half_on_save": true,
+          "resource_costs": {
+            "bonus_action": 1
+          },
+          "damage_formula": null,
+          "resolution_type": "auto",
+          "resolution_params": {},
+          "tags": [
+            "heal",
+            "consumable"
+          ],
+          "heal_formula": "2d4 + 2"
+        }
+      }
+    ],
+    "cooldowns": [],
+    "active_effects": [],
+    "shield": 0,
     "resources": {
       "action": 1,
       "bonus_action": 1,
@@ -231,223 +613,12 @@
     "resource_regen": {
       "action": 1,
       "bonus_action": 1
-    },
-    "equipment": [
-      {
-        "name": "Доспех мага (Мантия)",
-        "slot": "armor",
-        "stat_modifiers": {
-          "ac": 3
-        },
-        "weapon_damage_formula": null,
-        "granted_skill": null
-      },
-      {
-        "name": "Магический фокус +1",
-        "slot": "weapon",
-        "stat_modifiers": {
-          "attack_bonus": 1
-        },
-        "weapon_damage_formula": null,
-        "granted_skill": null
-      }
-    ],
-    "inventory": [
-      {
-        "name": "Свиток спешки",
-        "quantity": 1,
-        "max_quantity": 1,
-        "resource_costs": {
-          "action": 1
-        },
-        "effect_skill": {
-          "name": "Свиток спешки",
-          "cost": 0,
-          "damage": 0,
-          "damage_formula": null,
-          "heal_formula": null,
-          "cooldown": 0,
-          "skill_type": "Маг.",
-          "tags": ["spell", "consumable"],
-          "crit_chance": 0.0,
-          "damage_variance": 0.0,
-          "applied_effect": {
-            "name": "Спешка",
-            "effect_type": "Усиление атаки",
-            "value": 6,
-            "duration": 3
-          },
-          "target_self": true,
-          "delivery_type": "auto",
-          "resolution_type": "auto",
-          "resolution_params": {},
-          "resource_costs": {
-            "action": 1
-          },
-          "dc": 15,
-          "half_on_save": true
-        }
-      },
-      {
-        "name": "Зелье лечения",
-        "quantity": 1,
-        "max_quantity": 1,
-        "resource_costs": {
-          "bonus_action": 1
-        },
-        "effect_skill": {
-          "name": "Зелье лечения",
-          "cost": 0,
-          "damage": 0,
-          "damage_formula": null,
-          "heal_formula": "2d4 + 2",
-          "cooldown": 0,
-          "skill_type": "Маг.",
-          "tags": ["heal", "consumable"],
-          "crit_chance": 0.0,
-          "damage_variance": 0.0,
-          "applied_effect": null,
-          "target_self": true,
-          "delivery_type": "auto",
-          "resolution_type": "auto",
-          "resolution_params": {},
-          "resource_costs": {
-            "bonus_action": 1
-          },
-          "dc": 13,
-          "half_on_save": true
-        }
-      }
-    ],
-    "skills": [
-      {
-        "name": "Огненный снаряд",
-        "cost": 0,
-        "damage": 11,
-        "damage_formula": "2d10",
-        "heal_formula": null,
-        "cooldown": 0,
-        "skill_type": "Маг.",
-        "tags": ["cantrip", "spell", "attack"],
-        "crit_chance": 0.05,
-        "damage_variance": 0.0,
-        "applied_effect": null,
-        "target_self": false,
-        "delivery_type": "attack_roll",
-        "resolution_type": "d20_over",
-        "resolution_params": {},
-        "resource_costs": {
-          "action": 1
-        },
-        "dc": 15,
-        "half_on_save": true
-      },
-      {
-        "name": "Волшебная стрела",
-        "cost": 0,
-        "damage": 10,
-        "damage_formula": "3d4 + 3",
-        "heal_formula": null,
-        "cooldown": 0,
-        "skill_type": "Маг.",
-        "tags": ["spell"],
-        "crit_chance": 0.0,
-        "damage_variance": 0.0,
-        "applied_effect": null,
-        "target_self": false,
-        "delivery_type": "auto",
-        "resolution_type": "auto",
-        "resolution_params": {},
-        "resource_costs": {
-          "action": 1,
-          "slot_1": 1
-        },
-        "dc": 15,
-        "half_on_save": true
-      },
-      {
-        "name": "Опаляющий луч",
-        "cost": 0,
-        "damage": 21,
-        "damage_formula": "6d6",
-        "heal_formula": null,
-        "cooldown": 0,
-        "skill_type": "Маг.",
-        "tags": ["spell", "attack"],
-        "crit_chance": 0.05,
-        "damage_variance": 0.0,
-        "applied_effect": null,
-        "target_self": false,
-        "delivery_type": "attack_roll",
-        "resolution_type": "d20_over",
-        "resolution_params": {},
-        "resource_costs": {
-          "action": 1,
-          "slot_2": 1
-        },
-        "dc": 15,
-        "half_on_save": true
-      },
-      {
-        "name": "Огненный шар",
-        "cost": 0,
-        "damage": 28,
-        "damage_formula": "8d6",
-        "heal_formula": null,
-        "cooldown": 0,
-        "skill_type": "Маг.",
-        "tags": ["spell"],
-        "crit_chance": 0.0,
-        "damage_variance": 0.0,
-        "applied_effect": null,
-        "target_self": false,
-        "delivery_type": "saving_throw",
-        "resolution_type": "saving_throw",
-        "resolution_params": {},
-        "resource_costs": {
-          "action": 1,
-          "slot_3": 1
-        },
-        "dc": 15,
-        "half_on_save": true
-      },
-      {
-        "name": "Щит",
-        "cost": 0,
-        "damage": 0,
-        "damage_formula": null,
-        "heal_formula": null,
-        "cooldown": 1,
-        "skill_type": "Маг.",
-        "tags": ["spell", "defense"],
-        "crit_chance": 0.0,
-        "damage_variance": 0.0,
-        "applied_effect": {
-          "name": "Магический Щит",
-          "effect_type": "Щит",
-          "value": 14,
-          "duration": 1
-        },
-        "target_self": true,
-        "delivery_type": "auto",
-        "resolution_type": "auto",
-        "resolution_params": {},
-        "resource_costs": {
-          "bonus_action": 1,
-          "slot_1": 1
-        },
-        "dc": 15,
-        "half_on_save": true
-      }
-    ],
-    "cooldowns": [],
-    "active_effects": [],
-    "shield": 0
+    }
   },
   "skills": [],
   "enemies_pool": [
     {
-      "name": "Воин (Мастер боя, 5 ур.)",
+      "name": "Воин — Мастер боя",
       "hp": 49,
       "max_hp": 49,
       "mp": 0,
@@ -458,22 +629,118 @@
       "save_bonus": 5,
       "attack_bonus": 7,
       "armor_soak": 0,
-      "resources": {
-        "action": 1,
-        "bonus_action": 1,
-        "superiority_dice": 4,
-        "second_wind": 1
-      },
-      "max_resources": {
-        "action": 1,
-        "bonus_action": 1,
-        "superiority_dice": 4,
-        "second_wind": 1
-      },
-      "resource_regen": {
-        "action": 1,
-        "bonus_action": 1
-      },
+      "skills": [
+        {
+          "name": "Серия ударов длинным мечом",
+          "cost": 0,
+          "damage": 19,
+          "cooldown": 0,
+          "skill_type": "Физ.",
+          "crit_chance": 0.05,
+          "damage_variance": 0.0,
+          "applied_effect": null,
+          "target_self": false,
+          "delivery_type": "attack_roll",
+          "dc": 14,
+          "half_on_save": true,
+          "resource_costs": {
+            "action": 1
+          },
+          "damage_formula": "2d8 + 8",
+          "resolution_type": "d20_over",
+          "resolution_params": {},
+          "tags": [
+            "attack",
+            "weapon"
+          ],
+          "heal_formula": null
+        },
+        {
+          "name": "Опрокидывающая атака",
+          "cost": 0,
+          "damage": 23,
+          "cooldown": 1,
+          "skill_type": "Физ.",
+          "crit_chance": 0.05,
+          "damage_variance": 0.0,
+          "applied_effect": {
+            "name": "Сбит с ног",
+            "effect_type": "Оглушение",
+            "value": 0,
+            "duration": 1
+          },
+          "target_self": false,
+          "delivery_type": "attack_roll",
+          "dc": 14,
+          "half_on_save": true,
+          "resource_costs": {
+            "action": 1,
+            "superiority_dice": 1
+          },
+          "damage_formula": "3d8 + 10",
+          "resolution_type": "d20_over",
+          "resolution_params": {},
+          "tags": [
+            "attack"
+          ],
+          "heal_formula": null
+        },
+        {
+          "name": "Точный пробивающий выпад",
+          "cost": 0,
+          "damage": 20,
+          "cooldown": 1,
+          "skill_type": "Физ.",
+          "crit_chance": 0.05,
+          "damage_variance": 0.0,
+          "applied_effect": {
+            "name": "Пробитая стойка",
+            "effect_type": "Срез брони",
+            "value": 3,
+            "duration": 2
+          },
+          "target_self": false,
+          "delivery_type": "attack_roll",
+          "dc": 14,
+          "half_on_save": true,
+          "resource_costs": {
+            "action": 1,
+            "superiority_dice": 1
+          },
+          "damage_formula": "2d8 + 1d8 + 8",
+          "resolution_type": "d20_over",
+          "resolution_params": {},
+          "tags": [
+            "attack"
+          ],
+          "heal_formula": null
+        },
+        {
+          "name": "Второе дыхание",
+          "cost": 0,
+          "damage": 0,
+          "cooldown": 0,
+          "skill_type": "Физ.",
+          "crit_chance": 0.05,
+          "damage_variance": 0.0,
+          "applied_effect": null,
+          "target_self": true,
+          "delivery_type": "auto",
+          "dc": 14,
+          "half_on_save": true,
+          "resource_costs": {
+            "bonus_action": 1,
+            "second_wind": 1
+          },
+          "damage_formula": null,
+          "resolution_type": "auto",
+          "resolution_params": {},
+          "tags": [
+            "heal"
+          ],
+          "heal_formula": "1d10 + 5"
+        }
+      ],
       "equipment": [
         {
           "name": "Латы",
@@ -501,6 +768,39 @@
           },
           "weapon_damage_formula": "2d8 + 10",
           "granted_skill": null
+        },
+        {
+          "name": "Кольцо тактика",
+          "slot": "accessory",
+          "stat_modifiers": {
+            "save_bonus": 1
+          },
+          "weapon_damage_formula": null,
+          "granted_skill": {
+            "name": "Всплеск действий: Выпад",
+            "cost": 0,
+            "damage": 14,
+            "cooldown": 3,
+            "skill_type": "Физ.",
+            "crit_chance": 0.05,
+            "damage_variance": 0.0,
+            "applied_effect": null,
+            "target_self": false,
+            "delivery_type": "attack_roll",
+            "dc": 14,
+            "half_on_save": true,
+            "resource_costs": {
+              "bonus_action": 1
+            },
+            "damage_formula": "1d8 + 5",
+            "resolution_type": "d20_over",
+            "resolution_params": {},
+            "tags": [
+              "attack",
+              "artifact"
+            ],
+            "heal_formula": null
+          }
         }
       ],
       "inventory": [
@@ -515,134 +815,1184 @@
             "name": "Зелье лечения",
             "cost": 0,
             "damage": 0,
-            "damage_formula": null,
-            "heal_formula": "2d4 + 2",
             "cooldown": 0,
             "skill_type": "Маг.",
-            "tags": ["heal", "consumable"],
-            "crit_chance": 0.0,
+            "crit_chance": 0.05,
             "damage_variance": 0.0,
             "applied_effect": null,
             "target_self": true,
             "delivery_type": "auto",
-            "resolution_type": "auto",
-            "resolution_params": {},
+            "dc": 14,
+            "half_on_save": true,
             "resource_costs": {
               "bonus_action": 1
             },
-            "dc": 13,
-            "half_on_save": true
+            "damage_formula": null,
+            "resolution_type": "auto",
+            "resolution_params": {},
+            "tags": [
+              "heal",
+              "consumable"
+            ],
+            "heal_formula": "2d4 + 2"
+          }
+        },
+        {
+          "name": "Зелье героизма",
+          "quantity": 1,
+          "max_quantity": 1,
+          "resource_costs": {
+            "bonus_action": 1
+          },
+          "effect_skill": {
+            "name": "Зелье героизма",
+            "cost": 0,
+            "damage": 0,
+            "cooldown": 0,
+            "skill_type": "Маг.",
+            "crit_chance": 0.05,
+            "damage_variance": 0.0,
+            "applied_effect": {
+              "name": "Героизм (врем. HP)",
+              "effect_type": "Щит",
+              "value": 12,
+              "duration": 3
+            },
+            "target_self": true,
+            "delivery_type": "auto",
+            "dc": 14,
+            "half_on_save": true,
+            "resource_costs": {
+              "bonus_action": 1
+            },
+            "damage_formula": null,
+            "resolution_type": "auto",
+            "resolution_params": {},
+            "tags": [
+              "buff",
+              "consumable"
+            ],
+            "heal_formula": null
           }
         }
       ],
+      "cooldowns": [],
+      "active_effects": [],
+      "shield": 0,
+      "resources": {
+        "action": 1,
+        "bonus_action": 1,
+        "superiority_dice": 4,
+        "second_wind": 1
+      },
+      "max_resources": {
+        "action": 1,
+        "bonus_action": 1,
+        "superiority_dice": 4,
+        "second_wind": 1
+      },
+      "resource_regen": {
+        "action": 1,
+        "bonus_action": 1
+      }
+    },
+    {
+      "name": "Варвар — Берсерк",
+      "hp": 58,
+      "max_hp": 58,
+      "mp": 0,
+      "max_mp": 0,
+      "attack": 0,
+      "defense": 0,
+      "ac": 14,
+      "save_bonus": 4,
+      "attack_bonus": 7,
+      "armor_soak": 1,
       "skills": [
         {
-          "name": "Атака длинным мечом (Доп. атака)",
+          "name": "Безрассудная атака секирой",
           "cost": 0,
-          "damage": 17,
-          "damage_formula": "2d8 + 8",
-          "heal_formula": null,
+          "damage": 23,
           "cooldown": 0,
           "skill_type": "Физ.",
-          "tags": ["attack", "weapon"],
           "crit_chance": 0.05,
           "damage_variance": 0.0,
           "applied_effect": null,
           "target_self": false,
           "delivery_type": "attack_roll",
-          "resolution_type": "d20_over",
-          "resolution_params": {},
+          "dc": 14,
+          "half_on_save": true,
           "resource_costs": {
             "action": 1
           },
-          "dc": 13,
-          "half_on_save": true
+          "damage_formula": "2d12 + 8",
+          "resolution_type": "d20_over",
+          "resolution_params": {},
+          "tags": [
+            "attack",
+            "weapon"
+          ],
+          "heal_formula": null
         },
         {
-          "name": "Опрокидывающая атака",
+          "name": "Ярость берсерка",
           "cost": 0,
-          "damage": 23,
-          "damage_formula": "3d8 + 10",
-          "heal_formula": null,
-          "cooldown": 1,
+          "damage": 0,
+          "cooldown": 3,
           "skill_type": "Физ.",
-          "tags": ["attack"],
           "crit_chance": 0.05,
           "damage_variance": 0.0,
           "applied_effect": {
-            "name": "Сбит с ног",
+            "name": "Ярость (+4 урон)",
+            "effect_type": "Усиление атаки",
+            "value": 4,
+            "duration": 3
+          },
+          "target_self": true,
+          "delivery_type": "auto",
+          "dc": 14,
+          "half_on_save": true,
+          "resource_costs": {
+            "bonus_action": 1,
+            "rage": 1
+          },
+          "damage_formula": null,
+          "resolution_type": "auto",
+          "resolution_params": {},
+          "tags": [
+            "buff"
+          ],
+          "heal_formula": null
+        },
+        {
+          "name": "Сокрушительный удар ярости",
+          "cost": 0,
+          "damage": 26,
+          "cooldown": 2,
+          "skill_type": "Физ.",
+          "crit_chance": 0.05,
+          "damage_variance": 0.0,
+          "applied_effect": {
+            "name": "Расколотый доспех",
+            "effect_type": "Срез брони",
+            "value": 3,
+            "duration": 2
+          },
+          "target_self": false,
+          "delivery_type": "attack_roll",
+          "dc": 14,
+          "half_on_save": true,
+          "resource_costs": {
+            "action": 1,
+            "rage": 1
+          },
+          "damage_formula": "2d12 + 12",
+          "resolution_type": "d20_over",
+          "resolution_params": {},
+          "tags": [
+            "attack"
+          ],
+          "heal_formula": null
+        },
+        {
+          "name": "Устрашающий рёв",
+          "cost": 0,
+          "damage": 0,
+          "cooldown": 2,
+          "skill_type": "Физ.",
+          "crit_chance": 0.05,
+          "damage_variance": 0.0,
+          "applied_effect": {
+            "name": "Прилив адреналина",
+            "effect_type": "Щит",
+            "value": 10,
+            "duration": 1
+          },
+          "target_self": true,
+          "delivery_type": "auto",
+          "dc": 14,
+          "half_on_save": true,
+          "resource_costs": {
+            "bonus_action": 1
+          },
+          "damage_formula": null,
+          "resolution_type": "auto",
+          "resolution_params": {},
+          "tags": [
+            "defense"
+          ],
+          "heal_formula": null
+        }
+      ],
+      "equipment": [
+        {
+          "name": "Двуручная секира +1",
+          "slot": "weapon",
+          "stat_modifiers": {
+            "attack_bonus": 1
+          },
+          "weapon_damage_formula": "2d12 + 10",
+          "granted_skill": null
+        },
+        {
+          "name": "Пояс холмового великана",
+          "slot": "armor",
+          "stat_modifiers": {
+            "ac": 2,
+            "max_hp": 8,
+            "armor_soak": 2
+          },
+          "weapon_damage_formula": null,
+          "granted_skill": null
+        },
+        {
+          "name": "Амулет первобытной ярости",
+          "slot": "accessory",
+          "stat_modifiers": {
+            "save_bonus": 1
+          },
+          "weapon_damage_formula": null,
+          "granted_skill": null
+        }
+      ],
+      "inventory": [
+        {
+          "name": "Зелье высшего лечения",
+          "quantity": 1,
+          "max_quantity": 1,
+          "resource_costs": {
+            "bonus_action": 1
+          },
+          "effect_skill": {
+            "name": "Зелье высшего лечения",
+            "cost": 0,
+            "damage": 0,
+            "cooldown": 0,
+            "skill_type": "Маг.",
+            "crit_chance": 0.05,
+            "damage_variance": 0.0,
+            "applied_effect": null,
+            "target_self": true,
+            "delivery_type": "auto",
+            "dc": 14,
+            "half_on_save": true,
+            "resource_costs": {
+              "bonus_action": 1
+            },
+            "damage_formula": null,
+            "resolution_type": "auto",
+            "resolution_params": {},
+            "tags": [
+              "heal",
+              "consumable"
+            ],
+            "heal_formula": "4d4 + 4"
+          }
+        },
+        {
+          "name": "Эликсир каменной кожи",
+          "quantity": 1,
+          "max_quantity": 1,
+          "resource_costs": {
+            "bonus_action": 1
+          },
+          "effect_skill": {
+            "name": "Эликсир каменной кожи",
+            "cost": 0,
+            "damage": 0,
+            "cooldown": 0,
+            "skill_type": "Маг.",
+            "crit_chance": 0.05,
+            "damage_variance": 0.0,
+            "applied_effect": {
+              "name": "Каменная кожа",
+              "effect_type": "Щит",
+              "value": 15,
+              "duration": 2
+            },
+            "target_self": true,
+            "delivery_type": "auto",
+            "dc": 14,
+            "half_on_save": true,
+            "resource_costs": {
+              "bonus_action": 1
+            },
+            "damage_formula": null,
+            "resolution_type": "auto",
+            "resolution_params": {},
+            "tags": [
+              "defense",
+              "consumable"
+            ],
+            "heal_formula": null
+          }
+        }
+      ],
+      "cooldowns": [],
+      "active_effects": [],
+      "shield": 0,
+      "resources": {
+        "action": 1,
+        "bonus_action": 1,
+        "rage": 3
+      },
+      "max_resources": {
+        "action": 1,
+        "bonus_action": 1,
+        "rage": 3
+      },
+      "resource_regen": {
+        "action": 1,
+        "bonus_action": 1
+      }
+    },
+    {
+      "name": "Паладин — Клятва Мести",
+      "hp": 46,
+      "max_hp": 46,
+      "mp": 0,
+      "max_mp": 0,
+      "attack": 0,
+      "defense": 0,
+      "ac": 10,
+      "save_bonus": 6,
+      "attack_bonus": 7,
+      "armor_soak": 0,
+      "skills": [
+        {
+          "name": "Удар священным молотом",
+          "cost": 0,
+          "damage": 18,
+          "cooldown": 0,
+          "skill_type": "Физ.",
+          "crit_chance": 0.05,
+          "damage_variance": 0.0,
+          "applied_effect": null,
+          "target_self": false,
+          "delivery_type": "attack_roll",
+          "dc": 14,
+          "half_on_save": true,
+          "resource_costs": {
+            "action": 1
+          },
+          "damage_formula": "2d8 + 8",
+          "resolution_type": "d20_over",
+          "resolution_params": {},
+          "tags": [
+            "attack",
+            "weapon"
+          ],
+          "heal_formula": null
+        },
+        {
+          "name": "Божественная кара (1-й круг)",
+          "cost": 0,
+          "damage": 26,
+          "cooldown": 0,
+          "skill_type": "Маг.",
+          "crit_chance": 0.05,
+          "damage_variance": 0.0,
+          "applied_effect": null,
+          "target_self": false,
+          "delivery_type": "attack_roll",
+          "dc": 14,
+          "half_on_save": true,
+          "resource_costs": {
+            "action": 1,
+            "slot_1": 1
+          },
+          "damage_formula": "4d8 + 8",
+          "resolution_type": "d20_over",
+          "resolution_params": {},
+          "tags": [
+            "attack",
+            "spell"
+          ],
+          "heal_formula": null
+        },
+        {
+          "name": "Кара возмездия (2-й круг)",
+          "cost": 0,
+          "damage": 31,
+          "cooldown": 1,
+          "skill_type": "Маг.",
+          "crit_chance": 0.05,
+          "damage_variance": 0.0,
+          "applied_effect": {
+            "name": "Ошеломлён карой",
             "effect_type": "Оглушение",
             "value": 0,
             "duration": 1
           },
           "target_self": false,
           "delivery_type": "attack_roll",
-          "resolution_type": "d20_over",
-          "resolution_params": {},
+          "dc": 14,
+          "half_on_save": true,
           "resource_costs": {
             "action": 1,
-            "superiority_dice": 1
+            "slot_2": 1
           },
-          "dc": 15,
-          "half_on_save": true
+          "damage_formula": "5d8 + 8",
+          "resolution_type": "d20_over",
+          "resolution_params": {},
+          "tags": [
+            "attack",
+            "spell"
+          ],
+          "heal_formula": null
         },
         {
-          "name": "Второе дыхание",
+          "name": "Обет вражды",
           "cost": 0,
           "damage": 0,
+          "cooldown": 3,
+          "skill_type": "Маг.",
+          "crit_chance": 0.05,
+          "damage_variance": 0.0,
+          "applied_effect": {
+            "name": "Клятва Мести",
+            "effect_type": "Усиление атаки",
+            "value": 5,
+            "duration": 3
+          },
+          "target_self": true,
+          "delivery_type": "auto",
+          "dc": 14,
+          "half_on_save": true,
+          "resource_costs": {
+            "bonus_action": 1,
+            "channel_divinity": 1
+          },
           "damage_formula": null,
-          "heal_formula": "1d10 + 5",
-          "cooldown": 0,
-          "skill_type": "Физ.",
-          "tags": ["heal"],
-          "crit_chance": 0.0,
+          "resolution_type": "auto",
+          "resolution_params": {},
+          "tags": [
+            "buff"
+          ],
+          "heal_formula": null
+        },
+        {
+          "name": "Наложение рук",
+          "cost": 0,
+          "damage": 0,
+          "cooldown": 3,
+          "skill_type": "Маг.",
+          "crit_chance": 0.05,
           "damage_variance": 0.0,
           "applied_effect": null,
           "target_self": true,
           "delivery_type": "auto",
+          "dc": 14,
+          "half_on_save": true,
+          "resource_costs": {
+            "action": 1,
+            "slot_1": 1
+          },
+          "damage_formula": null,
           "resolution_type": "auto",
           "resolution_params": {},
-          "resource_costs": {
-            "bonus_action": 1,
-            "second_wind": 1
+          "tags": [
+            "heal"
+          ],
+          "heal_formula": "3d8 + 5"
+        }
+      ],
+      "equipment": [
+        {
+          "name": "Священные латы",
+          "slot": "armor",
+          "stat_modifiers": {
+            "ac": 8
           },
-          "dc": 13,
-          "half_on_save": true
+          "weapon_damage_formula": null,
+          "granted_skill": null
         },
         {
-          "name": "Защитная стойка щитом",
-          "cost": 0,
-          "damage": 0,
-          "damage_formula": null,
-          "heal_formula": null,
-          "cooldown": 2,
-          "skill_type": "Физ.",
-          "tags": ["defense"],
-          "crit_chance": 0.0,
-          "damage_variance": 0.0,
-          "applied_effect": {
-            "name": "Блок щитом",
-            "effect_type": "Щит",
-            "value": 6,
-            "duration": 1
+          "name": "Щит Клятвы",
+          "slot": "accessory",
+          "stat_modifiers": {
+            "ac": 2,
+            "save_bonus": 1
           },
-          "target_self": true,
-          "delivery_type": "auto",
-          "resolution_type": "auto",
-          "resolution_params": {},
+          "weapon_damage_formula": null,
+          "granted_skill": null
+        },
+        {
+          "name": "Боевой молот +1",
+          "slot": "weapon",
+          "stat_modifiers": {
+            "attack_bonus": 1
+          },
+          "weapon_damage_formula": "2d8 + 9",
+          "granted_skill": null
+        }
+      ],
+      "inventory": [
+        {
+          "name": "Зелье лечения",
+          "quantity": 2,
+          "max_quantity": 2,
           "resource_costs": {
             "bonus_action": 1
           },
-          "dc": 13,
-          "half_on_save": true
+          "effect_skill": {
+            "name": "Зелье лечения",
+            "cost": 0,
+            "damage": 0,
+            "cooldown": 0,
+            "skill_type": "Маг.",
+            "crit_chance": 0.05,
+            "damage_variance": 0.0,
+            "applied_effect": null,
+            "target_self": true,
+            "delivery_type": "auto",
+            "dc": 14,
+            "half_on_save": true,
+            "resource_costs": {
+              "bonus_action": 1
+            },
+            "damage_formula": null,
+            "resolution_type": "auto",
+            "resolution_params": {},
+            "tags": [
+              "heal",
+              "consumable"
+            ],
+            "heal_formula": "2d4 + 2"
+          }
+        },
+        {
+          "name": "Фляга святой воды",
+          "quantity": 2,
+          "max_quantity": 2,
+          "resource_costs": {
+            "bonus_action": 1
+          },
+          "effect_skill": {
+            "name": "Фляга святой воды",
+            "cost": 0,
+            "damage": 7,
+            "cooldown": 0,
+            "skill_type": "Маг.",
+            "crit_chance": 0.05,
+            "damage_variance": 0.0,
+            "applied_effect": null,
+            "target_self": false,
+            "delivery_type": "saving_throw",
+            "dc": 14,
+            "half_on_save": true,
+            "resource_costs": {
+              "bonus_action": 1
+            },
+            "damage_formula": "2d6",
+            "resolution_type": "saving_throw",
+            "resolution_params": {},
+            "tags": [
+              "consumable"
+            ],
+            "heal_formula": null
+          }
         }
       ],
       "cooldowns": [],
       "active_effects": [],
-      "shield": 0
+      "shield": 0,
+      "resources": {
+        "action": 1,
+        "bonus_action": 1,
+        "slot_1": 4,
+        "slot_2": 2,
+        "channel_divinity": 1
+      },
+      "max_resources": {
+        "action": 1,
+        "bonus_action": 1,
+        "slot_1": 4,
+        "slot_2": 2,
+        "channel_divinity": 1
+      },
+      "resource_regen": {
+        "action": 1,
+        "bonus_action": 1
+      }
     },
     {
-      "name": "Волшебник (Воплощение, 5 ур.)",
+      "name": "Плут — Ассасин",
+      "hp": 38,
+      "max_hp": 38,
+      "mp": 0,
+      "max_mp": 0,
+      "attack": 0,
+      "defense": 0,
+      "ac": 14,
+      "save_bonus": 5,
+      "attack_bonus": 7,
+      "armor_soak": 0,
+      "skills": [
+        {
+          "name": "Рапира и Скрытая атака",
+          "cost": 0,
+          "damage": 19,
+          "cooldown": 0,
+          "skill_type": "Физ.",
+          "crit_chance": 0.05,
+          "damage_variance": 0.0,
+          "applied_effect": null,
+          "target_self": false,
+          "delivery_type": "attack_roll",
+          "dc": 14,
+          "half_on_save": true,
+          "resource_costs": {
+            "action": 1
+          },
+          "damage_formula": "1d8 + 3d6 + 4",
+          "resolution_type": "d20_over",
+          "resolution_params": {},
+          "tags": [
+            "attack",
+            "weapon",
+            "agile"
+          ],
+          "heal_formula": null
+        },
+        {
+          "name": "Коварный выпад по сухожилиям",
+          "cost": 0,
+          "damage": 15,
+          "cooldown": 2,
+          "skill_type": "Физ.",
+          "crit_chance": 0.05,
+          "damage_variance": 0.0,
+          "applied_effect": {
+            "name": "Раскрытая защита",
+            "effect_type": "Срез брони",
+            "value": 3,
+            "duration": 2
+          },
+          "target_self": false,
+          "delivery_type": "attack_roll",
+          "dc": 14,
+          "half_on_save": true,
+          "resource_costs": {
+            "action": 1
+          },
+          "damage_formula": "1d8 + 2d6 + 4",
+          "resolution_type": "d20_over",
+          "resolution_params": {},
+          "tags": [
+            "attack"
+          ],
+          "heal_formula": null
+        },
+        {
+          "name": "Хитрое действие (Уход)",
+          "cost": 0,
+          "damage": 0,
+          "cooldown": 1,
+          "skill_type": "Физ.",
+          "crit_chance": 0.05,
+          "damage_variance": 0.0,
+          "applied_effect": {
+            "name": "Невероятное уклонение",
+            "effect_type": "Щит",
+            "value": 10,
+            "duration": 1
+          },
+          "target_self": true,
+          "delivery_type": "auto",
+          "dc": 14,
+          "half_on_save": true,
+          "resource_costs": {
+            "bonus_action": 1
+          },
+          "damage_formula": null,
+          "resolution_type": "auto",
+          "resolution_params": {},
+          "tags": [
+            "defense"
+          ],
+          "heal_formula": null
+        },
+        {
+          "name": "Меткий бросок кинжала",
+          "cost": 0,
+          "damage": 17,
+          "cooldown": 1,
+          "skill_type": "Физ.",
+          "crit_chance": 0.05,
+          "damage_variance": 0.0,
+          "applied_effect": null,
+          "target_self": false,
+          "delivery_type": "attack_roll",
+          "dc": 14,
+          "half_on_save": true,
+          "resource_costs": {
+            "action": 1
+          },
+          "damage_formula": "1d4 + 3d6 + 4",
+          "resolution_type": "d20_over",
+          "resolution_params": {},
+          "tags": [
+            "attack",
+            "agile"
+          ],
+          "heal_formula": null
+        }
+      ],
+      "equipment": [
+        {
+          "name": "Клепаная кожа +1",
+          "slot": "armor",
+          "stat_modifiers": {
+            "ac": 3
+          },
+          "weapon_damage_formula": null,
+          "granted_skill": null
+        },
+        {
+          "name": "Искусная рапира +1",
+          "slot": "weapon",
+          "stat_modifiers": {
+            "attack_bonus": 1
+          },
+          "weapon_damage_formula": "1d8 + 3d6 + 4",
+          "granted_skill": null
+        },
+        {
+          "name": "Плащ теней",
+          "slot": "accessory",
+          "stat_modifiers": {
+            "save_bonus": 2
+          },
+          "weapon_damage_formula": null,
+          "granted_skill": {
+            "name": "Теневой укол",
+            "cost": 0,
+            "damage": 11,
+            "cooldown": 2,
+            "skill_type": "Физ.",
+            "crit_chance": 0.05,
+            "damage_variance": 0.0,
+            "applied_effect": null,
+            "target_self": false,
+            "delivery_type": "attack_roll",
+            "dc": 14,
+            "half_on_save": true,
+            "resource_costs": {
+              "bonus_action": 1
+            },
+            "damage_formula": "1d6 + 2d4 + 3",
+            "resolution_type": "d20_over",
+            "resolution_params": {},
+            "tags": [
+              "attack",
+              "agile",
+              "artifact"
+            ],
+            "heal_formula": null
+          }
+        }
+      ],
+      "inventory": [
+        {
+          "name": "Яд виверны",
+          "quantity": 1,
+          "max_quantity": 1,
+          "resource_costs": {
+            "bonus_action": 1
+          },
+          "effect_skill": {
+            "name": "Яд виверны",
+            "cost": 0,
+            "damage": 10,
+            "cooldown": 0,
+            "skill_type": "Физ.",
+            "crit_chance": 0.05,
+            "damage_variance": 0.0,
+            "applied_effect": {
+              "name": "Нейротоксин виверны",
+              "effect_type": "ДоТ (периодический урон)",
+              "value": 7,
+              "duration": 3
+            },
+            "target_self": false,
+            "delivery_type": "saving_throw",
+            "dc": 15,
+            "half_on_save": true,
+            "resource_costs": {
+              "bonus_action": 1
+            },
+            "damage_formula": "3d6",
+            "resolution_type": "saving_throw",
+            "resolution_params": {},
+            "tags": [
+              "consumable"
+            ],
+            "heal_formula": null
+          }
+        },
+        {
+          "name": "Флакон яда",
+          "quantity": 2,
+          "max_quantity": 2,
+          "resource_costs": {
+            "bonus_action": 1
+          },
+          "effect_skill": {
+            "name": "Флакон яда",
+            "cost": 0,
+            "damage": 2,
+            "cooldown": 0,
+            "skill_type": "Физ.",
+            "crit_chance": 0.05,
+            "damage_variance": 0.0,
+            "applied_effect": {
+              "name": "Токсин ассасина",
+              "effect_type": "ДоТ (периодический урон)",
+              "value": 5,
+              "duration": 3
+            },
+            "target_self": false,
+            "delivery_type": "saving_throw",
+            "dc": 13,
+            "half_on_save": true,
+            "resource_costs": {
+              "bonus_action": 1
+            },
+            "damage_formula": "1d4",
+            "resolution_type": "saving_throw",
+            "resolution_params": {},
+            "tags": [
+              "consumable"
+            ],
+            "heal_formula": null
+          }
+        },
+        {
+          "name": "Зелье лечения",
+          "quantity": 1,
+          "max_quantity": 1,
+          "resource_costs": {
+            "bonus_action": 1
+          },
+          "effect_skill": {
+            "name": "Зелье лечения",
+            "cost": 0,
+            "damage": 0,
+            "cooldown": 0,
+            "skill_type": "Маг.",
+            "crit_chance": 0.05,
+            "damage_variance": 0.0,
+            "applied_effect": null,
+            "target_self": true,
+            "delivery_type": "auto",
+            "dc": 14,
+            "half_on_save": true,
+            "resource_costs": {
+              "bonus_action": 1
+            },
+            "damage_formula": null,
+            "resolution_type": "auto",
+            "resolution_params": {},
+            "tags": [
+              "heal",
+              "consumable"
+            ],
+            "heal_formula": "2d4 + 2"
+          }
+        }
+      ],
+      "cooldowns": [],
+      "active_effects": [],
+      "shield": 0,
+      "resources": {
+        "action": 1,
+        "bonus_action": 1
+      },
+      "max_resources": {
+        "action": 1,
+        "bonus_action": 1
+      },
+      "resource_regen": {
+        "action": 1,
+        "bonus_action": 1
+      }
+    },
+    {
+      "name": "Монах — Открытая Ладонь",
+      "hp": 40,
+      "max_hp": 40,
+      "mp": 0,
+      "max_mp": 0,
+      "attack": 0,
+      "defense": 0,
+      "ac": 16,
+      "save_bonus": 5,
+      "attack_bonus": 7,
+      "armor_soak": 0,
+      "skills": [
+        {
+          "name": "Серия ударов посохом",
+          "cost": 0,
+          "damage": 17,
+          "cooldown": 0,
+          "skill_type": "Физ.",
+          "crit_chance": 0.05,
+          "damage_variance": 0.0,
+          "applied_effect": null,
+          "target_self": false,
+          "delivery_type": "attack_roll",
+          "dc": 14,
+          "half_on_save": true,
+          "resource_costs": {
+            "action": 1
+          },
+          "damage_formula": "2d8 + 7",
+          "resolution_type": "d20_over",
+          "resolution_params": {},
+          "tags": [
+            "attack",
+            "weapon",
+            "agile"
+          ],
+          "heal_formula": null
+        },
+        {
+          "name": "Шквал ударов (Открытая ладонь)",
+          "cost": 0,
+          "damage": 15,
+          "cooldown": 0,
+          "skill_type": "Физ.",
+          "crit_chance": 0.05,
+          "damage_variance": 0.0,
+          "applied_effect": null,
+          "target_self": false,
+          "delivery_type": "attack_roll",
+          "dc": 14,
+          "half_on_save": true,
+          "resource_costs": {
+            "bonus_action": 1,
+            "ki": 1
+          },
+          "damage_formula": "2d6 + 8",
+          "resolution_type": "d20_over",
+          "resolution_params": {},
+          "tags": [
+            "attack",
+            "agile"
+          ],
+          "heal_formula": null
+        },
+        {
+          "name": "Ошеломляющий удар",
+          "cost": 0,
+          "damage": 17,
+          "cooldown": 1,
+          "skill_type": "Физ.",
+          "crit_chance": 0.05,
+          "damage_variance": 0.0,
+          "applied_effect": {
+            "name": "Ошеломление ци",
+            "effect_type": "Оглушение",
+            "value": 0,
+            "duration": 1
+          },
+          "target_self": false,
+          "delivery_type": "attack_roll",
+          "dc": 14,
+          "half_on_save": true,
+          "resource_costs": {
+            "action": 1,
+            "ki": 1
+          },
+          "damage_formula": "2d8 + 8",
+          "resolution_type": "d20_over",
+          "resolution_params": {},
+          "tags": [
+            "attack"
+          ],
+          "heal_formula": null
+        },
+        {
+          "name": "Терпеливая оборона",
+          "cost": 0,
+          "damage": 0,
+          "cooldown": 1,
+          "skill_type": "Физ.",
+          "crit_chance": 0.05,
+          "damage_variance": 0.0,
+          "applied_effect": {
+            "name": "Стойка уклонения",
+            "effect_type": "Щит",
+            "value": 12,
+            "duration": 1
+          },
+          "target_self": true,
+          "delivery_type": "auto",
+          "dc": 14,
+          "half_on_save": true,
+          "resource_costs": {
+            "bonus_action": 1,
+            "ki": 1
+          },
+          "damage_formula": null,
+          "resolution_type": "auto",
+          "resolution_params": {},
+          "tags": [
+            "defense"
+          ],
+          "heal_formula": null
+        },
+        {
+          "name": "Целостность тела",
+          "cost": 0,
+          "damage": 0,
+          "cooldown": 3,
+          "skill_type": "Физ.",
+          "crit_chance": 0.05,
+          "damage_variance": 0.0,
+          "applied_effect": null,
+          "target_self": true,
+          "delivery_type": "auto",
+          "dc": 14,
+          "half_on_save": true,
+          "resource_costs": {
+            "action": 1,
+            "ki": 2
+          },
+          "damage_formula": null,
+          "resolution_type": "auto",
+          "resolution_params": {},
+          "tags": [
+            "heal"
+          ],
+          "heal_formula": "2d8 + 6"
+        }
+      ],
+      "equipment": [
+        {
+          "name": "Наручи защиты",
+          "slot": "armor",
+          "stat_modifiers": {
+            "ac": 2
+          },
+          "weapon_damage_formula": null,
+          "granted_skill": null
+        },
+        {
+          "name": "Боевой посох +1",
+          "slot": "weapon",
+          "stat_modifiers": {
+            "attack_bonus": 1
+          },
+          "weapon_damage_formula": "2d8 + 8",
+          "granted_skill": null
+        },
+        {
+          "name": "Чётки фокусировки ци",
+          "slot": "accessory",
+          "stat_modifiers": {
+            "ki": 1,
+            "save_bonus": 1
+          },
+          "weapon_damage_formula": null,
+          "granted_skill": null
+        }
+      ],
+      "inventory": [
+        {
+          "name": "Эликсир ци",
+          "quantity": 2,
+          "max_quantity": 2,
+          "resource_costs": {
+            "bonus_action": 1
+          },
+          "effect_skill": {
+            "name": "Эликсир ци",
+            "cost": 0,
+            "damage": 0,
+            "cooldown": 0,
+            "skill_type": "Маг.",
+            "crit_chance": 0.05,
+            "damage_variance": 0.0,
+            "applied_effect": {
+              "name": "Поток ци",
+              "effect_type": "Усиление атаки",
+              "value": 4,
+              "duration": 2
+            },
+            "target_self": true,
+            "delivery_type": "auto",
+            "dc": 14,
+            "half_on_save": true,
+            "resource_costs": {
+              "bonus_action": 1
+            },
+            "damage_formula": null,
+            "resolution_type": "auto",
+            "resolution_params": {},
+            "tags": [
+              "heal",
+              "buff",
+              "consumable"
+            ],
+            "heal_formula": "1d8 + 4"
+          }
+        },
+        {
+          "name": "Зелье лечения",
+          "quantity": 2,
+          "max_quantity": 2,
+          "resource_costs": {
+            "bonus_action": 1
+          },
+          "effect_skill": {
+            "name": "Зелье лечения",
+            "cost": 0,
+            "damage": 0,
+            "cooldown": 0,
+            "skill_type": "Маг.",
+            "crit_chance": 0.05,
+            "damage_variance": 0.0,
+            "applied_effect": null,
+            "target_self": true,
+            "delivery_type": "auto",
+            "dc": 14,
+            "half_on_save": true,
+            "resource_costs": {
+              "bonus_action": 1
+            },
+            "damage_formula": null,
+            "resolution_type": "auto",
+            "resolution_params": {},
+            "tags": [
+              "heal",
+              "consumable"
+            ],
+            "heal_formula": "2d4 + 2"
+          }
+        }
+      ],
+      "cooldowns": [],
+      "active_effects": [],
+      "shield": 0,
+      "resources": {
+        "action": 1,
+        "bonus_action": 1,
+        "ki": 5
+      },
+      "max_resources": {
+        "action": 1,
+        "bonus_action": 1,
+        "ki": 5
+      },
+      "resource_regen": {
+        "action": 1,
+        "bonus_action": 1
+      }
+    },
+    {
+      "name": "Волшебник — Воплощение",
       "hp": 34,
       "max_hp": 34,
       "mp": 0,
@@ -653,27 +2003,144 @@
       "save_bonus": 4,
       "attack_bonus": 7,
       "armor_soak": 0,
-      "resources": {
-        "action": 1,
-        "bonus_action": 1,
-        "slot_1": 4,
-        "slot_2": 3,
-        "slot_3": 2
-      },
-      "max_resources": {
-        "action": 1,
-        "bonus_action": 1,
-        "slot_1": 4,
-        "slot_2": 3,
-        "slot_3": 2
-      },
-      "resource_regen": {
-        "action": 1,
-        "bonus_action": 1
-      },
+      "skills": [
+        {
+          "name": "Огненный снаряд",
+          "cost": 0,
+          "damage": 11,
+          "cooldown": 0,
+          "skill_type": "Маг.",
+          "crit_chance": 0.05,
+          "damage_variance": 0.0,
+          "applied_effect": null,
+          "target_self": false,
+          "delivery_type": "attack_roll",
+          "dc": 14,
+          "half_on_save": true,
+          "resource_costs": {
+            "action": 1
+          },
+          "damage_formula": "2d10",
+          "resolution_type": "d20_over",
+          "resolution_params": {},
+          "tags": [
+            "cantrip",
+            "spell",
+            "attack"
+          ],
+          "heal_formula": null
+        },
+        {
+          "name": "Волшебная стрела",
+          "cost": 0,
+          "damage": 10,
+          "cooldown": 0,
+          "skill_type": "Маг.",
+          "crit_chance": 0.05,
+          "damage_variance": 0.0,
+          "applied_effect": null,
+          "target_self": false,
+          "delivery_type": "auto",
+          "dc": 14,
+          "half_on_save": true,
+          "resource_costs": {
+            "action": 1,
+            "slot_1": 1
+          },
+          "damage_formula": "3d4 + 3",
+          "resolution_type": "auto",
+          "resolution_params": {},
+          "tags": [
+            "spell"
+          ],
+          "heal_formula": null
+        },
+        {
+          "name": "Опаляющий луч",
+          "cost": 0,
+          "damage": 21,
+          "cooldown": 0,
+          "skill_type": "Маг.",
+          "crit_chance": 0.05,
+          "damage_variance": 0.0,
+          "applied_effect": null,
+          "target_self": false,
+          "delivery_type": "attack_roll",
+          "dc": 14,
+          "half_on_save": true,
+          "resource_costs": {
+            "action": 1,
+            "slot_2": 1
+          },
+          "damage_formula": "6d6",
+          "resolution_type": "d20_over",
+          "resolution_params": {},
+          "tags": [
+            "spell",
+            "attack"
+          ],
+          "heal_formula": null
+        },
+        {
+          "name": "Огненный шар",
+          "cost": 0,
+          "damage": 28,
+          "cooldown": 0,
+          "skill_type": "Маг.",
+          "crit_chance": 0.05,
+          "damage_variance": 0.0,
+          "applied_effect": null,
+          "target_self": false,
+          "delivery_type": "saving_throw",
+          "dc": 15,
+          "half_on_save": true,
+          "resource_costs": {
+            "action": 1,
+            "slot_3": 1
+          },
+          "damage_formula": "8d6",
+          "resolution_type": "saving_throw",
+          "resolution_params": {},
+          "tags": [
+            "spell"
+          ],
+          "heal_formula": null
+        },
+        {
+          "name": "Щит",
+          "cost": 0,
+          "damage": 0,
+          "cooldown": 1,
+          "skill_type": "Маг.",
+          "crit_chance": 0.05,
+          "damage_variance": 0.0,
+          "applied_effect": {
+            "name": "Магический Щит",
+            "effect_type": "Щит",
+            "value": 14,
+            "duration": 1
+          },
+          "target_self": true,
+          "delivery_type": "auto",
+          "dc": 14,
+          "half_on_save": true,
+          "resource_costs": {
+            "bonus_action": 1,
+            "slot_1": 1
+          },
+          "damage_formula": null,
+          "resolution_type": "auto",
+          "resolution_params": {},
+          "tags": [
+            "spell",
+            "defense"
+          ],
+          "heal_formula": null
+        }
+      ],
       "equipment": [
         {
-          "name": "Доспех мага (Мантия)",
+          "name": "Мантия Доспеха мага",
           "slot": "armor",
           "stat_modifiers": {
             "ac": 3
@@ -689,6 +2156,39 @@
           },
           "weapon_damage_formula": null,
           "granted_skill": null
+        },
+        {
+          "name": "Жезл волшебных стрел",
+          "slot": "accessory",
+          "stat_modifiers": {
+            "save_bonus": 1
+          },
+          "weapon_damage_formula": null,
+          "granted_skill": {
+            "name": "Залп жезла стрел",
+            "cost": 0,
+            "damage": 10,
+            "cooldown": 2,
+            "skill_type": "Маг.",
+            "crit_chance": 0.05,
+            "damage_variance": 0.0,
+            "applied_effect": null,
+            "target_self": false,
+            "delivery_type": "auto",
+            "dc": 14,
+            "half_on_save": true,
+            "resource_costs": {
+              "action": 1
+            },
+            "damage_formula": "3d4 + 3",
+            "resolution_type": "auto",
+            "resolution_params": {},
+            "tags": [
+              "spell",
+              "artifact"
+            ],
+            "heal_formula": null
+          }
         }
       ],
       "inventory": [
@@ -703,12 +2203,9 @@
             "name": "Свиток спешки",
             "cost": 0,
             "damage": 0,
-            "damage_formula": null,
-            "heal_formula": null,
             "cooldown": 0,
             "skill_type": "Маг.",
-            "tags": ["spell", "consumable"],
-            "crit_chance": 0.0,
+            "crit_chance": 0.05,
             "damage_variance": 0.0,
             "applied_effect": {
               "name": "Спешка",
@@ -718,13 +2215,53 @@
             },
             "target_self": true,
             "delivery_type": "auto",
-            "resolution_type": "auto",
-            "resolution_params": {},
+            "dc": 14,
+            "half_on_save": true,
             "resource_costs": {
               "action": 1
             },
+            "damage_formula": null,
+            "resolution_type": "auto",
+            "resolution_params": {},
+            "tags": [
+              "spell",
+              "buff",
+              "consumable"
+            ],
+            "heal_formula": null
+          }
+        },
+        {
+          "name": "Свиток конуса холода",
+          "quantity": 1,
+          "max_quantity": 1,
+          "resource_costs": {
+            "action": 1
+          },
+          "effect_skill": {
+            "name": "Свиток конуса холода",
+            "cost": 0,
+            "damage": 27,
+            "cooldown": 0,
+            "skill_type": "Маг.",
+            "crit_chance": 0.05,
+            "damage_variance": 0.0,
+            "applied_effect": null,
+            "target_self": false,
+            "delivery_type": "saving_throw",
             "dc": 15,
-            "half_on_save": true
+            "half_on_save": true,
+            "resource_costs": {
+              "action": 1
+            },
+            "damage_formula": "6d8",
+            "resolution_type": "saving_throw",
+            "resolution_params": {},
+            "tags": [
+              "spell",
+              "consumable"
+            ],
+            "heal_formula": null
           }
         },
         {
@@ -738,179 +2275,236 @@
             "name": "Зелье лечения",
             "cost": 0,
             "damage": 0,
-            "damage_formula": null,
-            "heal_formula": "2d4 + 2",
             "cooldown": 0,
             "skill_type": "Маг.",
-            "tags": ["heal", "consumable"],
-            "crit_chance": 0.0,
+            "crit_chance": 0.05,
             "damage_variance": 0.0,
             "applied_effect": null,
             "target_self": true,
             "delivery_type": "auto",
-            "resolution_type": "auto",
-            "resolution_params": {},
+            "dc": 14,
+            "half_on_save": true,
             "resource_costs": {
               "bonus_action": 1
             },
-            "dc": 13,
-            "half_on_save": true
+            "damage_formula": null,
+            "resolution_type": "auto",
+            "resolution_params": {},
+            "tags": [
+              "heal",
+              "consumable"
+            ],
+            "heal_formula": "2d4 + 2"
           }
-        }
-      ],
-      "skills": [
-        {
-          "name": "Огненный снаряд",
-          "cost": 0,
-          "damage": 11,
-          "damage_formula": "2d10",
-          "heal_formula": null,
-          "cooldown": 0,
-          "skill_type": "Маг.",
-          "tags": ["cantrip", "spell", "attack"],
-          "crit_chance": 0.05,
-          "damage_variance": 0.0,
-          "applied_effect": null,
-          "target_self": false,
-          "delivery_type": "attack_roll",
-          "resolution_type": "d20_over",
-          "resolution_params": {},
-          "resource_costs": {
-            "action": 1
-          },
-          "dc": 15,
-          "half_on_save": true
-        },
-        {
-          "name": "Волшебная стрела",
-          "cost": 0,
-          "damage": 10,
-          "damage_formula": "3d4 + 3",
-          "heal_formula": null,
-          "cooldown": 0,
-          "skill_type": "Маг.",
-          "tags": ["spell"],
-          "crit_chance": 0.0,
-          "damage_variance": 0.0,
-          "applied_effect": null,
-          "target_self": false,
-          "delivery_type": "auto",
-          "resolution_type": "auto",
-          "resolution_params": {},
-          "resource_costs": {
-            "action": 1,
-            "slot_1": 1
-          },
-          "dc": 15,
-          "half_on_save": true
-        },
-        {
-          "name": "Опаляющий луч",
-          "cost": 0,
-          "damage": 21,
-          "damage_formula": "6d6",
-          "heal_formula": null,
-          "cooldown": 0,
-          "skill_type": "Маг.",
-          "tags": ["spell", "attack"],
-          "crit_chance": 0.05,
-          "damage_variance": 0.0,
-          "applied_effect": null,
-          "target_self": false,
-          "delivery_type": "attack_roll",
-          "resolution_type": "d20_over",
-          "resolution_params": {},
-          "resource_costs": {
-            "action": 1,
-            "slot_2": 1
-          },
-          "dc": 15,
-          "half_on_save": true
-        },
-        {
-          "name": "Огненный шар",
-          "cost": 0,
-          "damage": 28,
-          "damage_formula": "8d6",
-          "heal_formula": null,
-          "cooldown": 0,
-          "skill_type": "Маг.",
-          "tags": ["spell"],
-          "crit_chance": 0.0,
-          "damage_variance": 0.0,
-          "applied_effect": null,
-          "target_self": false,
-          "delivery_type": "saving_throw",
-          "resolution_type": "saving_throw",
-          "resolution_params": {},
-          "resource_costs": {
-            "action": 1,
-            "slot_3": 1
-          },
-          "dc": 15,
-          "half_on_save": true
-        },
-        {
-          "name": "Щит",
-          "cost": 0,
-          "damage": 0,
-          "damage_formula": null,
-          "heal_formula": null,
-          "cooldown": 1,
-          "skill_type": "Маг.",
-          "tags": ["spell", "defense"],
-          "crit_chance": 0.0,
-          "damage_variance": 0.0,
-          "applied_effect": {
-            "name": "Магический Щит",
-            "effect_type": "Щит",
-            "value": 14,
-            "duration": 1
-          },
-          "target_self": true,
-          "delivery_type": "auto",
-          "resolution_type": "auto",
-          "resolution_params": {},
-          "resource_costs": {
-            "bonus_action": 1,
-            "slot_1": 1
-          },
-          "dc": 15,
-          "half_on_save": true
         }
       ],
       "cooldowns": [],
       "active_effects": [],
-      "shield": 0
-    },
-    {
-      "name": "Плут (Ассасин, 5 ур.)",
-      "hp": 38,
-      "max_hp": 38,
-      "mp": 0,
-      "max_mp": 0,
-      "attack": 0,
-      "defense": 0,
-      "ac": 14,
-      "save_bonus": 5,
-      "attack_bonus": 7,
-      "armor_soak": 0,
+      "shield": 0,
       "resources": {
         "action": 1,
-        "bonus_action": 1
+        "bonus_action": 1,
+        "slot_1": 4,
+        "slot_2": 3,
+        "slot_3": 2
       },
       "max_resources": {
         "action": 1,
-        "bonus_action": 1
+        "bonus_action": 1,
+        "slot_1": 4,
+        "slot_2": 3,
+        "slot_3": 2
       },
       "resource_regen": {
         "action": 1,
         "bonus_action": 1
-      },
+      }
+    },
+    {
+      "name": "Жрец — Домен Света",
+      "hp": 40,
+      "max_hp": 40,
+      "mp": 0,
+      "max_mp": 0,
+      "attack": 0,
+      "defense": 0,
+      "ac": 12,
+      "save_bonus": 5,
+      "attack_bonus": 7,
+      "armor_soak": 0,
+      "skills": [
+        {
+          "name": "Священное пламя",
+          "cost": 0,
+          "damage": 9,
+          "cooldown": 0,
+          "skill_type": "Маг.",
+          "crit_chance": 0.05,
+          "damage_variance": 0.0,
+          "applied_effect": null,
+          "target_self": false,
+          "delivery_type": "saving_throw",
+          "dc": 15,
+          "half_on_save": false,
+          "resource_costs": {
+            "action": 1
+          },
+          "damage_formula": "2d8",
+          "resolution_type": "saving_throw",
+          "resolution_params": {},
+          "tags": [
+            "cantrip",
+            "spell"
+          ],
+          "heal_formula": null
+        },
+        {
+          "name": "Направляющий снаряд",
+          "cost": 0,
+          "damage": 14,
+          "cooldown": 0,
+          "skill_type": "Маг.",
+          "crit_chance": 0.05,
+          "damage_variance": 0.0,
+          "applied_effect": {
+            "name": "Сияющая метка",
+            "effect_type": "Срез брони",
+            "value": 3,
+            "duration": 2
+          },
+          "target_self": false,
+          "delivery_type": "attack_roll",
+          "dc": 14,
+          "half_on_save": true,
+          "resource_costs": {
+            "action": 1,
+            "slot_1": 1
+          },
+          "damage_formula": "4d6",
+          "resolution_type": "d20_over",
+          "resolution_params": {},
+          "tags": [
+            "spell",
+            "attack"
+          ],
+          "heal_formula": null
+        },
+        {
+          "name": "Духовное оружие",
+          "cost": 0,
+          "damage": 13,
+          "cooldown": 1,
+          "skill_type": "Маг.",
+          "crit_chance": 0.05,
+          "damage_variance": 0.0,
+          "applied_effect": null,
+          "target_self": false,
+          "delivery_type": "attack_roll",
+          "dc": 14,
+          "half_on_save": true,
+          "resource_costs": {
+            "bonus_action": 1,
+            "slot_2": 1
+          },
+          "damage_formula": "2d8 + 4",
+          "resolution_type": "d20_over",
+          "resolution_params": {},
+          "tags": [
+            "spell",
+            "attack"
+          ],
+          "heal_formula": null
+        },
+        {
+          "name": "Огненный шар Света",
+          "cost": 0,
+          "damage": 28,
+          "cooldown": 0,
+          "skill_type": "Маг.",
+          "crit_chance": 0.05,
+          "damage_variance": 0.0,
+          "applied_effect": null,
+          "target_self": false,
+          "delivery_type": "saving_throw",
+          "dc": 15,
+          "half_on_save": true,
+          "resource_costs": {
+            "action": 1,
+            "slot_3": 1
+          },
+          "damage_formula": "8d6",
+          "resolution_type": "saving_throw",
+          "resolution_params": {},
+          "tags": [
+            "spell"
+          ],
+          "heal_formula": null
+        },
+        {
+          "name": "Лечащее слово",
+          "cost": 0,
+          "damage": 0,
+          "cooldown": 1,
+          "skill_type": "Маг.",
+          "crit_chance": 0.05,
+          "damage_variance": 0.0,
+          "applied_effect": null,
+          "target_self": true,
+          "delivery_type": "auto",
+          "dc": 14,
+          "half_on_save": true,
+          "resource_costs": {
+            "bonus_action": 1,
+            "slot_1": 1
+          },
+          "damage_formula": null,
+          "resolution_type": "auto",
+          "resolution_params": {},
+          "tags": [
+            "heal",
+            "spell"
+          ],
+          "heal_formula": "2d4 + 4"
+        },
+        {
+          "name": "Сияние рассвета",
+          "cost": 0,
+          "damage": 16,
+          "cooldown": 0,
+          "skill_type": "Маг.",
+          "crit_chance": 0.05,
+          "damage_variance": 0.0,
+          "applied_effect": null,
+          "target_self": false,
+          "delivery_type": "saving_throw",
+          "dc": 15,
+          "half_on_save": true,
+          "resource_costs": {
+            "action": 1,
+            "channel_divinity": 1
+          },
+          "damage_formula": "2d10 + 5",
+          "resolution_type": "saving_throw",
+          "resolution_params": {},
+          "tags": [
+            "spell"
+          ],
+          "heal_formula": null
+        }
+      ],
       "equipment": [
         {
-          "name": "Клепаная кожа",
+          "name": "Кираса рассвета",
           "slot": "armor",
+          "stat_modifiers": {
+            "ac": 6
+          },
+          "weapon_damage_formula": null,
+          "granted_skill": null
+        },
+        {
+          "name": "Щит солнца",
+          "slot": "accessory",
           "stat_modifiers": {
             "ac": 2
           },
@@ -918,49 +2512,87 @@
           "granted_skill": null
         },
         {
-          "name": "Рапира мастера",
+          "name": "Священный символ сияния",
           "slot": "weapon",
           "stat_modifiers": {
-            "attack_bonus": 1
+            "attack_bonus": 1,
+            "save_bonus": 1
           },
-          "weapon_damage_formula": "1d8 + 3d6 + 4",
+          "weapon_damage_formula": null,
           "granted_skill": null
         }
       ],
       "inventory": [
         {
-          "name": "Флакон яда",
-          "quantity": 2,
-          "max_quantity": 2,
+          "name": "Свиток массового лечения",
+          "quantity": 1,
+          "max_quantity": 1,
+          "resource_costs": {
+            "action": 1
+          },
+          "effect_skill": {
+            "name": "Свиток массового лечения",
+            "cost": 0,
+            "damage": 0,
+            "cooldown": 0,
+            "skill_type": "Маг.",
+            "crit_chance": 0.05,
+            "damage_variance": 0.0,
+            "applied_effect": null,
+            "target_self": true,
+            "delivery_type": "auto",
+            "dc": 14,
+            "half_on_save": true,
+            "resource_costs": {
+              "action": 1
+            },
+            "damage_formula": null,
+            "resolution_type": "auto",
+            "resolution_params": {},
+            "tags": [
+              "heal",
+              "spell",
+              "consumable"
+            ],
+            "heal_formula": "3d8 + 5"
+          }
+        },
+        {
+          "name": "Зелье героизма",
+          "quantity": 1,
+          "max_quantity": 1,
           "resource_costs": {
             "bonus_action": 1
           },
           "effect_skill": {
-            "name": "Флакон яда",
+            "name": "Зелье героизма",
             "cost": 0,
-            "damage": 2,
-            "damage_formula": "1d4",
-            "heal_formula": null,
+            "damage": 0,
             "cooldown": 0,
-            "skill_type": "Физ.",
-            "tags": ["consumable"],
-            "crit_chance": 0.0,
+            "skill_type": "Маг.",
+            "crit_chance": 0.05,
             "damage_variance": 0.0,
             "applied_effect": {
-              "name": "Смертельный токсин",
-              "effect_type": "ДоТ (периодический урон)",
-              "value": 6,
+              "name": "Героизм (врем. HP)",
+              "effect_type": "Щит",
+              "value": 12,
               "duration": 3
             },
-            "target_self": false,
-            "delivery_type": "saving_throw",
-            "resolution_type": "saving_throw",
-            "resolution_params": {},
+            "target_self": true,
+            "delivery_type": "auto",
+            "dc": 14,
+            "half_on_save": true,
             "resource_costs": {
               "bonus_action": 1
             },
-            "dc": 13,
-            "half_on_save": true
+            "damage_formula": null,
+            "resolution_type": "auto",
+            "resolution_params": {},
+            "tags": [
+              "buff",
+              "consumable"
+            ],
+            "heal_formula": null
           }
         },
         {
@@ -974,112 +2606,354 @@
             "name": "Зелье лечения",
             "cost": 0,
             "damage": 0,
-            "damage_formula": null,
-            "heal_formula": "2d4 + 2",
             "cooldown": 0,
             "skill_type": "Маг.",
-            "tags": ["heal", "consumable"],
-            "crit_chance": 0.0,
+            "crit_chance": 0.05,
             "damage_variance": 0.0,
             "applied_effect": null,
             "target_self": true,
             "delivery_type": "auto",
-            "resolution_type": "auto",
-            "resolution_params": {},
+            "dc": 14,
+            "half_on_save": true,
             "resource_costs": {
               "bonus_action": 1
             },
-            "dc": 13,
-            "half_on_save": true
+            "damage_formula": null,
+            "resolution_type": "auto",
+            "resolution_params": {},
+            "tags": [
+              "heal",
+              "consumable"
+            ],
+            "heal_formula": "2d4 + 2"
           }
         }
       ],
+      "cooldowns": [],
+      "active_effects": [],
+      "shield": 0,
+      "resources": {
+        "action": 1,
+        "bonus_action": 1,
+        "slot_1": 4,
+        "slot_2": 3,
+        "slot_3": 2,
+        "channel_divinity": 1
+      },
+      "max_resources": {
+        "action": 1,
+        "bonus_action": 1,
+        "slot_1": 4,
+        "slot_2": 3,
+        "slot_3": 2,
+        "channel_divinity": 1
+      },
+      "resource_regen": {
+        "action": 1,
+        "bonus_action": 1
+      }
+    },
+    {
+      "name": "Чернокнижник — Договор Клинка",
+      "hp": 40,
+      "max_hp": 40,
+      "mp": 0,
+      "max_mp": 0,
+      "attack": 0,
+      "defense": 0,
+      "ac": 13,
+      "save_bonus": 5,
+      "attack_bonus": 7,
+      "armor_soak": 0,
       "skills": [
         {
-          "name": "Рапира и Скрытая атака",
+          "name": "Удар пактовым клинком",
           "cost": 0,
           "damage": 19,
-          "damage_formula": "1d8 + 3d6 + 4",
-          "heal_formula": null,
           "cooldown": 0,
           "skill_type": "Физ.",
-          "tags": ["attack", "weapon", "agile"],
           "crit_chance": 0.05,
           "damage_variance": 0.0,
           "applied_effect": null,
           "target_self": false,
           "delivery_type": "attack_roll",
-          "resolution_type": "d20_over",
-          "resolution_params": {},
+          "dc": 14,
+          "half_on_save": true,
           "resource_costs": {
             "action": 1
           },
-          "dc": 13,
-          "half_on_save": true
+          "damage_formula": "2d8 + 8",
+          "resolution_type": "d20_over",
+          "resolution_params": {},
+          "tags": [
+            "attack",
+            "weapon"
+          ],
+          "heal_formula": null
         },
         {
-          "name": "Хитрое действие",
+          "name": "Мистический заряд",
+          "cost": 0,
+          "damage": 19,
+          "cooldown": 0,
+          "skill_type": "Маг.",
+          "crit_chance": 0.05,
+          "damage_variance": 0.0,
+          "applied_effect": null,
+          "target_self": false,
+          "delivery_type": "attack_roll",
+          "dc": 14,
+          "half_on_save": true,
+          "resource_costs": {
+            "action": 1
+          },
+          "damage_formula": "2d10 + 8",
+          "resolution_type": "d20_over",
+          "resolution_params": {},
+          "tags": [
+            "cantrip",
+            "spell",
+            "attack"
+          ],
+          "heal_formula": null
+        },
+        {
+          "name": "Проклятие Ведьмовского клинка",
           "cost": 0,
           "damage": 0,
-          "damage_formula": null,
-          "heal_formula": null,
-          "cooldown": 1,
-          "skill_type": "Физ.",
-          "tags": ["defense"],
-          "crit_chance": 0.0,
-          "damage_variance": 0.0,
-          "applied_effect": {
-            "name": "Невероятное уклонение",
-            "effect_type": "Щит",
-            "value": 9,
-            "duration": 1
-          },
-          "target_self": true,
-          "delivery_type": "auto",
-          "resolution_type": "auto",
-          "resolution_params": {},
-          "resource_costs": {
-            "bonus_action": 1
-          },
-          "dc": 13,
-          "half_on_save": true
-        },
-        {
-          "name": "Коварный выпад",
-          "cost": 0,
-          "damage": 15,
-          "damage_formula": "1d8 + 2d6 + 4",
-          "heal_formula": null,
-          "cooldown": 2,
-          "skill_type": "Физ.",
-          "tags": ["attack"],
+          "cooldown": 3,
+          "skill_type": "Маг.",
           "crit_chance": 0.05,
           "damage_variance": 0.0,
           "applied_effect": {
-            "name": "Раскрытая защита",
-            "effect_type": "Срез брони",
-            "value": 3,
-            "duration": 2
+            "name": "Проклятие Договора",
+            "effect_type": "Усиление атаки",
+            "value": 5,
+            "duration": 3
+          },
+          "target_self": true,
+          "delivery_type": "auto",
+          "dc": 14,
+          "half_on_save": true,
+          "resource_costs": {
+            "bonus_action": 1,
+            "hex_curse": 1
+          },
+          "damage_formula": null,
+          "resolution_type": "auto",
+          "resolution_params": {},
+          "tags": [
+            "buff"
+          ],
+          "heal_formula": null
+        },
+        {
+          "name": "Голод Хадара",
+          "cost": 0,
+          "damage": 14,
+          "cooldown": 0,
+          "skill_type": "Маг.",
+          "crit_chance": 0.05,
+          "damage_variance": 0.0,
+          "applied_effect": {
+            "name": "Холод Бездны",
+            "effect_type": "ДоТ (периодический урон)",
+            "value": 6,
+            "duration": 3
           },
           "target_self": false,
-          "delivery_type": "attack_roll",
-          "resolution_type": "d20_over",
-          "resolution_params": {},
+          "delivery_type": "saving_throw",
+          "dc": 15,
+          "half_on_save": true,
           "resource_costs": {
-            "action": 1
+            "action": 1,
+            "slot_3": 1
           },
-          "dc": 13,
-          "half_on_save": true
+          "damage_formula": "4d6",
+          "resolution_type": "saving_throw",
+          "resolution_params": {},
+          "tags": [
+            "spell"
+          ],
+          "heal_formula": null
+        },
+        {
+          "name": "Адское возмездие",
+          "cost": 0,
+          "damage": 22,
+          "cooldown": 0,
+          "skill_type": "Маг.",
+          "crit_chance": 0.05,
+          "damage_variance": 0.0,
+          "applied_effect": null,
+          "target_self": false,
+          "delivery_type": "saving_throw",
+          "dc": 15,
+          "half_on_save": true,
+          "resource_costs": {
+            "action": 1,
+            "slot_3": 1
+          },
+          "damage_formula": "4d10",
+          "resolution_type": "saving_throw",
+          "resolution_params": {},
+          "tags": [
+            "spell"
+          ],
+          "heal_formula": null
+        }
+      ],
+      "equipment": [
+        {
+          "name": "Доспех Агатиса",
+          "slot": "armor",
+          "stat_modifiers": {
+            "ac": 3,
+            "max_hp": 6
+          },
+          "weapon_damage_formula": null,
+          "granted_skill": null
+        },
+        {
+          "name": "Пактовый клинок +1",
+          "slot": "weapon",
+          "stat_modifiers": {
+            "attack_bonus": 1
+          },
+          "weapon_damage_formula": "2d8 + 10",
+          "granted_skill": null
+        },
+        {
+          "name": "Талисман Безликого",
+          "slot": "accessory",
+          "stat_modifiers": {
+            "save_bonus": 1
+          },
+          "weapon_damage_formula": null,
+          "granted_skill": {
+            "name": "Импульс Бездны",
+            "cost": 0,
+            "damage": 11,
+            "cooldown": 2,
+            "skill_type": "Маг.",
+            "crit_chance": 0.05,
+            "damage_variance": 0.0,
+            "applied_effect": null,
+            "target_self": false,
+            "delivery_type": "saving_throw",
+            "dc": 15,
+            "half_on_save": true,
+            "resource_costs": {
+              "bonus_action": 1
+            },
+            "damage_formula": "2d6 + 4",
+            "resolution_type": "saving_throw",
+            "resolution_params": {},
+            "tags": [
+              "spell",
+              "artifact"
+            ],
+            "heal_formula": null
+          }
+        }
+      ],
+      "inventory": [
+        {
+          "name": "Зелье теневого покрова",
+          "quantity": 1,
+          "max_quantity": 1,
+          "resource_costs": {
+            "bonus_action": 1
+          },
+          "effect_skill": {
+            "name": "Зелье теневого покрова",
+            "cost": 0,
+            "damage": 0,
+            "cooldown": 0,
+            "skill_type": "Маг.",
+            "crit_chance": 0.05,
+            "damage_variance": 0.0,
+            "applied_effect": {
+              "name": "Теневой покров",
+              "effect_type": "Щит",
+              "value": 15,
+              "duration": 2
+            },
+            "target_self": true,
+            "delivery_type": "auto",
+            "dc": 14,
+            "half_on_save": true,
+            "resource_costs": {
+              "bonus_action": 1
+            },
+            "damage_formula": null,
+            "resolution_type": "auto",
+            "resolution_params": {},
+            "tags": [
+              "defense",
+              "consumable"
+            ],
+            "heal_formula": null
+          }
+        },
+        {
+          "name": "Зелье лечения",
+          "quantity": 2,
+          "max_quantity": 2,
+          "resource_costs": {
+            "bonus_action": 1
+          },
+          "effect_skill": {
+            "name": "Зелье лечения",
+            "cost": 0,
+            "damage": 0,
+            "cooldown": 0,
+            "skill_type": "Маг.",
+            "crit_chance": 0.05,
+            "damage_variance": 0.0,
+            "applied_effect": null,
+            "target_self": true,
+            "delivery_type": "auto",
+            "dc": 14,
+            "half_on_save": true,
+            "resource_costs": {
+              "bonus_action": 1
+            },
+            "damage_formula": null,
+            "resolution_type": "auto",
+            "resolution_params": {},
+            "tags": [
+              "heal",
+              "consumable"
+            ],
+            "heal_formula": "2d4 + 2"
+          }
         }
       ],
       "cooldowns": [],
       "active_effects": [],
-      "shield": 0
+      "shield": 0,
+      "resources": {
+        "action": 1,
+        "bonus_action": 1,
+        "slot_3": 2,
+        "hex_curse": 1
+      },
+      "max_resources": {
+        "action": 1,
+        "bonus_action": 1,
+        "slot_3": 2,
+        "hex_curse": 1
+      },
+      "resource_regen": {
+        "action": 1,
+        "bonus_action": 1
+      }
     }
   ],
   "archetypes": [
     {
-      "name": "Воин (Мастер боя, 5 ур.)",
+      "name": "Воин — Мастер боя",
       "hp": 49,
       "max_hp": 49,
       "mp": 0,
@@ -1090,22 +2964,118 @@
       "save_bonus": 5,
       "attack_bonus": 7,
       "armor_soak": 0,
-      "resources": {
-        "action": 1,
-        "bonus_action": 1,
-        "superiority_dice": 4,
-        "second_wind": 1
-      },
-      "max_resources": {
-        "action": 1,
-        "bonus_action": 1,
-        "superiority_dice": 4,
-        "second_wind": 1
-      },
-      "resource_regen": {
-        "action": 1,
-        "bonus_action": 1
-      },
+      "skills": [
+        {
+          "name": "Серия ударов длинным мечом",
+          "cost": 0,
+          "damage": 19,
+          "cooldown": 0,
+          "skill_type": "Физ.",
+          "crit_chance": 0.05,
+          "damage_variance": 0.0,
+          "applied_effect": null,
+          "target_self": false,
+          "delivery_type": "attack_roll",
+          "dc": 14,
+          "half_on_save": true,
+          "resource_costs": {
+            "action": 1
+          },
+          "damage_formula": "2d8 + 8",
+          "resolution_type": "d20_over",
+          "resolution_params": {},
+          "tags": [
+            "attack",
+            "weapon"
+          ],
+          "heal_formula": null
+        },
+        {
+          "name": "Опрокидывающая атака",
+          "cost": 0,
+          "damage": 23,
+          "cooldown": 1,
+          "skill_type": "Физ.",
+          "crit_chance": 0.05,
+          "damage_variance": 0.0,
+          "applied_effect": {
+            "name": "Сбит с ног",
+            "effect_type": "Оглушение",
+            "value": 0,
+            "duration": 1
+          },
+          "target_self": false,
+          "delivery_type": "attack_roll",
+          "dc": 14,
+          "half_on_save": true,
+          "resource_costs": {
+            "action": 1,
+            "superiority_dice": 1
+          },
+          "damage_formula": "3d8 + 10",
+          "resolution_type": "d20_over",
+          "resolution_params": {},
+          "tags": [
+            "attack"
+          ],
+          "heal_formula": null
+        },
+        {
+          "name": "Точный пробивающий выпад",
+          "cost": 0,
+          "damage": 20,
+          "cooldown": 1,
+          "skill_type": "Физ.",
+          "crit_chance": 0.05,
+          "damage_variance": 0.0,
+          "applied_effect": {
+            "name": "Пробитая стойка",
+            "effect_type": "Срез брони",
+            "value": 3,
+            "duration": 2
+          },
+          "target_self": false,
+          "delivery_type": "attack_roll",
+          "dc": 14,
+          "half_on_save": true,
+          "resource_costs": {
+            "action": 1,
+            "superiority_dice": 1
+          },
+          "damage_formula": "2d8 + 1d8 + 8",
+          "resolution_type": "d20_over",
+          "resolution_params": {},
+          "tags": [
+            "attack"
+          ],
+          "heal_formula": null
+        },
+        {
+          "name": "Второе дыхание",
+          "cost": 0,
+          "damage": 0,
+          "cooldown": 0,
+          "skill_type": "Физ.",
+          "crit_chance": 0.05,
+          "damage_variance": 0.0,
+          "applied_effect": null,
+          "target_self": true,
+          "delivery_type": "auto",
+          "dc": 14,
+          "half_on_save": true,
+          "resource_costs": {
+            "bonus_action": 1,
+            "second_wind": 1
+          },
+          "damage_formula": null,
+          "resolution_type": "auto",
+          "resolution_params": {},
+          "tags": [
+            "heal"
+          ],
+          "heal_formula": "1d10 + 5"
+        }
+      ],
       "equipment": [
         {
           "name": "Латы",
@@ -1133,6 +3103,39 @@
           },
           "weapon_damage_formula": "2d8 + 10",
           "granted_skill": null
+        },
+        {
+          "name": "Кольцо тактика",
+          "slot": "accessory",
+          "stat_modifiers": {
+            "save_bonus": 1
+          },
+          "weapon_damage_formula": null,
+          "granted_skill": {
+            "name": "Всплеск действий: Выпад",
+            "cost": 0,
+            "damage": 14,
+            "cooldown": 3,
+            "skill_type": "Физ.",
+            "crit_chance": 0.05,
+            "damage_variance": 0.0,
+            "applied_effect": null,
+            "target_self": false,
+            "delivery_type": "attack_roll",
+            "dc": 14,
+            "half_on_save": true,
+            "resource_costs": {
+              "bonus_action": 1
+            },
+            "damage_formula": "1d8 + 5",
+            "resolution_type": "d20_over",
+            "resolution_params": {},
+            "tags": [
+              "attack",
+              "artifact"
+            ],
+            "heal_formula": null
+          }
         }
       ],
       "inventory": [
@@ -1147,134 +3150,1184 @@
             "name": "Зелье лечения",
             "cost": 0,
             "damage": 0,
-            "damage_formula": null,
-            "heal_formula": "2d4 + 2",
             "cooldown": 0,
             "skill_type": "Маг.",
-            "tags": ["heal", "consumable"],
-            "crit_chance": 0.0,
+            "crit_chance": 0.05,
             "damage_variance": 0.0,
             "applied_effect": null,
             "target_self": true,
             "delivery_type": "auto",
-            "resolution_type": "auto",
-            "resolution_params": {},
+            "dc": 14,
+            "half_on_save": true,
             "resource_costs": {
               "bonus_action": 1
             },
-            "dc": 13,
-            "half_on_save": true
+            "damage_formula": null,
+            "resolution_type": "auto",
+            "resolution_params": {},
+            "tags": [
+              "heal",
+              "consumable"
+            ],
+            "heal_formula": "2d4 + 2"
+          }
+        },
+        {
+          "name": "Зелье героизма",
+          "quantity": 1,
+          "max_quantity": 1,
+          "resource_costs": {
+            "bonus_action": 1
+          },
+          "effect_skill": {
+            "name": "Зелье героизма",
+            "cost": 0,
+            "damage": 0,
+            "cooldown": 0,
+            "skill_type": "Маг.",
+            "crit_chance": 0.05,
+            "damage_variance": 0.0,
+            "applied_effect": {
+              "name": "Героизм (врем. HP)",
+              "effect_type": "Щит",
+              "value": 12,
+              "duration": 3
+            },
+            "target_self": true,
+            "delivery_type": "auto",
+            "dc": 14,
+            "half_on_save": true,
+            "resource_costs": {
+              "bonus_action": 1
+            },
+            "damage_formula": null,
+            "resolution_type": "auto",
+            "resolution_params": {},
+            "tags": [
+              "buff",
+              "consumable"
+            ],
+            "heal_formula": null
           }
         }
       ],
+      "cooldowns": [],
+      "active_effects": [],
+      "shield": 0,
+      "resources": {
+        "action": 1,
+        "bonus_action": 1,
+        "superiority_dice": 4,
+        "second_wind": 1
+      },
+      "max_resources": {
+        "action": 1,
+        "bonus_action": 1,
+        "superiority_dice": 4,
+        "second_wind": 1
+      },
+      "resource_regen": {
+        "action": 1,
+        "bonus_action": 1
+      }
+    },
+    {
+      "name": "Варвар — Берсерк",
+      "hp": 58,
+      "max_hp": 58,
+      "mp": 0,
+      "max_mp": 0,
+      "attack": 0,
+      "defense": 0,
+      "ac": 14,
+      "save_bonus": 4,
+      "attack_bonus": 7,
+      "armor_soak": 1,
       "skills": [
         {
-          "name": "Атака длинным мечом (Доп. атака)",
+          "name": "Безрассудная атака секирой",
           "cost": 0,
-          "damage": 17,
-          "damage_formula": "2d8 + 8",
-          "heal_formula": null,
+          "damage": 23,
           "cooldown": 0,
           "skill_type": "Физ.",
-          "tags": ["attack", "weapon"],
           "crit_chance": 0.05,
           "damage_variance": 0.0,
           "applied_effect": null,
           "target_self": false,
           "delivery_type": "attack_roll",
-          "resolution_type": "d20_over",
-          "resolution_params": {},
+          "dc": 14,
+          "half_on_save": true,
           "resource_costs": {
             "action": 1
           },
-          "dc": 13,
-          "half_on_save": true
+          "damage_formula": "2d12 + 8",
+          "resolution_type": "d20_over",
+          "resolution_params": {},
+          "tags": [
+            "attack",
+            "weapon"
+          ],
+          "heal_formula": null
         },
         {
-          "name": "Опрокидывающая атака",
+          "name": "Ярость берсерка",
           "cost": 0,
-          "damage": 23,
-          "damage_formula": "3d8 + 10",
-          "heal_formula": null,
-          "cooldown": 1,
+          "damage": 0,
+          "cooldown": 3,
           "skill_type": "Физ.",
-          "tags": ["attack"],
           "crit_chance": 0.05,
           "damage_variance": 0.0,
           "applied_effect": {
-            "name": "Сбит с ног",
+            "name": "Ярость (+4 урон)",
+            "effect_type": "Усиление атаки",
+            "value": 4,
+            "duration": 3
+          },
+          "target_self": true,
+          "delivery_type": "auto",
+          "dc": 14,
+          "half_on_save": true,
+          "resource_costs": {
+            "bonus_action": 1,
+            "rage": 1
+          },
+          "damage_formula": null,
+          "resolution_type": "auto",
+          "resolution_params": {},
+          "tags": [
+            "buff"
+          ],
+          "heal_formula": null
+        },
+        {
+          "name": "Сокрушительный удар ярости",
+          "cost": 0,
+          "damage": 26,
+          "cooldown": 2,
+          "skill_type": "Физ.",
+          "crit_chance": 0.05,
+          "damage_variance": 0.0,
+          "applied_effect": {
+            "name": "Расколотый доспех",
+            "effect_type": "Срез брони",
+            "value": 3,
+            "duration": 2
+          },
+          "target_self": false,
+          "delivery_type": "attack_roll",
+          "dc": 14,
+          "half_on_save": true,
+          "resource_costs": {
+            "action": 1,
+            "rage": 1
+          },
+          "damage_formula": "2d12 + 12",
+          "resolution_type": "d20_over",
+          "resolution_params": {},
+          "tags": [
+            "attack"
+          ],
+          "heal_formula": null
+        },
+        {
+          "name": "Устрашающий рёв",
+          "cost": 0,
+          "damage": 0,
+          "cooldown": 2,
+          "skill_type": "Физ.",
+          "crit_chance": 0.05,
+          "damage_variance": 0.0,
+          "applied_effect": {
+            "name": "Прилив адреналина",
+            "effect_type": "Щит",
+            "value": 10,
+            "duration": 1
+          },
+          "target_self": true,
+          "delivery_type": "auto",
+          "dc": 14,
+          "half_on_save": true,
+          "resource_costs": {
+            "bonus_action": 1
+          },
+          "damage_formula": null,
+          "resolution_type": "auto",
+          "resolution_params": {},
+          "tags": [
+            "defense"
+          ],
+          "heal_formula": null
+        }
+      ],
+      "equipment": [
+        {
+          "name": "Двуручная секира +1",
+          "slot": "weapon",
+          "stat_modifiers": {
+            "attack_bonus": 1
+          },
+          "weapon_damage_formula": "2d12 + 10",
+          "granted_skill": null
+        },
+        {
+          "name": "Пояс холмового великана",
+          "slot": "armor",
+          "stat_modifiers": {
+            "ac": 2,
+            "max_hp": 8,
+            "armor_soak": 2
+          },
+          "weapon_damage_formula": null,
+          "granted_skill": null
+        },
+        {
+          "name": "Амулет первобытной ярости",
+          "slot": "accessory",
+          "stat_modifiers": {
+            "save_bonus": 1
+          },
+          "weapon_damage_formula": null,
+          "granted_skill": null
+        }
+      ],
+      "inventory": [
+        {
+          "name": "Зелье высшего лечения",
+          "quantity": 1,
+          "max_quantity": 1,
+          "resource_costs": {
+            "bonus_action": 1
+          },
+          "effect_skill": {
+            "name": "Зелье высшего лечения",
+            "cost": 0,
+            "damage": 0,
+            "cooldown": 0,
+            "skill_type": "Маг.",
+            "crit_chance": 0.05,
+            "damage_variance": 0.0,
+            "applied_effect": null,
+            "target_self": true,
+            "delivery_type": "auto",
+            "dc": 14,
+            "half_on_save": true,
+            "resource_costs": {
+              "bonus_action": 1
+            },
+            "damage_formula": null,
+            "resolution_type": "auto",
+            "resolution_params": {},
+            "tags": [
+              "heal",
+              "consumable"
+            ],
+            "heal_formula": "4d4 + 4"
+          }
+        },
+        {
+          "name": "Эликсир каменной кожи",
+          "quantity": 1,
+          "max_quantity": 1,
+          "resource_costs": {
+            "bonus_action": 1
+          },
+          "effect_skill": {
+            "name": "Эликсир каменной кожи",
+            "cost": 0,
+            "damage": 0,
+            "cooldown": 0,
+            "skill_type": "Маг.",
+            "crit_chance": 0.05,
+            "damage_variance": 0.0,
+            "applied_effect": {
+              "name": "Каменная кожа",
+              "effect_type": "Щит",
+              "value": 15,
+              "duration": 2
+            },
+            "target_self": true,
+            "delivery_type": "auto",
+            "dc": 14,
+            "half_on_save": true,
+            "resource_costs": {
+              "bonus_action": 1
+            },
+            "damage_formula": null,
+            "resolution_type": "auto",
+            "resolution_params": {},
+            "tags": [
+              "defense",
+              "consumable"
+            ],
+            "heal_formula": null
+          }
+        }
+      ],
+      "cooldowns": [],
+      "active_effects": [],
+      "shield": 0,
+      "resources": {
+        "action": 1,
+        "bonus_action": 1,
+        "rage": 3
+      },
+      "max_resources": {
+        "action": 1,
+        "bonus_action": 1,
+        "rage": 3
+      },
+      "resource_regen": {
+        "action": 1,
+        "bonus_action": 1
+      }
+    },
+    {
+      "name": "Паладин — Клятва Мести",
+      "hp": 46,
+      "max_hp": 46,
+      "mp": 0,
+      "max_mp": 0,
+      "attack": 0,
+      "defense": 0,
+      "ac": 10,
+      "save_bonus": 6,
+      "attack_bonus": 7,
+      "armor_soak": 0,
+      "skills": [
+        {
+          "name": "Удар священным молотом",
+          "cost": 0,
+          "damage": 18,
+          "cooldown": 0,
+          "skill_type": "Физ.",
+          "crit_chance": 0.05,
+          "damage_variance": 0.0,
+          "applied_effect": null,
+          "target_self": false,
+          "delivery_type": "attack_roll",
+          "dc": 14,
+          "half_on_save": true,
+          "resource_costs": {
+            "action": 1
+          },
+          "damage_formula": "2d8 + 8",
+          "resolution_type": "d20_over",
+          "resolution_params": {},
+          "tags": [
+            "attack",
+            "weapon"
+          ],
+          "heal_formula": null
+        },
+        {
+          "name": "Божественная кара (1-й круг)",
+          "cost": 0,
+          "damage": 26,
+          "cooldown": 0,
+          "skill_type": "Маг.",
+          "crit_chance": 0.05,
+          "damage_variance": 0.0,
+          "applied_effect": null,
+          "target_self": false,
+          "delivery_type": "attack_roll",
+          "dc": 14,
+          "half_on_save": true,
+          "resource_costs": {
+            "action": 1,
+            "slot_1": 1
+          },
+          "damage_formula": "4d8 + 8",
+          "resolution_type": "d20_over",
+          "resolution_params": {},
+          "tags": [
+            "attack",
+            "spell"
+          ],
+          "heal_formula": null
+        },
+        {
+          "name": "Кара возмездия (2-й круг)",
+          "cost": 0,
+          "damage": 31,
+          "cooldown": 1,
+          "skill_type": "Маг.",
+          "crit_chance": 0.05,
+          "damage_variance": 0.0,
+          "applied_effect": {
+            "name": "Ошеломлён карой",
             "effect_type": "Оглушение",
             "value": 0,
             "duration": 1
           },
           "target_self": false,
           "delivery_type": "attack_roll",
-          "resolution_type": "d20_over",
-          "resolution_params": {},
+          "dc": 14,
+          "half_on_save": true,
           "resource_costs": {
             "action": 1,
-            "superiority_dice": 1
+            "slot_2": 1
           },
-          "dc": 15,
-          "half_on_save": true
+          "damage_formula": "5d8 + 8",
+          "resolution_type": "d20_over",
+          "resolution_params": {},
+          "tags": [
+            "attack",
+            "spell"
+          ],
+          "heal_formula": null
         },
         {
-          "name": "Второе дыхание",
+          "name": "Обет вражды",
           "cost": 0,
           "damage": 0,
+          "cooldown": 3,
+          "skill_type": "Маг.",
+          "crit_chance": 0.05,
+          "damage_variance": 0.0,
+          "applied_effect": {
+            "name": "Клятва Мести",
+            "effect_type": "Усиление атаки",
+            "value": 5,
+            "duration": 3
+          },
+          "target_self": true,
+          "delivery_type": "auto",
+          "dc": 14,
+          "half_on_save": true,
+          "resource_costs": {
+            "bonus_action": 1,
+            "channel_divinity": 1
+          },
           "damage_formula": null,
-          "heal_formula": "1d10 + 5",
-          "cooldown": 0,
-          "skill_type": "Физ.",
-          "tags": ["heal"],
-          "crit_chance": 0.0,
+          "resolution_type": "auto",
+          "resolution_params": {},
+          "tags": [
+            "buff"
+          ],
+          "heal_formula": null
+        },
+        {
+          "name": "Наложение рук",
+          "cost": 0,
+          "damage": 0,
+          "cooldown": 3,
+          "skill_type": "Маг.",
+          "crit_chance": 0.05,
           "damage_variance": 0.0,
           "applied_effect": null,
           "target_self": true,
           "delivery_type": "auto",
+          "dc": 14,
+          "half_on_save": true,
+          "resource_costs": {
+            "action": 1,
+            "slot_1": 1
+          },
+          "damage_formula": null,
           "resolution_type": "auto",
           "resolution_params": {},
-          "resource_costs": {
-            "bonus_action": 1,
-            "second_wind": 1
+          "tags": [
+            "heal"
+          ],
+          "heal_formula": "3d8 + 5"
+        }
+      ],
+      "equipment": [
+        {
+          "name": "Священные латы",
+          "slot": "armor",
+          "stat_modifiers": {
+            "ac": 8
           },
-          "dc": 13,
-          "half_on_save": true
+          "weapon_damage_formula": null,
+          "granted_skill": null
         },
         {
-          "name": "Защитная стойка щитом",
-          "cost": 0,
-          "damage": 0,
-          "damage_formula": null,
-          "heal_formula": null,
-          "cooldown": 2,
-          "skill_type": "Физ.",
-          "tags": ["defense"],
-          "crit_chance": 0.0,
-          "damage_variance": 0.0,
-          "applied_effect": {
-            "name": "Блок щитом",
-            "effect_type": "Щит",
-            "value": 6,
-            "duration": 1
+          "name": "Щит Клятвы",
+          "slot": "accessory",
+          "stat_modifiers": {
+            "ac": 2,
+            "save_bonus": 1
           },
-          "target_self": true,
-          "delivery_type": "auto",
-          "resolution_type": "auto",
-          "resolution_params": {},
+          "weapon_damage_formula": null,
+          "granted_skill": null
+        },
+        {
+          "name": "Боевой молот +1",
+          "slot": "weapon",
+          "stat_modifiers": {
+            "attack_bonus": 1
+          },
+          "weapon_damage_formula": "2d8 + 9",
+          "granted_skill": null
+        }
+      ],
+      "inventory": [
+        {
+          "name": "Зелье лечения",
+          "quantity": 2,
+          "max_quantity": 2,
           "resource_costs": {
             "bonus_action": 1
           },
-          "dc": 13,
-          "half_on_save": true
+          "effect_skill": {
+            "name": "Зелье лечения",
+            "cost": 0,
+            "damage": 0,
+            "cooldown": 0,
+            "skill_type": "Маг.",
+            "crit_chance": 0.05,
+            "damage_variance": 0.0,
+            "applied_effect": null,
+            "target_self": true,
+            "delivery_type": "auto",
+            "dc": 14,
+            "half_on_save": true,
+            "resource_costs": {
+              "bonus_action": 1
+            },
+            "damage_formula": null,
+            "resolution_type": "auto",
+            "resolution_params": {},
+            "tags": [
+              "heal",
+              "consumable"
+            ],
+            "heal_formula": "2d4 + 2"
+          }
+        },
+        {
+          "name": "Фляга святой воды",
+          "quantity": 2,
+          "max_quantity": 2,
+          "resource_costs": {
+            "bonus_action": 1
+          },
+          "effect_skill": {
+            "name": "Фляга святой воды",
+            "cost": 0,
+            "damage": 7,
+            "cooldown": 0,
+            "skill_type": "Маг.",
+            "crit_chance": 0.05,
+            "damage_variance": 0.0,
+            "applied_effect": null,
+            "target_self": false,
+            "delivery_type": "saving_throw",
+            "dc": 14,
+            "half_on_save": true,
+            "resource_costs": {
+              "bonus_action": 1
+            },
+            "damage_formula": "2d6",
+            "resolution_type": "saving_throw",
+            "resolution_params": {},
+            "tags": [
+              "consumable"
+            ],
+            "heal_formula": null
+          }
         }
       ],
       "cooldowns": [],
       "active_effects": [],
-      "shield": 0
+      "shield": 0,
+      "resources": {
+        "action": 1,
+        "bonus_action": 1,
+        "slot_1": 4,
+        "slot_2": 2,
+        "channel_divinity": 1
+      },
+      "max_resources": {
+        "action": 1,
+        "bonus_action": 1,
+        "slot_1": 4,
+        "slot_2": 2,
+        "channel_divinity": 1
+      },
+      "resource_regen": {
+        "action": 1,
+        "bonus_action": 1
+      }
     },
     {
-      "name": "Волшебник (Воплощение, 5 ур.)",
+      "name": "Плут — Ассасин",
+      "hp": 38,
+      "max_hp": 38,
+      "mp": 0,
+      "max_mp": 0,
+      "attack": 0,
+      "defense": 0,
+      "ac": 14,
+      "save_bonus": 5,
+      "attack_bonus": 7,
+      "armor_soak": 0,
+      "skills": [
+        {
+          "name": "Рапира и Скрытая атака",
+          "cost": 0,
+          "damage": 19,
+          "cooldown": 0,
+          "skill_type": "Физ.",
+          "crit_chance": 0.05,
+          "damage_variance": 0.0,
+          "applied_effect": null,
+          "target_self": false,
+          "delivery_type": "attack_roll",
+          "dc": 14,
+          "half_on_save": true,
+          "resource_costs": {
+            "action": 1
+          },
+          "damage_formula": "1d8 + 3d6 + 4",
+          "resolution_type": "d20_over",
+          "resolution_params": {},
+          "tags": [
+            "attack",
+            "weapon",
+            "agile"
+          ],
+          "heal_formula": null
+        },
+        {
+          "name": "Коварный выпад по сухожилиям",
+          "cost": 0,
+          "damage": 15,
+          "cooldown": 2,
+          "skill_type": "Физ.",
+          "crit_chance": 0.05,
+          "damage_variance": 0.0,
+          "applied_effect": {
+            "name": "Раскрытая защита",
+            "effect_type": "Срез брони",
+            "value": 3,
+            "duration": 2
+          },
+          "target_self": false,
+          "delivery_type": "attack_roll",
+          "dc": 14,
+          "half_on_save": true,
+          "resource_costs": {
+            "action": 1
+          },
+          "damage_formula": "1d8 + 2d6 + 4",
+          "resolution_type": "d20_over",
+          "resolution_params": {},
+          "tags": [
+            "attack"
+          ],
+          "heal_formula": null
+        },
+        {
+          "name": "Хитрое действие (Уход)",
+          "cost": 0,
+          "damage": 0,
+          "cooldown": 1,
+          "skill_type": "Физ.",
+          "crit_chance": 0.05,
+          "damage_variance": 0.0,
+          "applied_effect": {
+            "name": "Невероятное уклонение",
+            "effect_type": "Щит",
+            "value": 10,
+            "duration": 1
+          },
+          "target_self": true,
+          "delivery_type": "auto",
+          "dc": 14,
+          "half_on_save": true,
+          "resource_costs": {
+            "bonus_action": 1
+          },
+          "damage_formula": null,
+          "resolution_type": "auto",
+          "resolution_params": {},
+          "tags": [
+            "defense"
+          ],
+          "heal_formula": null
+        },
+        {
+          "name": "Меткий бросок кинжала",
+          "cost": 0,
+          "damage": 17,
+          "cooldown": 1,
+          "skill_type": "Физ.",
+          "crit_chance": 0.05,
+          "damage_variance": 0.0,
+          "applied_effect": null,
+          "target_self": false,
+          "delivery_type": "attack_roll",
+          "dc": 14,
+          "half_on_save": true,
+          "resource_costs": {
+            "action": 1
+          },
+          "damage_formula": "1d4 + 3d6 + 4",
+          "resolution_type": "d20_over",
+          "resolution_params": {},
+          "tags": [
+            "attack",
+            "agile"
+          ],
+          "heal_formula": null
+        }
+      ],
+      "equipment": [
+        {
+          "name": "Клепаная кожа +1",
+          "slot": "armor",
+          "stat_modifiers": {
+            "ac": 3
+          },
+          "weapon_damage_formula": null,
+          "granted_skill": null
+        },
+        {
+          "name": "Искусная рапира +1",
+          "slot": "weapon",
+          "stat_modifiers": {
+            "attack_bonus": 1
+          },
+          "weapon_damage_formula": "1d8 + 3d6 + 4",
+          "granted_skill": null
+        },
+        {
+          "name": "Плащ теней",
+          "slot": "accessory",
+          "stat_modifiers": {
+            "save_bonus": 2
+          },
+          "weapon_damage_formula": null,
+          "granted_skill": {
+            "name": "Теневой укол",
+            "cost": 0,
+            "damage": 11,
+            "cooldown": 2,
+            "skill_type": "Физ.",
+            "crit_chance": 0.05,
+            "damage_variance": 0.0,
+            "applied_effect": null,
+            "target_self": false,
+            "delivery_type": "attack_roll",
+            "dc": 14,
+            "half_on_save": true,
+            "resource_costs": {
+              "bonus_action": 1
+            },
+            "damage_formula": "1d6 + 2d4 + 3",
+            "resolution_type": "d20_over",
+            "resolution_params": {},
+            "tags": [
+              "attack",
+              "agile",
+              "artifact"
+            ],
+            "heal_formula": null
+          }
+        }
+      ],
+      "inventory": [
+        {
+          "name": "Яд виверны",
+          "quantity": 1,
+          "max_quantity": 1,
+          "resource_costs": {
+            "bonus_action": 1
+          },
+          "effect_skill": {
+            "name": "Яд виверны",
+            "cost": 0,
+            "damage": 10,
+            "cooldown": 0,
+            "skill_type": "Физ.",
+            "crit_chance": 0.05,
+            "damage_variance": 0.0,
+            "applied_effect": {
+              "name": "Нейротоксин виверны",
+              "effect_type": "ДоТ (периодический урон)",
+              "value": 7,
+              "duration": 3
+            },
+            "target_self": false,
+            "delivery_type": "saving_throw",
+            "dc": 15,
+            "half_on_save": true,
+            "resource_costs": {
+              "bonus_action": 1
+            },
+            "damage_formula": "3d6",
+            "resolution_type": "saving_throw",
+            "resolution_params": {},
+            "tags": [
+              "consumable"
+            ],
+            "heal_formula": null
+          }
+        },
+        {
+          "name": "Флакон яда",
+          "quantity": 2,
+          "max_quantity": 2,
+          "resource_costs": {
+            "bonus_action": 1
+          },
+          "effect_skill": {
+            "name": "Флакон яда",
+            "cost": 0,
+            "damage": 2,
+            "cooldown": 0,
+            "skill_type": "Физ.",
+            "crit_chance": 0.05,
+            "damage_variance": 0.0,
+            "applied_effect": {
+              "name": "Токсин ассасина",
+              "effect_type": "ДоТ (периодический урон)",
+              "value": 5,
+              "duration": 3
+            },
+            "target_self": false,
+            "delivery_type": "saving_throw",
+            "dc": 13,
+            "half_on_save": true,
+            "resource_costs": {
+              "bonus_action": 1
+            },
+            "damage_formula": "1d4",
+            "resolution_type": "saving_throw",
+            "resolution_params": {},
+            "tags": [
+              "consumable"
+            ],
+            "heal_formula": null
+          }
+        },
+        {
+          "name": "Зелье лечения",
+          "quantity": 1,
+          "max_quantity": 1,
+          "resource_costs": {
+            "bonus_action": 1
+          },
+          "effect_skill": {
+            "name": "Зелье лечения",
+            "cost": 0,
+            "damage": 0,
+            "cooldown": 0,
+            "skill_type": "Маг.",
+            "crit_chance": 0.05,
+            "damage_variance": 0.0,
+            "applied_effect": null,
+            "target_self": true,
+            "delivery_type": "auto",
+            "dc": 14,
+            "half_on_save": true,
+            "resource_costs": {
+              "bonus_action": 1
+            },
+            "damage_formula": null,
+            "resolution_type": "auto",
+            "resolution_params": {},
+            "tags": [
+              "heal",
+              "consumable"
+            ],
+            "heal_formula": "2d4 + 2"
+          }
+        }
+      ],
+      "cooldowns": [],
+      "active_effects": [],
+      "shield": 0,
+      "resources": {
+        "action": 1,
+        "bonus_action": 1
+      },
+      "max_resources": {
+        "action": 1,
+        "bonus_action": 1
+      },
+      "resource_regen": {
+        "action": 1,
+        "bonus_action": 1
+      }
+    },
+    {
+      "name": "Монах — Открытая Ладонь",
+      "hp": 40,
+      "max_hp": 40,
+      "mp": 0,
+      "max_mp": 0,
+      "attack": 0,
+      "defense": 0,
+      "ac": 16,
+      "save_bonus": 5,
+      "attack_bonus": 7,
+      "armor_soak": 0,
+      "skills": [
+        {
+          "name": "Серия ударов посохом",
+          "cost": 0,
+          "damage": 17,
+          "cooldown": 0,
+          "skill_type": "Физ.",
+          "crit_chance": 0.05,
+          "damage_variance": 0.0,
+          "applied_effect": null,
+          "target_self": false,
+          "delivery_type": "attack_roll",
+          "dc": 14,
+          "half_on_save": true,
+          "resource_costs": {
+            "action": 1
+          },
+          "damage_formula": "2d8 + 7",
+          "resolution_type": "d20_over",
+          "resolution_params": {},
+          "tags": [
+            "attack",
+            "weapon",
+            "agile"
+          ],
+          "heal_formula": null
+        },
+        {
+          "name": "Шквал ударов (Открытая ладонь)",
+          "cost": 0,
+          "damage": 15,
+          "cooldown": 0,
+          "skill_type": "Физ.",
+          "crit_chance": 0.05,
+          "damage_variance": 0.0,
+          "applied_effect": null,
+          "target_self": false,
+          "delivery_type": "attack_roll",
+          "dc": 14,
+          "half_on_save": true,
+          "resource_costs": {
+            "bonus_action": 1,
+            "ki": 1
+          },
+          "damage_formula": "2d6 + 8",
+          "resolution_type": "d20_over",
+          "resolution_params": {},
+          "tags": [
+            "attack",
+            "agile"
+          ],
+          "heal_formula": null
+        },
+        {
+          "name": "Ошеломляющий удар",
+          "cost": 0,
+          "damage": 17,
+          "cooldown": 1,
+          "skill_type": "Физ.",
+          "crit_chance": 0.05,
+          "damage_variance": 0.0,
+          "applied_effect": {
+            "name": "Ошеломление ци",
+            "effect_type": "Оглушение",
+            "value": 0,
+            "duration": 1
+          },
+          "target_self": false,
+          "delivery_type": "attack_roll",
+          "dc": 14,
+          "half_on_save": true,
+          "resource_costs": {
+            "action": 1,
+            "ki": 1
+          },
+          "damage_formula": "2d8 + 8",
+          "resolution_type": "d20_over",
+          "resolution_params": {},
+          "tags": [
+            "attack"
+          ],
+          "heal_formula": null
+        },
+        {
+          "name": "Терпеливая оборона",
+          "cost": 0,
+          "damage": 0,
+          "cooldown": 1,
+          "skill_type": "Физ.",
+          "crit_chance": 0.05,
+          "damage_variance": 0.0,
+          "applied_effect": {
+            "name": "Стойка уклонения",
+            "effect_type": "Щит",
+            "value": 12,
+            "duration": 1
+          },
+          "target_self": true,
+          "delivery_type": "auto",
+          "dc": 14,
+          "half_on_save": true,
+          "resource_costs": {
+            "bonus_action": 1,
+            "ki": 1
+          },
+          "damage_formula": null,
+          "resolution_type": "auto",
+          "resolution_params": {},
+          "tags": [
+            "defense"
+          ],
+          "heal_formula": null
+        },
+        {
+          "name": "Целостность тела",
+          "cost": 0,
+          "damage": 0,
+          "cooldown": 3,
+          "skill_type": "Физ.",
+          "crit_chance": 0.05,
+          "damage_variance": 0.0,
+          "applied_effect": null,
+          "target_self": true,
+          "delivery_type": "auto",
+          "dc": 14,
+          "half_on_save": true,
+          "resource_costs": {
+            "action": 1,
+            "ki": 2
+          },
+          "damage_formula": null,
+          "resolution_type": "auto",
+          "resolution_params": {},
+          "tags": [
+            "heal"
+          ],
+          "heal_formula": "2d8 + 6"
+        }
+      ],
+      "equipment": [
+        {
+          "name": "Наручи защиты",
+          "slot": "armor",
+          "stat_modifiers": {
+            "ac": 2
+          },
+          "weapon_damage_formula": null,
+          "granted_skill": null
+        },
+        {
+          "name": "Боевой посох +1",
+          "slot": "weapon",
+          "stat_modifiers": {
+            "attack_bonus": 1
+          },
+          "weapon_damage_formula": "2d8 + 8",
+          "granted_skill": null
+        },
+        {
+          "name": "Чётки фокусировки ци",
+          "slot": "accessory",
+          "stat_modifiers": {
+            "ki": 1,
+            "save_bonus": 1
+          },
+          "weapon_damage_formula": null,
+          "granted_skill": null
+        }
+      ],
+      "inventory": [
+        {
+          "name": "Эликсир ци",
+          "quantity": 2,
+          "max_quantity": 2,
+          "resource_costs": {
+            "bonus_action": 1
+          },
+          "effect_skill": {
+            "name": "Эликсир ци",
+            "cost": 0,
+            "damage": 0,
+            "cooldown": 0,
+            "skill_type": "Маг.",
+            "crit_chance": 0.05,
+            "damage_variance": 0.0,
+            "applied_effect": {
+              "name": "Поток ци",
+              "effect_type": "Усиление атаки",
+              "value": 4,
+              "duration": 2
+            },
+            "target_self": true,
+            "delivery_type": "auto",
+            "dc": 14,
+            "half_on_save": true,
+            "resource_costs": {
+              "bonus_action": 1
+            },
+            "damage_formula": null,
+            "resolution_type": "auto",
+            "resolution_params": {},
+            "tags": [
+              "heal",
+              "buff",
+              "consumable"
+            ],
+            "heal_formula": "1d8 + 4"
+          }
+        },
+        {
+          "name": "Зелье лечения",
+          "quantity": 2,
+          "max_quantity": 2,
+          "resource_costs": {
+            "bonus_action": 1
+          },
+          "effect_skill": {
+            "name": "Зелье лечения",
+            "cost": 0,
+            "damage": 0,
+            "cooldown": 0,
+            "skill_type": "Маг.",
+            "crit_chance": 0.05,
+            "damage_variance": 0.0,
+            "applied_effect": null,
+            "target_self": true,
+            "delivery_type": "auto",
+            "dc": 14,
+            "half_on_save": true,
+            "resource_costs": {
+              "bonus_action": 1
+            },
+            "damage_formula": null,
+            "resolution_type": "auto",
+            "resolution_params": {},
+            "tags": [
+              "heal",
+              "consumable"
+            ],
+            "heal_formula": "2d4 + 2"
+          }
+        }
+      ],
+      "cooldowns": [],
+      "active_effects": [],
+      "shield": 0,
+      "resources": {
+        "action": 1,
+        "bonus_action": 1,
+        "ki": 5
+      },
+      "max_resources": {
+        "action": 1,
+        "bonus_action": 1,
+        "ki": 5
+      },
+      "resource_regen": {
+        "action": 1,
+        "bonus_action": 1
+      }
+    },
+    {
+      "name": "Волшебник — Воплощение",
       "hp": 34,
       "max_hp": 34,
       "mp": 0,
@@ -1285,27 +4338,144 @@
       "save_bonus": 4,
       "attack_bonus": 7,
       "armor_soak": 0,
-      "resources": {
-        "action": 1,
-        "bonus_action": 1,
-        "slot_1": 4,
-        "slot_2": 3,
-        "slot_3": 2
-      },
-      "max_resources": {
-        "action": 1,
-        "bonus_action": 1,
-        "slot_1": 4,
-        "slot_2": 3,
-        "slot_3": 2
-      },
-      "resource_regen": {
-        "action": 1,
-        "bonus_action": 1
-      },
+      "skills": [
+        {
+          "name": "Огненный снаряд",
+          "cost": 0,
+          "damage": 11,
+          "cooldown": 0,
+          "skill_type": "Маг.",
+          "crit_chance": 0.05,
+          "damage_variance": 0.0,
+          "applied_effect": null,
+          "target_self": false,
+          "delivery_type": "attack_roll",
+          "dc": 14,
+          "half_on_save": true,
+          "resource_costs": {
+            "action": 1
+          },
+          "damage_formula": "2d10",
+          "resolution_type": "d20_over",
+          "resolution_params": {},
+          "tags": [
+            "cantrip",
+            "spell",
+            "attack"
+          ],
+          "heal_formula": null
+        },
+        {
+          "name": "Волшебная стрела",
+          "cost": 0,
+          "damage": 10,
+          "cooldown": 0,
+          "skill_type": "Маг.",
+          "crit_chance": 0.05,
+          "damage_variance": 0.0,
+          "applied_effect": null,
+          "target_self": false,
+          "delivery_type": "auto",
+          "dc": 14,
+          "half_on_save": true,
+          "resource_costs": {
+            "action": 1,
+            "slot_1": 1
+          },
+          "damage_formula": "3d4 + 3",
+          "resolution_type": "auto",
+          "resolution_params": {},
+          "tags": [
+            "spell"
+          ],
+          "heal_formula": null
+        },
+        {
+          "name": "Опаляющий луч",
+          "cost": 0,
+          "damage": 21,
+          "cooldown": 0,
+          "skill_type": "Маг.",
+          "crit_chance": 0.05,
+          "damage_variance": 0.0,
+          "applied_effect": null,
+          "target_self": false,
+          "delivery_type": "attack_roll",
+          "dc": 14,
+          "half_on_save": true,
+          "resource_costs": {
+            "action": 1,
+            "slot_2": 1
+          },
+          "damage_formula": "6d6",
+          "resolution_type": "d20_over",
+          "resolution_params": {},
+          "tags": [
+            "spell",
+            "attack"
+          ],
+          "heal_formula": null
+        },
+        {
+          "name": "Огненный шар",
+          "cost": 0,
+          "damage": 28,
+          "cooldown": 0,
+          "skill_type": "Маг.",
+          "crit_chance": 0.05,
+          "damage_variance": 0.0,
+          "applied_effect": null,
+          "target_self": false,
+          "delivery_type": "saving_throw",
+          "dc": 15,
+          "half_on_save": true,
+          "resource_costs": {
+            "action": 1,
+            "slot_3": 1
+          },
+          "damage_formula": "8d6",
+          "resolution_type": "saving_throw",
+          "resolution_params": {},
+          "tags": [
+            "spell"
+          ],
+          "heal_formula": null
+        },
+        {
+          "name": "Щит",
+          "cost": 0,
+          "damage": 0,
+          "cooldown": 1,
+          "skill_type": "Маг.",
+          "crit_chance": 0.05,
+          "damage_variance": 0.0,
+          "applied_effect": {
+            "name": "Магический Щит",
+            "effect_type": "Щит",
+            "value": 14,
+            "duration": 1
+          },
+          "target_self": true,
+          "delivery_type": "auto",
+          "dc": 14,
+          "half_on_save": true,
+          "resource_costs": {
+            "bonus_action": 1,
+            "slot_1": 1
+          },
+          "damage_formula": null,
+          "resolution_type": "auto",
+          "resolution_params": {},
+          "tags": [
+            "spell",
+            "defense"
+          ],
+          "heal_formula": null
+        }
+      ],
       "equipment": [
         {
-          "name": "Доспех мага (Мантия)",
+          "name": "Мантия Доспеха мага",
           "slot": "armor",
           "stat_modifiers": {
             "ac": 3
@@ -1321,6 +4491,39 @@
           },
           "weapon_damage_formula": null,
           "granted_skill": null
+        },
+        {
+          "name": "Жезл волшебных стрел",
+          "slot": "accessory",
+          "stat_modifiers": {
+            "save_bonus": 1
+          },
+          "weapon_damage_formula": null,
+          "granted_skill": {
+            "name": "Залп жезла стрел",
+            "cost": 0,
+            "damage": 10,
+            "cooldown": 2,
+            "skill_type": "Маг.",
+            "crit_chance": 0.05,
+            "damage_variance": 0.0,
+            "applied_effect": null,
+            "target_self": false,
+            "delivery_type": "auto",
+            "dc": 14,
+            "half_on_save": true,
+            "resource_costs": {
+              "action": 1
+            },
+            "damage_formula": "3d4 + 3",
+            "resolution_type": "auto",
+            "resolution_params": {},
+            "tags": [
+              "spell",
+              "artifact"
+            ],
+            "heal_formula": null
+          }
         }
       ],
       "inventory": [
@@ -1335,12 +4538,9 @@
             "name": "Свиток спешки",
             "cost": 0,
             "damage": 0,
-            "damage_formula": null,
-            "heal_formula": null,
             "cooldown": 0,
             "skill_type": "Маг.",
-            "tags": ["spell", "consumable"],
-            "crit_chance": 0.0,
+            "crit_chance": 0.05,
             "damage_variance": 0.0,
             "applied_effect": {
               "name": "Спешка",
@@ -1350,13 +4550,53 @@
             },
             "target_self": true,
             "delivery_type": "auto",
-            "resolution_type": "auto",
-            "resolution_params": {},
+            "dc": 14,
+            "half_on_save": true,
             "resource_costs": {
               "action": 1
             },
+            "damage_formula": null,
+            "resolution_type": "auto",
+            "resolution_params": {},
+            "tags": [
+              "spell",
+              "buff",
+              "consumable"
+            ],
+            "heal_formula": null
+          }
+        },
+        {
+          "name": "Свиток конуса холода",
+          "quantity": 1,
+          "max_quantity": 1,
+          "resource_costs": {
+            "action": 1
+          },
+          "effect_skill": {
+            "name": "Свиток конуса холода",
+            "cost": 0,
+            "damage": 27,
+            "cooldown": 0,
+            "skill_type": "Маг.",
+            "crit_chance": 0.05,
+            "damage_variance": 0.0,
+            "applied_effect": null,
+            "target_self": false,
+            "delivery_type": "saving_throw",
             "dc": 15,
-            "half_on_save": true
+            "half_on_save": true,
+            "resource_costs": {
+              "action": 1
+            },
+            "damage_formula": "6d8",
+            "resolution_type": "saving_throw",
+            "resolution_params": {},
+            "tags": [
+              "spell",
+              "consumable"
+            ],
+            "heal_formula": null
           }
         },
         {
@@ -1370,179 +4610,236 @@
             "name": "Зелье лечения",
             "cost": 0,
             "damage": 0,
-            "damage_formula": null,
-            "heal_formula": "2d4 + 2",
             "cooldown": 0,
             "skill_type": "Маг.",
-            "tags": ["heal", "consumable"],
-            "crit_chance": 0.0,
+            "crit_chance": 0.05,
             "damage_variance": 0.0,
             "applied_effect": null,
             "target_self": true,
             "delivery_type": "auto",
-            "resolution_type": "auto",
-            "resolution_params": {},
+            "dc": 14,
+            "half_on_save": true,
             "resource_costs": {
               "bonus_action": 1
             },
-            "dc": 13,
-            "half_on_save": true
+            "damage_formula": null,
+            "resolution_type": "auto",
+            "resolution_params": {},
+            "tags": [
+              "heal",
+              "consumable"
+            ],
+            "heal_formula": "2d4 + 2"
           }
-        }
-      ],
-      "skills": [
-        {
-          "name": "Огненный снаряд",
-          "cost": 0,
-          "damage": 11,
-          "damage_formula": "2d10",
-          "heal_formula": null,
-          "cooldown": 0,
-          "skill_type": "Маг.",
-          "tags": ["cantrip", "spell", "attack"],
-          "crit_chance": 0.05,
-          "damage_variance": 0.0,
-          "applied_effect": null,
-          "target_self": false,
-          "delivery_type": "attack_roll",
-          "resolution_type": "d20_over",
-          "resolution_params": {},
-          "resource_costs": {
-            "action": 1
-          },
-          "dc": 15,
-          "half_on_save": true
-        },
-        {
-          "name": "Волшебная стрела",
-          "cost": 0,
-          "damage": 10,
-          "damage_formula": "3d4 + 3",
-          "heal_formula": null,
-          "cooldown": 0,
-          "skill_type": "Маг.",
-          "tags": ["spell"],
-          "crit_chance": 0.0,
-          "damage_variance": 0.0,
-          "applied_effect": null,
-          "target_self": false,
-          "delivery_type": "auto",
-          "resolution_type": "auto",
-          "resolution_params": {},
-          "resource_costs": {
-            "action": 1,
-            "slot_1": 1
-          },
-          "dc": 15,
-          "half_on_save": true
-        },
-        {
-          "name": "Опаляющий луч",
-          "cost": 0,
-          "damage": 21,
-          "damage_formula": "6d6",
-          "heal_formula": null,
-          "cooldown": 0,
-          "skill_type": "Маг.",
-          "tags": ["spell", "attack"],
-          "crit_chance": 0.05,
-          "damage_variance": 0.0,
-          "applied_effect": null,
-          "target_self": false,
-          "delivery_type": "attack_roll",
-          "resolution_type": "d20_over",
-          "resolution_params": {},
-          "resource_costs": {
-            "action": 1,
-            "slot_2": 1
-          },
-          "dc": 15,
-          "half_on_save": true
-        },
-        {
-          "name": "Огненный шар",
-          "cost": 0,
-          "damage": 28,
-          "damage_formula": "8d6",
-          "heal_formula": null,
-          "cooldown": 0,
-          "skill_type": "Маг.",
-          "tags": ["spell"],
-          "crit_chance": 0.0,
-          "damage_variance": 0.0,
-          "applied_effect": null,
-          "target_self": false,
-          "delivery_type": "saving_throw",
-          "resolution_type": "saving_throw",
-          "resolution_params": {},
-          "resource_costs": {
-            "action": 1,
-            "slot_3": 1
-          },
-          "dc": 15,
-          "half_on_save": true
-        },
-        {
-          "name": "Щит",
-          "cost": 0,
-          "damage": 0,
-          "damage_formula": null,
-          "heal_formula": null,
-          "cooldown": 1,
-          "skill_type": "Маг.",
-          "tags": ["spell", "defense"],
-          "crit_chance": 0.0,
-          "damage_variance": 0.0,
-          "applied_effect": {
-            "name": "Магический Щит",
-            "effect_type": "Щит",
-            "value": 14,
-            "duration": 1
-          },
-          "target_self": true,
-          "delivery_type": "auto",
-          "resolution_type": "auto",
-          "resolution_params": {},
-          "resource_costs": {
-            "bonus_action": 1,
-            "slot_1": 1
-          },
-          "dc": 15,
-          "half_on_save": true
         }
       ],
       "cooldowns": [],
       "active_effects": [],
-      "shield": 0
-    },
-    {
-      "name": "Плут (Ассасин, 5 ур.)",
-      "hp": 38,
-      "max_hp": 38,
-      "mp": 0,
-      "max_mp": 0,
-      "attack": 0,
-      "defense": 0,
-      "ac": 14,
-      "save_bonus": 5,
-      "attack_bonus": 7,
-      "armor_soak": 0,
+      "shield": 0,
       "resources": {
         "action": 1,
-        "bonus_action": 1
+        "bonus_action": 1,
+        "slot_1": 4,
+        "slot_2": 3,
+        "slot_3": 2
       },
       "max_resources": {
         "action": 1,
-        "bonus_action": 1
+        "bonus_action": 1,
+        "slot_1": 4,
+        "slot_2": 3,
+        "slot_3": 2
       },
       "resource_regen": {
         "action": 1,
         "bonus_action": 1
-      },
+      }
+    },
+    {
+      "name": "Жрец — Домен Света",
+      "hp": 40,
+      "max_hp": 40,
+      "mp": 0,
+      "max_mp": 0,
+      "attack": 0,
+      "defense": 0,
+      "ac": 12,
+      "save_bonus": 5,
+      "attack_bonus": 7,
+      "armor_soak": 0,
+      "skills": [
+        {
+          "name": "Священное пламя",
+          "cost": 0,
+          "damage": 9,
+          "cooldown": 0,
+          "skill_type": "Маг.",
+          "crit_chance": 0.05,
+          "damage_variance": 0.0,
+          "applied_effect": null,
+          "target_self": false,
+          "delivery_type": "saving_throw",
+          "dc": 15,
+          "half_on_save": false,
+          "resource_costs": {
+            "action": 1
+          },
+          "damage_formula": "2d8",
+          "resolution_type": "saving_throw",
+          "resolution_params": {},
+          "tags": [
+            "cantrip",
+            "spell"
+          ],
+          "heal_formula": null
+        },
+        {
+          "name": "Направляющий снаряд",
+          "cost": 0,
+          "damage": 14,
+          "cooldown": 0,
+          "skill_type": "Маг.",
+          "crit_chance": 0.05,
+          "damage_variance": 0.0,
+          "applied_effect": {
+            "name": "Сияющая метка",
+            "effect_type": "Срез брони",
+            "value": 3,
+            "duration": 2
+          },
+          "target_self": false,
+          "delivery_type": "attack_roll",
+          "dc": 14,
+          "half_on_save": true,
+          "resource_costs": {
+            "action": 1,
+            "slot_1": 1
+          },
+          "damage_formula": "4d6",
+          "resolution_type": "d20_over",
+          "resolution_params": {},
+          "tags": [
+            "spell",
+            "attack"
+          ],
+          "heal_formula": null
+        },
+        {
+          "name": "Духовное оружие",
+          "cost": 0,
+          "damage": 13,
+          "cooldown": 1,
+          "skill_type": "Маг.",
+          "crit_chance": 0.05,
+          "damage_variance": 0.0,
+          "applied_effect": null,
+          "target_self": false,
+          "delivery_type": "attack_roll",
+          "dc": 14,
+          "half_on_save": true,
+          "resource_costs": {
+            "bonus_action": 1,
+            "slot_2": 1
+          },
+          "damage_formula": "2d8 + 4",
+          "resolution_type": "d20_over",
+          "resolution_params": {},
+          "tags": [
+            "spell",
+            "attack"
+          ],
+          "heal_formula": null
+        },
+        {
+          "name": "Огненный шар Света",
+          "cost": 0,
+          "damage": 28,
+          "cooldown": 0,
+          "skill_type": "Маг.",
+          "crit_chance": 0.05,
+          "damage_variance": 0.0,
+          "applied_effect": null,
+          "target_self": false,
+          "delivery_type": "saving_throw",
+          "dc": 15,
+          "half_on_save": true,
+          "resource_costs": {
+            "action": 1,
+            "slot_3": 1
+          },
+          "damage_formula": "8d6",
+          "resolution_type": "saving_throw",
+          "resolution_params": {},
+          "tags": [
+            "spell"
+          ],
+          "heal_formula": null
+        },
+        {
+          "name": "Лечащее слово",
+          "cost": 0,
+          "damage": 0,
+          "cooldown": 1,
+          "skill_type": "Маг.",
+          "crit_chance": 0.05,
+          "damage_variance": 0.0,
+          "applied_effect": null,
+          "target_self": true,
+          "delivery_type": "auto",
+          "dc": 14,
+          "half_on_save": true,
+          "resource_costs": {
+            "bonus_action": 1,
+            "slot_1": 1
+          },
+          "damage_formula": null,
+          "resolution_type": "auto",
+          "resolution_params": {},
+          "tags": [
+            "heal",
+            "spell"
+          ],
+          "heal_formula": "2d4 + 4"
+        },
+        {
+          "name": "Сияние рассвета",
+          "cost": 0,
+          "damage": 16,
+          "cooldown": 0,
+          "skill_type": "Маг.",
+          "crit_chance": 0.05,
+          "damage_variance": 0.0,
+          "applied_effect": null,
+          "target_self": false,
+          "delivery_type": "saving_throw",
+          "dc": 15,
+          "half_on_save": true,
+          "resource_costs": {
+            "action": 1,
+            "channel_divinity": 1
+          },
+          "damage_formula": "2d10 + 5",
+          "resolution_type": "saving_throw",
+          "resolution_params": {},
+          "tags": [
+            "spell"
+          ],
+          "heal_formula": null
+        }
+      ],
       "equipment": [
         {
-          "name": "Клепаная кожа",
+          "name": "Кираса рассвета",
           "slot": "armor",
+          "stat_modifiers": {
+            "ac": 6
+          },
+          "weapon_damage_formula": null,
+          "granted_skill": null
+        },
+        {
+          "name": "Щит солнца",
+          "slot": "accessory",
           "stat_modifiers": {
             "ac": 2
           },
@@ -1550,49 +4847,87 @@
           "granted_skill": null
         },
         {
-          "name": "Рапира мастера",
+          "name": "Священный символ сияния",
           "slot": "weapon",
           "stat_modifiers": {
-            "attack_bonus": 1
+            "attack_bonus": 1,
+            "save_bonus": 1
           },
-          "weapon_damage_formula": "1d8 + 3d6 + 4",
+          "weapon_damage_formula": null,
           "granted_skill": null
         }
       ],
       "inventory": [
         {
-          "name": "Флакон яда",
-          "quantity": 2,
-          "max_quantity": 2,
+          "name": "Свиток массового лечения",
+          "quantity": 1,
+          "max_quantity": 1,
+          "resource_costs": {
+            "action": 1
+          },
+          "effect_skill": {
+            "name": "Свиток массового лечения",
+            "cost": 0,
+            "damage": 0,
+            "cooldown": 0,
+            "skill_type": "Маг.",
+            "crit_chance": 0.05,
+            "damage_variance": 0.0,
+            "applied_effect": null,
+            "target_self": true,
+            "delivery_type": "auto",
+            "dc": 14,
+            "half_on_save": true,
+            "resource_costs": {
+              "action": 1
+            },
+            "damage_formula": null,
+            "resolution_type": "auto",
+            "resolution_params": {},
+            "tags": [
+              "heal",
+              "spell",
+              "consumable"
+            ],
+            "heal_formula": "3d8 + 5"
+          }
+        },
+        {
+          "name": "Зелье героизма",
+          "quantity": 1,
+          "max_quantity": 1,
           "resource_costs": {
             "bonus_action": 1
           },
           "effect_skill": {
-            "name": "Флакон яда",
+            "name": "Зелье героизма",
             "cost": 0,
-            "damage": 2,
-            "damage_formula": "1d4",
-            "heal_formula": null,
+            "damage": 0,
             "cooldown": 0,
-            "skill_type": "Физ.",
-            "tags": ["consumable"],
-            "crit_chance": 0.0,
+            "skill_type": "Маг.",
+            "crit_chance": 0.05,
             "damage_variance": 0.0,
             "applied_effect": {
-              "name": "Смертельный токсин",
-              "effect_type": "ДоТ (периодический урон)",
-              "value": 6,
+              "name": "Героизм (врем. HP)",
+              "effect_type": "Щит",
+              "value": 12,
               "duration": 3
             },
-            "target_self": false,
-            "delivery_type": "saving_throw",
-            "resolution_type": "saving_throw",
-            "resolution_params": {},
+            "target_self": true,
+            "delivery_type": "auto",
+            "dc": 14,
+            "half_on_save": true,
             "resource_costs": {
               "bonus_action": 1
             },
-            "dc": 13,
-            "half_on_save": true
+            "damage_formula": null,
+            "resolution_type": "auto",
+            "resolution_params": {},
+            "tags": [
+              "buff",
+              "consumable"
+            ],
+            "heal_formula": null
           }
         },
         {
@@ -1606,107 +4941,349 @@
             "name": "Зелье лечения",
             "cost": 0,
             "damage": 0,
-            "damage_formula": null,
-            "heal_formula": "2d4 + 2",
             "cooldown": 0,
             "skill_type": "Маг.",
-            "tags": ["heal", "consumable"],
-            "crit_chance": 0.0,
+            "crit_chance": 0.05,
             "damage_variance": 0.0,
             "applied_effect": null,
             "target_self": true,
             "delivery_type": "auto",
-            "resolution_type": "auto",
-            "resolution_params": {},
+            "dc": 14,
+            "half_on_save": true,
             "resource_costs": {
               "bonus_action": 1
             },
-            "dc": 13,
-            "half_on_save": true
+            "damage_formula": null,
+            "resolution_type": "auto",
+            "resolution_params": {},
+            "tags": [
+              "heal",
+              "consumable"
+            ],
+            "heal_formula": "2d4 + 2"
           }
         }
       ],
+      "cooldowns": [],
+      "active_effects": [],
+      "shield": 0,
+      "resources": {
+        "action": 1,
+        "bonus_action": 1,
+        "slot_1": 4,
+        "slot_2": 3,
+        "slot_3": 2,
+        "channel_divinity": 1
+      },
+      "max_resources": {
+        "action": 1,
+        "bonus_action": 1,
+        "slot_1": 4,
+        "slot_2": 3,
+        "slot_3": 2,
+        "channel_divinity": 1
+      },
+      "resource_regen": {
+        "action": 1,
+        "bonus_action": 1
+      }
+    },
+    {
+      "name": "Чернокнижник — Договор Клинка",
+      "hp": 40,
+      "max_hp": 40,
+      "mp": 0,
+      "max_mp": 0,
+      "attack": 0,
+      "defense": 0,
+      "ac": 13,
+      "save_bonus": 5,
+      "attack_bonus": 7,
+      "armor_soak": 0,
       "skills": [
         {
-          "name": "Рапира и Скрытая атака",
+          "name": "Удар пактовым клинком",
           "cost": 0,
           "damage": 19,
-          "damage_formula": "1d8 + 3d6 + 4",
-          "heal_formula": null,
           "cooldown": 0,
           "skill_type": "Физ.",
-          "tags": ["attack", "weapon", "agile"],
           "crit_chance": 0.05,
           "damage_variance": 0.0,
           "applied_effect": null,
           "target_self": false,
           "delivery_type": "attack_roll",
-          "resolution_type": "d20_over",
-          "resolution_params": {},
+          "dc": 14,
+          "half_on_save": true,
           "resource_costs": {
             "action": 1
           },
-          "dc": 13,
-          "half_on_save": true
+          "damage_formula": "2d8 + 8",
+          "resolution_type": "d20_over",
+          "resolution_params": {},
+          "tags": [
+            "attack",
+            "weapon"
+          ],
+          "heal_formula": null
         },
         {
-          "name": "Хитрое действие",
+          "name": "Мистический заряд",
+          "cost": 0,
+          "damage": 19,
+          "cooldown": 0,
+          "skill_type": "Маг.",
+          "crit_chance": 0.05,
+          "damage_variance": 0.0,
+          "applied_effect": null,
+          "target_self": false,
+          "delivery_type": "attack_roll",
+          "dc": 14,
+          "half_on_save": true,
+          "resource_costs": {
+            "action": 1
+          },
+          "damage_formula": "2d10 + 8",
+          "resolution_type": "d20_over",
+          "resolution_params": {},
+          "tags": [
+            "cantrip",
+            "spell",
+            "attack"
+          ],
+          "heal_formula": null
+        },
+        {
+          "name": "Проклятие Ведьмовского клинка",
           "cost": 0,
           "damage": 0,
-          "damage_formula": null,
-          "heal_formula": null,
-          "cooldown": 1,
-          "skill_type": "Физ.",
-          "tags": ["defense"],
-          "crit_chance": 0.0,
-          "damage_variance": 0.0,
-          "applied_effect": {
-            "name": "Невероятное уклонение",
-            "effect_type": "Щит",
-            "value": 9,
-            "duration": 1
-          },
-          "target_self": true,
-          "delivery_type": "auto",
-          "resolution_type": "auto",
-          "resolution_params": {},
-          "resource_costs": {
-            "bonus_action": 1
-          },
-          "dc": 13,
-          "half_on_save": true
-        },
-        {
-          "name": "Коварный выпад",
-          "cost": 0,
-          "damage": 15,
-          "damage_formula": "1d8 + 2d6 + 4",
-          "heal_formula": null,
-          "cooldown": 2,
-          "skill_type": "Физ.",
-          "tags": ["attack"],
+          "cooldown": 3,
+          "skill_type": "Маг.",
           "crit_chance": 0.05,
           "damage_variance": 0.0,
           "applied_effect": {
-            "name": "Раскрытая защита",
-            "effect_type": "Срез брони",
-            "value": 3,
-            "duration": 2
+            "name": "Проклятие Договора",
+            "effect_type": "Усиление атаки",
+            "value": 5,
+            "duration": 3
+          },
+          "target_self": true,
+          "delivery_type": "auto",
+          "dc": 14,
+          "half_on_save": true,
+          "resource_costs": {
+            "bonus_action": 1,
+            "hex_curse": 1
+          },
+          "damage_formula": null,
+          "resolution_type": "auto",
+          "resolution_params": {},
+          "tags": [
+            "buff"
+          ],
+          "heal_formula": null
+        },
+        {
+          "name": "Голод Хадара",
+          "cost": 0,
+          "damage": 14,
+          "cooldown": 0,
+          "skill_type": "Маг.",
+          "crit_chance": 0.05,
+          "damage_variance": 0.0,
+          "applied_effect": {
+            "name": "Холод Бездны",
+            "effect_type": "ДоТ (периодический урон)",
+            "value": 6,
+            "duration": 3
           },
           "target_self": false,
-          "delivery_type": "attack_roll",
-          "resolution_type": "d20_over",
-          "resolution_params": {},
+          "delivery_type": "saving_throw",
+          "dc": 15,
+          "half_on_save": true,
           "resource_costs": {
-            "action": 1
+            "action": 1,
+            "slot_3": 1
           },
-          "dc": 13,
-          "half_on_save": true
+          "damage_formula": "4d6",
+          "resolution_type": "saving_throw",
+          "resolution_params": {},
+          "tags": [
+            "spell"
+          ],
+          "heal_formula": null
+        },
+        {
+          "name": "Адское возмездие",
+          "cost": 0,
+          "damage": 22,
+          "cooldown": 0,
+          "skill_type": "Маг.",
+          "crit_chance": 0.05,
+          "damage_variance": 0.0,
+          "applied_effect": null,
+          "target_self": false,
+          "delivery_type": "saving_throw",
+          "dc": 15,
+          "half_on_save": true,
+          "resource_costs": {
+            "action": 1,
+            "slot_3": 1
+          },
+          "damage_formula": "4d10",
+          "resolution_type": "saving_throw",
+          "resolution_params": {},
+          "tags": [
+            "spell"
+          ],
+          "heal_formula": null
+        }
+      ],
+      "equipment": [
+        {
+          "name": "Доспех Агатиса",
+          "slot": "armor",
+          "stat_modifiers": {
+            "ac": 3,
+            "max_hp": 6
+          },
+          "weapon_damage_formula": null,
+          "granted_skill": null
+        },
+        {
+          "name": "Пактовый клинок +1",
+          "slot": "weapon",
+          "stat_modifiers": {
+            "attack_bonus": 1
+          },
+          "weapon_damage_formula": "2d8 + 10",
+          "granted_skill": null
+        },
+        {
+          "name": "Талисман Безликого",
+          "slot": "accessory",
+          "stat_modifiers": {
+            "save_bonus": 1
+          },
+          "weapon_damage_formula": null,
+          "granted_skill": {
+            "name": "Импульс Бездны",
+            "cost": 0,
+            "damage": 11,
+            "cooldown": 2,
+            "skill_type": "Маг.",
+            "crit_chance": 0.05,
+            "damage_variance": 0.0,
+            "applied_effect": null,
+            "target_self": false,
+            "delivery_type": "saving_throw",
+            "dc": 15,
+            "half_on_save": true,
+            "resource_costs": {
+              "bonus_action": 1
+            },
+            "damage_formula": "2d6 + 4",
+            "resolution_type": "saving_throw",
+            "resolution_params": {},
+            "tags": [
+              "spell",
+              "artifact"
+            ],
+            "heal_formula": null
+          }
+        }
+      ],
+      "inventory": [
+        {
+          "name": "Зелье теневого покрова",
+          "quantity": 1,
+          "max_quantity": 1,
+          "resource_costs": {
+            "bonus_action": 1
+          },
+          "effect_skill": {
+            "name": "Зелье теневого покрова",
+            "cost": 0,
+            "damage": 0,
+            "cooldown": 0,
+            "skill_type": "Маг.",
+            "crit_chance": 0.05,
+            "damage_variance": 0.0,
+            "applied_effect": {
+              "name": "Теневой покров",
+              "effect_type": "Щит",
+              "value": 15,
+              "duration": 2
+            },
+            "target_self": true,
+            "delivery_type": "auto",
+            "dc": 14,
+            "half_on_save": true,
+            "resource_costs": {
+              "bonus_action": 1
+            },
+            "damage_formula": null,
+            "resolution_type": "auto",
+            "resolution_params": {},
+            "tags": [
+              "defense",
+              "consumable"
+            ],
+            "heal_formula": null
+          }
+        },
+        {
+          "name": "Зелье лечения",
+          "quantity": 2,
+          "max_quantity": 2,
+          "resource_costs": {
+            "bonus_action": 1
+          },
+          "effect_skill": {
+            "name": "Зелье лечения",
+            "cost": 0,
+            "damage": 0,
+            "cooldown": 0,
+            "skill_type": "Маг.",
+            "crit_chance": 0.05,
+            "damage_variance": 0.0,
+            "applied_effect": null,
+            "target_self": true,
+            "delivery_type": "auto",
+            "dc": 14,
+            "half_on_save": true,
+            "resource_costs": {
+              "bonus_action": 1
+            },
+            "damage_formula": null,
+            "resolution_type": "auto",
+            "resolution_params": {},
+            "tags": [
+              "heal",
+              "consumable"
+            ],
+            "heal_formula": "2d4 + 2"
+          }
         }
       ],
       "cooldowns": [],
       "active_effects": [],
-      "shield": 0
+      "shield": 0,
+      "resources": {
+        "action": 1,
+        "bonus_action": 1,
+        "slot_3": 2,
+        "hex_curse": 1
+      },
+      "max_resources": {
+        "action": 1,
+        "bonus_action": 1,
+        "slot_3": 2,
+        "hex_curse": 1
+      },
+      "resource_regen": {
+        "action": 1,
+        "bonus_action": 1
+      }
     }
   ]
 }

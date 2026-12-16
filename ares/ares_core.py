@@ -59,7 +59,7 @@ def train_agent(
     enemy: Actor | None = None,
     config: CombatConfig | None = None,
     total_timesteps: int = 20_000,
-    model_path: str = "models/ares_agent",
+    model_path: str | None = "models/ares_agent",
     enemies_pool: list[Actor] | None = None,
     progress_callback: Callable[[int], None] | None = None,
     resource_keys: list[str] | None = None,
@@ -97,15 +97,14 @@ def train_agent(
         gae_lambda=0.95,
     )
 
-    # Создаём директорию для модели
-    model_dir = Path(model_path).parent
-    model_dir.mkdir(parents=True, exist_ok=True)
-
     # Обучение
     model.learn(total_timesteps=total_timesteps)
 
-    # Сохраняем модель
-    model.save(model_path)
+    # Сохраняем модель на диск, если указан путь
+    if model_path:
+        model_dir = Path(model_path).parent
+        model_dir.mkdir(parents=True, exist_ok=True)
+        model.save(model_path)
 
     env.close()
     return model
@@ -174,80 +173,82 @@ def evaluate_agent(
         item_battles_without: dict[str, int] = {it.name: 0 for it in actual_items}
         item_ttk_without: dict[str, int] = {it.name: 0 for it in actual_items}
 
-        for _ in range(n_episodes):
-            env = CombatEnv(
-                player=player or default_player(),
-                enemy=enemy or default_enemy(),
-                config=config or default_config(),
-                enemy_type=opponent_name,
-                enemy_model=enemy_model,
-                enemies_pool=enemies_pool,
-                resource_keys=resource_keys,
-            )
-            wrapped_env = ActionMasker(env, _mask_fn)
+        # Переиспользуем одну среду на все эпизоды оценки данного оппонента
+        env = CombatEnv(
+            player=player or default_player(),
+            enemy=enemy or default_enemy(),
+            config=config or default_config(),
+            enemy_type=opponent_name,
+            enemy_model=enemy_model,
+            enemies_pool=enemies_pool,
+            resource_keys=resource_keys,
+        )
+        wrapped_env = ActionMasker(env, _mask_fn)
 
-            obs, _ = wrapped_env.reset()
-            done = False
-            truncated = False
-            reward = 0.0
-            enemy_stunned_turns = 0
-            episode_actions: list[str] = []
-            used_items_in_episode: set[str] = set()
+        try:
+            for _ in range(n_episodes):
+                obs, _ = wrapped_env.reset()
+                done = False
+                truncated = False
+                reward = 0.0
+                enemy_stunned_turns = 0
+                episode_actions: list[str] = []
+                used_items_in_episode: set[str] = set()
 
-            while not done:
-                # Агент выбирает действие с учётом маски
-                action, _ = model.predict(obs, deterministic=True, action_masks=env.action_masks())
+                while not done:
+                    # Агент выбирает действие с учётом маски
+                    action, _ = model.predict(obs, deterministic=True, action_masks=env.action_masks())
 
-                obs, reward, terminated, truncated, info = wrapped_env.step(int(action))
-                done = terminated or truncated
+                    obs, reward, terminated, truncated, info = wrapped_env.step(int(action))
+                    done = terminated or truncated
 
-                if info.get("enemy_stunned_this_turn", False):
-                    enemy_stunned_turns += 1
+                    if info.get("enemy_stunned_this_turn", False):
+                        enemy_stunned_turns += 1
 
-                # Логируем действие (навык / расходник / пропуск)
-                action_idx = int(action)
-                if action_idx < len(action_names):
-                    episode_actions.append(action_names[action_idx])
+                    # Логируем действие (навык / расходник / пропуск)
+                    action_idx = int(action)
+                    if action_idx < len(action_names):
+                        episode_actions.append(action_names[action_idx])
 
-                if action_idx < env.num_skills:
-                    skill_counts[action_idx] += 1
-                    total_actions += 1
-                elif action_idx < env.skip_action_idx:
-                    item_name = info.get("used_consumable")
-                    if item_name:
-                        item_use_counts[item_name] = item_use_counts.get(item_name, 0) + 1
-                        used_items_in_episode.add(item_name)
-                        total_item_actions += 1
-                else:
-                    skip_count += 1
+                    if action_idx < env.num_skills:
+                        skill_counts[action_idx] += 1
+                        total_actions += 1
+                    elif action_idx < env.skip_action_idx:
+                        item_name = info.get("used_consumable")
+                        if item_name:
+                            item_use_counts[item_name] = item_use_counts.get(item_name, 0) + 1
+                            used_items_in_episode.add(item_name)
+                            total_item_actions += 1
+                    else:
+                        skip_count += 1
 
-            rounds_elapsed = max(1, env.sim.turn if truncated else env.sim.turn + 1)
-            is_win = reward > 0
+                rounds_elapsed = max(1, env.sim.turn if truncated else env.sim.turn + 1)
+                is_win = reward > 0
 
-            # Определяем результат
-            if is_win:
-                wins += 1
-                total_stun_turns_in_wins += enemy_stunned_turns
-                total_turns_in_wins += rounds_elapsed
+                # Определяем результат
+                if is_win:
+                    wins += 1
+                    total_stun_turns_in_wins += enemy_stunned_turns
+                    total_turns_in_wins += rounds_elapsed
 
-                # Записываем переходы только для победных матчей
-                for i in range(len(episode_actions) - 1):
-                    transition_counts[(episode_actions[i], episode_actions[i + 1])] += 1
+                    # Записываем переходы только для победных матчей
+                    for i in range(len(episode_actions) - 1):
+                        transition_counts[(episode_actions[i], episode_actions[i + 1])] += 1
 
-            for item_name in item_use_counts:
-                if item_name in used_items_in_episode:
-                    item_battle_counts[item_name] += 1
-                    item_ttk_with[item_name] += rounds_elapsed
-                    if is_win:
-                        item_wins_with[item_name] += 1
-                else:
-                    item_battles_without[item_name] += 1
-                    item_ttk_without[item_name] += rounds_elapsed
-                    if is_win:
-                        item_wins_without[item_name] += 1
+                for item_name in item_use_counts:
+                    if item_name in used_items_in_episode:
+                        item_battle_counts[item_name] += 1
+                        item_ttk_with[item_name] += rounds_elapsed
+                        if is_win:
+                            item_wins_with[item_name] += 1
+                    else:
+                        item_battles_without[item_name] += 1
+                        item_ttk_without[item_name] += rounds_elapsed
+                        if is_win:
+                            item_wins_without[item_name] += 1
 
-            total_turns.append(rounds_elapsed)
-
+                total_turns.append(rounds_elapsed)
+        finally:
             wrapped_env.close()
 
         # Считаем статистику использования навыков
@@ -380,6 +381,7 @@ def generate_balance_report(
     dominance_threshold: float = 0.40,
     underuse_threshold: float = 0.05,
     actor_context: dict[str, int] | None = None,
+    export_graph: bool = True,
 ) -> BalanceReport:
     """
     Генерирует отчёт СППР на основе результатов оценки.
@@ -790,11 +792,12 @@ def generate_balance_report(
     recommendations = nerf_recs + item_recs + buff_recs
 
     # --- Экспорт графа синергий ---
-    try:
-        from ares.analytics import export_synergy_graph
-        export_synergy_graph(total_transitions)
-    except Exception as e:
-        print(f'[WARN] Не удалось экспортировать граф синергий: {e}')
+    if export_graph and total_transitions:
+        try:
+            from ares.analytics import export_synergy_graph
+            export_synergy_graph(total_transitions)
+        except Exception as e:
+            print(f'[WARN] Не удалось экспортировать граф синергий: {e}')
 
     return BalanceReport(
         win_rate_vs_random=round(random_res.get("win_rate", 0.0), 2),
@@ -872,15 +875,34 @@ def run_closed_loop_optimization(
                 live.update(Panel(table, border_style="purple"))
 
             if is_multi_archetype:
+                import math
+
                 participants = resolve_tournament_participants(current_preset)
                 all_resource_keys = collect_resource_keys(participants)
+                k_count = len(participants)
+                # Адаптивный бюджет на архетип для быстрого прогона крупных пулов (8+ классов)
+                arch_timesteps = (
+                    max(2000, int(timesteps / math.sqrt(k_count)))
+                    if k_count > 2 and timesteps > 2000
+                    else timesteps
+                )
+                arch_episodes = (
+                    max(30, int(n_episodes / math.sqrt(k_count)))
+                    if k_count > 2 and n_episodes > 40
+                    else n_episodes
+                )
+
                 arch_reports: list[BalanceReport] = []
+                agg_transitions: dict[tuple[str, str], int] = defaultdict(int)
                 wr_r_list, wr_g_list, wr_m_list, ttk_list, ent_list = [], [], [], [], []
                 per_arch_avg_wr: list[float] = []
                 total_dom_count = 0
 
-                for arch in participants:
-                    update_ui(f"Обучение и оценка архетипа «{arch.name}»...")
+                # 1 универсальная политика на каждый архетип против всего пула классов
+                for arch_idx, arch in enumerate(participants, start=1):
+                    update_ui(
+                        f"[{arch_idx}/{k_count}] Политика «{arch.name}» ({arch_timesteps} ш., {arch_episodes} эп.)..."
+                    )
                     match_preset = RulesPreset(
                         name=f"{current_preset.name}::{arch.name}",
                         player=arch.model_copy(deep=True),
@@ -891,22 +913,27 @@ def run_closed_loop_optimization(
                     )
                     model = train_agent(
                         preset=match_preset,
-                        total_timesteps=timesteps,
-                        model_path="models/closed_loop_agent",
+                        total_timesteps=arch_timesteps,
+                        model_path=None,
                         resource_keys=all_resource_keys,
                     )
                     eval_results = evaluate_agent(
                         model=model,
                         preset=match_preset,
-                        n_episodes=n_episodes,
+                        n_episodes=arch_episodes,
                         resource_keys=all_resource_keys,
                     )
+                    for opp_res in eval_results.values():
+                        for edge, cnt in opp_res.get("transition_counts", {}).items():
+                            agg_transitions[edge] += cnt
+
                     equipped_arch = arch.model_copy(deep=True)
                     equipped_arch.apply_equipment()
                     rep = generate_balance_report(
                         eval_results,
                         equipped_arch.skills,
                         actor_context=_actor_to_context(equipped_arch),
+                        export_graph=False,
                     )
                     arch_reports.append(rep)
                     wr_r_list.append(rep.win_rate_vs_random)
@@ -918,6 +945,13 @@ def run_closed_loop_optimization(
                         (rep.win_rate_vs_random + rep.win_rate_vs_greedy + rep.win_rate_vs_mirror) / 3.0
                     )
                     total_dom_count += len(rep.dominant_skills)
+
+                if agg_transitions:
+                    try:
+                        from ares.analytics import export_synergy_graph
+                        export_synergy_graph(agg_transitions)
+                    except Exception:
+                        pass
 
                 wr_random = float(np.mean(wr_r_list))
                 wr_greedy = float(np.mean(wr_g_list))

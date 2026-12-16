@@ -163,20 +163,34 @@ def export_tournament_heatmap(
     n = len(archetype_names)
     matrix = np.array(matrix_data, dtype=float)
 
-    fig, ax = plt.subplots(figsize=(8, 6))
+    fig_w = max(8.0, n * 1.3 + 2.5)
+    fig_h = max(6.0, n * 1.0 + 1.8)
+    cell_font = 8 if n >= 7 else 10
+    tick_font = 8 if n >= 7 else 10
+
+    fig, ax = plt.subplots(figsize=(fig_w, fig_h))
     cax = ax.matshow(matrix, cmap="RdYlGn", vmin=0, vmax=100)
     fig.colorbar(cax, label="Win Rate (%)")
 
     ax.set_xticks(np.arange(n))
     ax.set_yticks(np.arange(n))
-    ax.set_xticklabels(archetype_names, rotation=45, ha="left")
-    ax.set_yticklabels(archetype_names)
+    ax.set_xticklabels(archetype_names, rotation=45, ha="left", fontsize=tick_font)
+    ax.set_yticklabels(archetype_names, fontsize=tick_font)
 
     for i in range(n):
         for j in range(n):
             val = matrix[i, j]
             color = "black" if 30 < val < 70 else "white"
-            ax.text(j, i, f"{val:.1f}%", ha="center", va="center", color=color, fontweight="bold")
+            ax.text(
+                j,
+                i,
+                f"{val:.1f}%",
+                ha="center",
+                va="center",
+                color=color,
+                fontweight="bold",
+                fontsize=cell_font,
+            )
 
     preset_title = meta.get("preset_name")
     max_ap = meta.get("max_actions_per_turn", 1)

@@ -184,6 +184,7 @@ def run_tests() -> None:
     test_multiple_attack_penalty_map()
     test_broken_consumable_dss_detection()
     test_backward_compatibility_and_authentic_presets()
+    test_k_policy_asymmetric_tournament_inference()
     console.print("[green][OK] Все механики предметов, брони и штрафа MAP проверены.[/green]")
 
     console.print("\n[bold green][ALL_TESTS_PASSED] Комплексная проверка пройдена![/bold green]")
@@ -582,31 +583,45 @@ def test_backward_compatibility_and_authentic_presets() -> None:
         assert p.armor_soak == 0
         assert legacy.combat_config.enable_map is False
 
-    # D&D 5e 5-го уровня
+    # D&D 5e 5-го уровня (компендиум 8 архетипов)
     dnd = load_rules("dnd_archetypes.json")
     assert dnd.combat_config.max_actions_per_turn == 2
-    assert len(dnd.archetypes) == 3
+    assert dnd.combat_config.max_turns == 40
+    assert len(dnd.archetypes) == 8
+    assert sum(len(a.equipment) for a in dnd.archetypes) >= 20
+    assert sum(len(a.inventory) for a in dnd.archetypes) >= 10
+    assert sum(len(a.skills) + sum(1 for e in a.equipment if e.granted_skill) for a in dnd.archetypes) >= 35
     warrior = dnd.build_player()
     assert warrior.ac == 20, f"У Воина в латах + щит ожидался AC 20, получено {warrior.ac}"
     assert warrior.attack_bonus == 8, f"У Воина с мечом +1 ожидался attack_bonus 8, получено {warrior.attack_bonus}"
-    assert len(warrior.inventory) == 1 and warrior.inventory[0].quantity == 2
+    assert any(it.name == "Зелье лечения" and it.quantity == 2 for it in warrior.inventory)
     wizard = dnd.build_enemy()
     assert wizard.resources["slot_1"] == 4
     assert wizard.resources["slot_2"] == 3
     assert wizard.resources["slot_3"] == 2
     assert "slot_1" not in wizard.resource_regen and "slot_3" not in wizard.resource_regen
 
-    # Pathfinder 2e (3 AP + MAP)
+    # Pathfinder 2e Remaster (8 архетипов, 3 AP + MAP)
     pf2e = load_rules("pf2e_3action_rules.json")
     assert pf2e.combat_config.enable_map is True
     assert pf2e.combat_config.max_actions_per_turn == 3
+    assert pf2e.combat_config.max_turns == 40
+    assert len(pf2e.archetypes) == 8
+    assert sum(len(a.equipment) for a in pf2e.archetypes) >= 20
+    assert sum(len(a.inventory) for a in pf2e.archetypes) >= 10
+    assert sum(len(a.skills) + sum(1 for e in a.equipment if e.granted_skill) for a in pf2e.archetypes) >= 35
     pf_player = pf2e.build_player()
     assert pf_player.resources["action_points"] == 3
     assert any("Малый эликсир жизни" == it.name for it in pf_player.inventory)
     assert any("agile" in s.tags for a in pf2e.archetypes for s in a.skills)
 
-    # Dark Fantasy: d100 + armor_soak + Очки Судьбы vs Dice Pool 7d10>=7
+    # Dark Fantasy: 4 d100_under + 4 dice_pool (компендиум 8 архетипов)
     d100 = load_rules("d100_pool_rules.json")
+    assert d100.combat_config.max_turns == 40
+    assert len(d100.archetypes) == 8
+    assert sum(len(a.equipment) for a in d100.archetypes) >= 20
+    assert sum(len(a.inventory) for a in d100.archetypes) >= 10
+    assert sum(len(a.skills) + sum(1 for e in a.equipment if e.granted_skill) for a in d100.archetypes) >= 35
     hunter = d100.build_player()
     occultist = d100.build_enemy()
     assert hunter.armor_soak == 4, f"Ожидался armor_soak 4 у Охотника, получено {hunter.armor_soak}"
@@ -614,6 +629,27 @@ def test_backward_compatibility_and_authentic_presets() -> None:
     assert any(it.name == "Целебная припарка" for it in hunter.inventory)
     assert any(s.resolution_type == "dice_pool" and s.resolution_params.get("pool_size") == 7 for s in occultist.skills)
     assert any(s.name == "Печать Затмения (7d10>=7)" for s in occultist.skills), "granted_skill Гримуара должен примениться"
+
+
+def test_k_policy_asymmetric_tournament_inference() -> None:
+    """Проверяет обучение K универсальных политик и инференс матрицы K x K при разном числе навыков и предметов."""
+    from ares.rules_manager import load_rules
+    from ares.tournament import run_round_robin_tournament
+
+    # Берём Воина (5 навыков после артефакта, 2 расходника) и Волшебника (6 навыков после артефакта, 3 расходника)
+    dnd = load_rules("dnd_archetypes.json")
+    pair = [dnd.archetypes[0], dnd.archetypes[5]]
+    res = run_round_robin_tournament(
+        pair,
+        config=dnd.combat_config,
+        n_episodes=6,
+        timesteps=256,
+        export_artifacts=False,
+    )
+    assert len(res["matrix"]) == 2 and len(res["matrix"][0]) == 2
+    for row in res["matrix"]:
+        for val in row:
+            assert 0.0 <= val <= 100.0
 
 
 if __name__ == "__main__":

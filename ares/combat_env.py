@@ -228,6 +228,45 @@ class CombatEnv(gym.Env):
         ])
         return np.clip(np.array(obs, dtype=np.float32), 0.0, 1.0)
 
+    def _get_enemy_obs_native(self, enemy_actions_taken: int = 0) -> np.ndarray:
+        """
+        Формирует нативный вектор наблюдений от лица врага с его собственным числом
+        навыков и расходников (для режима policy: инференс отдельной модели оппонента).
+        """
+        state = self.sim.get_state()
+        p_res = state["player_resources"]
+        e_res = state["enemy_resources"]
+        max_actions = max(1, getattr(self._config, "max_actions_per_turn", 1))
+        turn_progress = min(1.0, enemy_actions_taken / max_actions)
+
+        enemy_cds = list(state["enemy_cooldowns"])
+        enemy_inv = list(state.get("enemy_inventory", []))
+
+        obs = [
+            state["enemy_hp"],
+            state["enemy_ac"],
+            state["enemy_save_bonus"],
+        ]
+        obs.extend(e_res.get(k, 0.0) for k in self.resource_keys)
+        obs.extend([
+            state["player_hp"],
+            state["player_ac"],
+            state["player_save_bonus"],
+        ])
+        obs.extend(p_res.get(k, 0.0) for k in self.resource_keys)
+        obs.extend(enemy_cds)
+        obs.extend(enemy_inv)
+        obs.extend([
+            state["enemy_stunned"],
+            state["enemy_shield"],
+            state["enemy_dot_turns"],
+            state["player_stunned"],
+            state["player_shield"],
+            state["player_dot_turns"],
+            turn_progress,
+        ])
+        return np.clip(np.array(obs, dtype=np.float32), 0.0, 1.0)
+
     # ------------------------------------------------------------------
     # Маска действий для MaskablePPO
     # ------------------------------------------------------------------
@@ -297,6 +336,16 @@ class CombatEnv(gym.Env):
                     best_score = score
                     best_action = i
             return best_action
+
+        if self.enemy_type == "policy" and self.enemy_model is not None:
+            enemy_obs = self._get_enemy_obs_native(enemy_actions_taken=step_idx)
+            enemy_action, _ = self.enemy_model.predict(
+                enemy_obs,
+                deterministic=True,
+                action_masks=np.array(enemy_mask, dtype=bool),
+            )
+            chosen = int(enemy_action)
+            return chosen if 0 <= chosen <= enemy_skip_idx else enemy_skip_idx
 
         if self.enemy_type == "mirror" and self.enemy_model is not None:
             enemy_obs = self._get_enemy_obs(enemy_actions_taken=step_idx)

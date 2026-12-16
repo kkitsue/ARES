@@ -16,7 +16,8 @@ from typing import Any
 from rich.console import Console
 
 from ares.analytics import export_tournament_heatmap
-from ares.ares_core import evaluate_agent, train_agent
+from ares.ares_core import train_agent
+from ares.combat_env import CombatEnv
 from ares.models import Actor, CombatConfig
 from ares.rules_manager import REPORTS_DIR, RulesPreset
 
@@ -106,6 +107,50 @@ def resolve_tournament_participants(preset: RulesPreset) -> list[Actor]:
     )
 
 
+def _evaluate_policy_matchup(
+    model_a: Any,
+    model_b: Any,
+    actor_a: Actor,
+    actor_b: Actor,
+    config: CombatConfig,
+    resource_keys: list[str],
+    n_episodes: int,
+) -> float:
+    """
+    Оценивает Win Rate (%) обученной политики model_a (actor_a) против
+    обученной политики model_b (actor_b) через быстрый инференс на переиспользуемой среде.
+    """
+    env = CombatEnv(
+        player=actor_a.model_copy(deep=True),
+        enemy=actor_b.model_copy(deep=True),
+        config=config.model_copy(deep=True),
+        enemy_type="policy",
+        enemy_model=model_b,
+        enemies_pool=[actor_b.model_copy(deep=True)],
+        resource_keys=resource_keys,
+    )
+    wins = 0
+    try:
+        for _ in range(n_episodes):
+            obs, _ = env.reset()
+            done = False
+            reward = 0.0
+            while not done:
+                action, _ = model_a.predict(
+                    obs,
+                    deterministic=True,
+                    action_masks=env.action_masks(),
+                )
+                obs, reward, terminated, truncated, _info = env.step(int(action))
+                done = terminated or truncated
+            if reward > 0:
+                wins += 1
+    finally:
+        env.close()
+
+    return (wins / max(1, n_episodes)) * 100.0
+
+
 def run_round_robin_tournament(
     preset_or_archetypes: RulesPreset | list[Actor],
     config: CombatConfig | None = None,
@@ -115,15 +160,18 @@ def run_round_robin_tournament(
     export_artifacts: bool = True,
 ) -> dict[str, Any]:
     """
-    Проводит круговой турнир K x K между всеми парами архетипов (включая зеркальные матчи)
-    с полным наследованием правил активного RulesPreset (max_actions_per_turn, стохастика,
-    объединение ресурсных пулов, асимметричные списки навыков).
+    Проводит оптимизированный круговой турнир K x K между всеми парами архетипов:
+      1. Обучает ровно K универсальных политик MaskablePPO (по одной на каждый архетип)
+         против полного случайного пула всех участников (enemies_pool = participants).
+      2. Оценивает все K x K парных матчей (включая зеркальные) через быстрый инференс
+         обученных политик model_i против model_j с нативной поддержкой асимметричных
+         наборов навыков, экипировки и расходников.
 
     Args:
         preset_or_archetypes: Активный RulesPreset (рекомендуется) или список Actor.
         config: CombatConfig (используется только при передаче списка Actor).
-        n_episodes: Число эпизодов оценки в каждом матче.
-        timesteps: Число шагов обучения MaskablePPO на каждую пару A vs B.
+        n_episodes: Число эпизодов инференса для каждой пары (i, j).
+        timesteps: Число шагов обучения универсальной политики на каждый архетип.
         reports_dir: Каталог для сохранения matchup_matrix.png и tournament_report.json.
         export_artifacts: Сохранять ли графический и JSON-отчёт турнира.
 
@@ -147,37 +195,50 @@ def run_round_robin_tournament(
     n = len(participants)
     matrix = [[0.0 for _ in range(n)] for _ in range(n)]
 
-    # Попарная оценка всех участников A vs B
+    # --- Фаза 1: Обучение K универсальных политик против полного пула участников ---
+    console.print(
+        f"\n[bold cyan][ФАЗА 1/2] Обучение {n} универсальных политик MaskablePPO "
+        f"({timesteps} шагов/класс против пула из {n} архетипов)...[/bold cyan]"
+    )
+    trained_models: list[Any] = []
+    for idx, participant in enumerate(participants, start=1):
+        console.print(f"  [dim][{idx}/{n}][/dim] Обучение политики для [bold]{participant.name}[/bold]...")
+        pool_preset = RulesPreset(
+            name=f"{preset_name}::{participant.name}_pool",
+            player=participant.model_copy(deep=True),
+            enemy=participants[0].model_copy(deep=True),
+            combat_config=combat_config.model_copy(deep=True),
+            skills=[],
+            enemies_pool=[p.model_copy(deep=True) for p in participants],
+        )
+        model = train_agent(
+            preset=pool_preset,
+            total_timesteps=timesteps,
+            model_path=None,
+            resource_keys=all_resource_keys,
+        )
+        trained_models.append(model)
+
+    # --- Фаза 2: Быстрая инференс-оценка всех K x K пар (model_i vs model_j) ---
+    console.print(
+        f"\n[bold cyan][ФАЗА 2/2] Инференс-оценка матрицы {n}x{n} "
+        f"({n * n} матчей × {n_episodes} эпизодов)...[/bold cyan]"
+    )
     for i, p1 in enumerate(participants):
+        row_scores: list[str] = []
         for j, p2 in enumerate(participants):
-            console.print(f"\n[cyan]Матч: {p1.name} (Агент) VS {p2.name} (Бот)[/cyan]")
-
-            match_preset = RulesPreset(
-                name=f"{preset_name}::{p1.name}_vs_{p2.name}",
-                player=p1.model_copy(deep=True),
-                enemy=p2.model_copy(deep=True),
-                combat_config=combat_config.model_copy(deep=True),
-                skills=[],
-                enemies_pool=[p2.model_copy(deep=True)],
-            )
-
-            model = train_agent(
-                preset=match_preset,
-                total_timesteps=timesteps,
-                model_path="models/tournament_agent",
+            wr = _evaluate_policy_matchup(
+                model_a=trained_models[i],
+                model_b=trained_models[j],
+                actor_a=p1,
+                actor_b=p2,
+                config=combat_config,
                 resource_keys=all_resource_keys,
-            )
-
-            eval_res = evaluate_agent(
-                model=model,
-                preset=match_preset,
                 n_episodes=n_episodes,
-                resource_keys=all_resource_keys,
             )
-
-            wr = float(eval_res["greedy"]["win_rate"])
             matrix[i][j] = round(wr, 2)
-            console.print(f"[green]Win Rate {p1.name}: {wr:.1f}%[/green]")
+            row_scores.append(f"{wr:.0f}%")
+        console.print(f"  [green][OK][/green] {p1.name}: [{', '.join(row_scores)}]")
 
     # Вычисление мета-метрик: средние винрейты, дисперсия и энтропия меты
     avg_winrates = [sum(matrix[i]) / n for i in range(n)]
@@ -194,6 +255,8 @@ def run_round_robin_tournament(
         "max_actions_per_turn": combat_config.max_actions_per_turn,
         "is_stochastic": combat_config.is_stochastic,
         "resource_pools": all_resource_keys,
+        "evaluation_mode": "k_policies_inference",
+        "trained_models_count": n,
         "meta_variance": round(variance, 4),
         "meta_entropy": round(entropy, 4),
         "avg_winrates": [round(w, 2) for w in avg_winrates],
