@@ -366,7 +366,7 @@ def run_stress_test(
     else:
         player = active_preset.build_player()
         enemy = active_preset.build_enemy()
-        current_skills = active_preset.skills or player.skills
+        current_skills = player.skills
 
     config = active_preset.combat_config
     total_steps = 20_000
@@ -643,6 +643,29 @@ def show_report(report: BalanceReport) -> None:
     console.print(usage_table)
     console.print()
 
+    # --- Таблица использования расходников ([ITEM]) ---
+    if getattr(report, "consumable_usage", None):
+        item_table = Table(
+            title="Использование боевых расходников ([ITEM])",
+            box=box.ROUNDED,
+            border_style="cyan",
+            show_header=True,
+            header_style="bold cyan",
+        )
+        item_table.add_column("Расходник", style="bold")
+        item_table.add_column("Доля боёв с применением", justify="center")
+        item_table.add_column("Статус", justify="center")
+
+        broken_set = set(getattr(report, "broken_consumables", []))
+        for item_name, rate in report.consumable_usage.items():
+            status = "[bold red][BROKEN_CONSUMABLE][/]" if item_name in broken_set else "[green][OK][/]"
+            bar_len = int(min(1.0, rate) * 20)
+            bar = "█" * bar_len + "░" * (20 - bar_len)
+            item_table.add_row(f"[ITEM] {item_name}", f"{bar} {rate:.1%}", status)
+
+        console.print(item_table)
+        console.print()
+
     # --- Рекомендации ---
     if report.recommendations:
         rec_table = Table(
@@ -759,6 +782,17 @@ def _export_markdown(report: BalanceReport) -> None:
         lines.append(f"| {name} | {usage:.1%} |")
 
     lines.append("")
+
+    if getattr(report, "consumable_usage", None):
+        lines.append("## Использование боевых расходников ([ITEM])")
+        lines.append("")
+        lines.append("| Расходник | Доля боёв с применением | Статус |")
+        lines.append("|-----------|-------------------------|--------|")
+        broken_set = set(getattr(report, "broken_consumables", []))
+        for item_name, rate in report.consumable_usage.items():
+            st = "[BROKEN_CONSUMABLE]" if item_name in broken_set else "[OK]"
+            lines.append(f"| [ITEM] {item_name} | {rate:.1%} | {st} |")
+        lines.append("")
 
     if report.dominant_skills:
         lines.append("## [CRIT] Доминантные навыки")

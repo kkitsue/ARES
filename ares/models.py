@@ -9,9 +9,9 @@ models.py — Модели данных ARES (Adversarial Roleplaying Equilibriu
 from __future__ import annotations
 
 from enum import Enum
-from typing import Any, Optional
+from typing import Any, Literal, Optional
 
-from pydantic import BaseModel, Field, model_validator
+from pydantic import BaseModel, Field, PrivateAttr, model_validator
 
 
 # ---------------------------------------------------------------------------
@@ -83,6 +83,8 @@ class Skill(BaseModel):
         damage_formula: Дайсовая формула урона (например, '2d8 + attack_bonus').
         resolution_type: Декларативный способ разрешения действия (d20_over, saving_throw, d100_under, dice_pool, auto).
         resolution_params: Дополнительные параметры проверки (target_roll, pool_size, die_faces и др.).
+        tags: Список тегов навыка (например, ["attack"], ["agile"], ["cantrip"], ["spell"]).
+        heal_formula: Опциональная дайсовая формула восстановления HP (например, "2d4 + 2").
     """
     name: str = Field(..., description="Название навыка")
     cost: int = Field(0, ge=0, description="Стоимость маны/энергии")
@@ -109,6 +111,12 @@ class Skill(BaseModel):
     )
     resolution_params: dict[str, Any] = Field(
         default_factory=dict, description="Параметры проверки попадания/эффекта"
+    )
+    tags: list[str] = Field(
+        default_factory=list, description="Теги навыка (attack, agile, cantrip, spell, weapon и др.)"
+    )
+    heal_formula: Optional[str] = Field(
+        None, description="Дайсовая формула лечения HP (не выше max_hp)"
     )
 
     @model_validator(mode="after")
@@ -144,6 +152,58 @@ class Skill(BaseModel):
 
 
 # ---------------------------------------------------------------------------
+# Предметы: пассивная экипировка и боевые расходники
+# ---------------------------------------------------------------------------
+
+class EquipmentItem(BaseModel):
+    """
+    Пассивный предмет экипировки (оружие, броня, аксессуар).
+
+    При сборке актёра применяет модификаторы характеристик и ресурсов,
+    опционально переопределяет формулу урона оружия и добавляет дарованный навык.
+    """
+    name: str = Field(..., description="Название предмета экипировки")
+    slot: Literal["weapon", "armor", "accessory"] = Field(..., description="Слот экипировки")
+    stat_modifiers: dict[str, int] = Field(
+        default_factory=dict,
+        description="Модификаторы статов (ac, attack_bonus, save_bonus, max_hp, armor_soak и ресурсов)",
+    )
+    weapon_damage_formula: Optional[str] = Field(
+        None, description="Переопределение базовой формулы урона оружия"
+    )
+    granted_skill: Optional[Skill] = Field(
+        None, description="Дополнительный навык, предоставляемый артефактом/экипировкой"
+    )
+
+
+class ConsumableItem(BaseModel):
+    """
+    Боевой расходник с ограниченным числом зарядов (зелье, свиток, флакон).
+    """
+    name: str = Field(..., description="Название расходника")
+    quantity: int = Field(1, ge=0, description="Текущее число зарядов")
+    max_quantity: int = Field(1, ge=1, description="Максимальное число зарядов")
+    resource_costs: dict[str, int] = Field(
+        default_factory=dict,
+        description="Стоимость применения в ресурсах (например, {'bonus_action': 1} или {'action_points': 1})",
+    )
+    effect_skill: Skill = Field(..., description="Навык-эффект расходника (урон, heal_formula, статус)")
+
+    @model_validator(mode="after")
+    def _validate_consumable(self) -> ConsumableItem:
+        """Проверяет корректность зарядов и неотрицательность затрат ресурсов."""
+        if self.quantity > self.max_quantity:
+            self.max_quantity = self.quantity
+        for res_name, res_cost in self.resource_costs.items():
+            if res_cost < 0:
+                raise ValueError(
+                    f"Стоимость ресурса '{res_name}' у расходника '{self.name}' "
+                    f"не может быть отрицательной: {res_cost}"
+                )
+        return self
+
+
+# ---------------------------------------------------------------------------
 # Боевая единица (Актёр)
 # ---------------------------------------------------------------------------
 
@@ -162,7 +222,10 @@ class Actor(BaseModel):
         ac: Класс доспеха (Armor Class).
         save_bonus: Бонус к спасброскам.
         attack_bonus: Бонус мастерства к атаке.
+        armor_soak: Плоское снижение входящего физического урона.
         skills: Список доступных навыков.
+        equipment: Пассивная экипировка, применяемая при сборке бойца.
+        inventory: Инвентарь боевых расходников с зарядами.
         cooldowns: Текущие таймеры кулдаунов для каждого навыка.
         active_effects: Текущие статус-эффекты на бойце.
         shield: Текущая прочность активного щита.
@@ -180,7 +243,10 @@ class Actor(BaseModel):
     ac: int = Field(10, ge=0, description="Класс доспеха (Armor Class)")
     save_bonus: int = Field(2, description="Бонус к спасброскам")
     attack_bonus: int = Field(3, description="Бонус мастерства к атаке")
+    armor_soak: int = Field(0, ge=0, description="Плоское снижение входящего физ. урона")
     skills: list[Skill] = Field(default_factory=list, description="Навыки")
+    equipment: list[EquipmentItem] = Field(default_factory=list, description="Пассивная экипировка")
+    inventory: list[ConsumableItem] = Field(default_factory=list, description="Инвентарь расходников")
     cooldowns: list[int] = Field(
         default_factory=list, description="Таймеры кулдаунов навыков"
     )
@@ -197,6 +263,7 @@ class Actor(BaseModel):
     resource_regen: dict[str, int] = Field(
         default_factory=dict, description="Восстановление ресурсов в начале хода"
     )
+    _equipment_applied: bool = PrivateAttr(default=False)
 
     @model_validator(mode="after")
     def _sync_legacy_resources(self) -> Actor:
@@ -225,6 +292,74 @@ class Actor(BaseModel):
 
         return self
 
+    def apply_equipment(self) -> None:
+        """
+        Идемпотентно применяет бонусы от надетой экипировки (stat_modifiers,
+        weapon_damage_formula и granted_skill) к текущему экземпляру бойца.
+        """
+        if self._equipment_applied or not self.equipment:
+            self._equipment_applied = True
+            return
+
+        for item in self.equipment:
+            for stat_name, delta in item.stat_modifiers.items():
+                if stat_name == "ac":
+                    self.ac = max(0, self.ac + delta)
+                elif stat_name == "attack_bonus":
+                    self.attack_bonus += delta
+                elif stat_name == "save_bonus":
+                    self.save_bonus += delta
+                elif stat_name == "attack":
+                    self.attack = max(0, self.attack + delta)
+                elif stat_name == "defense":
+                    self.defense = max(0, self.defense + delta)
+                elif stat_name == "armor_soak":
+                    self.armor_soak = max(0, self.armor_soak + delta)
+                elif stat_name == "max_hp":
+                    self.max_hp = max(1, self.max_hp + delta)
+                    self.hp = max(1, min(self.max_hp, self.hp + delta))
+                elif stat_name == "hp":
+                    self.hp = max(1, min(self.max_hp, self.hp + delta))
+                elif stat_name == "max_mp":
+                    self.max_mp = max(0, self.max_mp + delta)
+                    self.mp = max(0, min(self.max_mp, self.mp + delta))
+                    if "mp" in self.resources or self.max_mp > 0:
+                        self.max_resources["mp"] = self.max_mp
+                        self.resources["mp"] = self.mp
+                else:
+                    new_max = max(0, self.max_resources.get(stat_name, self.resources.get(stat_name, 0)) + delta)
+                    new_cur = max(0, min(new_max, self.resources.get(stat_name, 0) + delta))
+                    self.max_resources[stat_name] = new_max
+                    self.resources[stat_name] = new_cur
+                    if stat_name == "mp":
+                        self.mp = new_cur
+                        self.max_mp = new_max
+
+            if item.weapon_damage_formula:
+                weapon_tagged = [s for s in self.skills if "weapon" in s.tags]
+                if weapon_tagged:
+                    for skill in weapon_tagged:
+                        skill.damage_formula = item.weapon_damage_formula
+                else:
+                    first_phys = next(
+                        (
+                            s
+                            for s in self.skills
+                            if s.skill_type == SkillType.PHYSICAL
+                            and ("attack" in s.tags or s.resolution_type in ("d20_over", "d100_under"))
+                        ),
+                        None,
+                    )
+                    if first_phys is not None:
+                        first_phys.damage_formula = item.weapon_damage_formula
+
+            if item.granted_skill is not None:
+                if not any(s.name == item.granted_skill.name for s in self.skills):
+                    self.skills.append(item.granted_skill.model_copy(deep=True))
+
+        self._equipment_applied = True
+        self.init_cooldowns()
+
     def init_cooldowns(self) -> None:
         """Инициализирует массив кулдаунов нулями по числу навыков."""
         self.cooldowns = [0] * len(self.skills)
@@ -245,12 +380,17 @@ class CombatConfig(BaseModel):
         mp_regen: Количество маны, восстанавливаемой каждый ход.
         is_stochastic: Флаг стохастических механик (инициатива, криты, разброс урона).
         max_actions_per_turn: Максимальное количество микро-действий бойца за один ход.
+        enable_map: Включить Multiple Attack Penalty (PF2e: -5/-10 или -4/-8 для agile).
     """
     max_turns: int = Field(50, gt=0, description="Лимит ходов на бой")
     mp_regen: int = Field(5, ge=0, description="Реген маны за ход")
     is_stochastic: bool = Field(True, description="Включен ли фактор случайности")
     max_actions_per_turn: int = Field(
         default=1, ge=1, le=10, description="Максимум действий за один ход"
+    )
+    enable_map: bool = Field(
+        default=False,
+        description="Включить Multiple Attack Penalty (-5/-10 или -4/-8 для agile)",
     )
 
 
@@ -320,6 +460,12 @@ class BalanceReport(BaseModel):
     )
     key_synergy_nodes: list[tuple[str, float]] = Field(
         default_factory=list, description="Топ узлов по Betweenness Centrality (имя, значение)"
+    )
+    consumable_usage: dict[str, float] = Field(
+        default_factory=dict, description="Доля боёв, в которых применялся каждый расходник (0.0–1.0)"
+    )
+    broken_consumables: list[str] = Field(
+        default_factory=list, description="Расходники, помеченные статусом [BROKEN_CONSUMABLE]"
     )
 
 

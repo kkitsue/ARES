@@ -18,7 +18,15 @@ import numpy as np
 from gymnasium import spaces
 
 from ares.dice_engine import estimate_formula_expected_value
-from ares.models import Actor, CombatConfig, Skill, default_config, default_enemy, default_player
+from ares.models import (
+    Actor,
+    CombatConfig,
+    ConsumableItem,
+    Skill,
+    default_config,
+    default_enemy,
+    default_player,
+)
 from ares.simulator import CombatSimulator
 
 
@@ -65,11 +73,18 @@ class CombatEnv(gym.Env):
         self.enemy_type = enemy_type
         self.enemy_model = enemy_model
 
-        self._player_template = player or default_player()
-        self._enemy_template = enemy or default_enemy()
+        self._player_template = (player or default_player()).model_copy(deep=True)
+        self._player_template.apply_equipment()
+        self._enemy_template = (enemy or default_enemy()).model_copy(deep=True)
+        self._enemy_template.apply_equipment()
         self._config = config or default_config()
 
-        self.enemies_pool = enemies_pool if enemies_pool else [self._enemy_template]
+        raw_pool = enemies_pool if enemies_pool else [self._enemy_template]
+        self.enemies_pool = []
+        for pool_actor in raw_pool:
+            actor_copy = pool_actor.model_copy(deep=True)
+            actor_copy.apply_equipment()
+            self.enemies_pool.append(actor_copy)
 
         self.sim = CombatSimulator(
             player=self._player_template,
@@ -78,6 +93,8 @@ class CombatEnv(gym.Env):
         )
 
         self.num_skills = len(self._player_template.skills)
+        self.num_items = len(self._player_template.inventory)
+        self.skip_action_idx = self.num_skills + self.num_items
         self.actions_taken_this_turn: int = 0
 
         # Динамический сбор всех уникальных ключей ресурсов (с учётом переданного объединения)
@@ -89,8 +106,9 @@ class CombatEnv(gym.Env):
         # Размер вектора наблюдений:
         #   3 (HP, AC, save игрока) + R (ресурсы игрока)
         # + 3 (HP, AC, save врага)  + R (ресурсы врага)
-        # + num_skills (кулдауны) + 6 (статусы) + 1 (прогресс действий за ход)
-        self.obs_size = 6 + 2 * len(self.resource_keys) + self.num_skills + 6 + 1
+        # + num_skills (кулдауны) + num_items (заряды расходников)
+        # + 6 (статусы) + 1 (прогресс действий за ход)
+        self.obs_size = 6 + 2 * len(self.resource_keys) + self.num_skills + self.num_items + 6 + 1
 
         self.observation_space = spaces.Box(
             low=0.0,
@@ -99,8 +117,8 @@ class CombatEnv(gym.Env):
             dtype=np.float32,
         )
 
-        # Пространство действий: num_skills навыков + 1 завершение/пропуск хода
-        self.action_space = spaces.Discrete(self.num_skills + 1)
+        # Пространство действий: num_skills навыков + num_items расходников + 1 завершение/пропуск хода
+        self.action_space = spaces.Discrete(self.num_skills + self.num_items + 1)
 
     def _discover_resource_keys(self) -> list[str]:
         """Собирает детерминированный отсортированный список всех типов ресурсов в пресете."""
@@ -111,6 +129,9 @@ class CombatEnv(gym.Env):
             keys.update(actor.max_resources.keys())
             for skill in actor.skills:
                 keys.update(skill.resource_costs.keys())
+            for item in actor.inventory:
+                keys.update(item.resource_costs.keys())
+                keys.update(item.effect_skill.resource_costs.keys())
         if not keys:
             keys.add("mp")
         return sorted(keys)
@@ -129,10 +150,14 @@ class CombatEnv(gym.Env):
         max_actions = max(1, getattr(self._config, "max_actions_per_turn", 1))
         turn_progress = min(1.0, self.actions_taken_this_turn / max_actions)
 
-        # Выравниваем длину кулдаунов игрока до num_skills для защиты от асимметрии
+        # Выравниваем длину кулдаунов и зарядов расходников игрока
         player_cds = list(state["player_cooldowns"][: self.num_skills])
         while len(player_cds) < self.num_skills:
             player_cds.append(0.0)
+
+        player_inv = list(state.get("player_inventory", [])[: self.num_items])
+        while len(player_inv) < self.num_items:
+            player_inv.append(0.0)
 
         obs = [
             state["player_hp"],
@@ -147,6 +172,7 @@ class CombatEnv(gym.Env):
         ])
         obs.extend(e_res.get(k, 0.0) for k in self.resource_keys)
         obs.extend(player_cds)
+        obs.extend(player_inv)
         obs.extend([
             state["player_stunned"],
             state["player_shield"],
@@ -168,10 +194,14 @@ class CombatEnv(gym.Env):
         max_actions = max(1, getattr(self._config, "max_actions_per_turn", 1))
         turn_progress = min(1.0, enemy_actions_taken / max_actions)
 
-        # Выравниваем длину кулдаунов врага до num_skills для совместимости с политикой агента
+        # Выравниваем длину кулдаунов и зарядов инвентаря врага до размеров агента
         enemy_cds = list(state["enemy_cooldowns"][: self.num_skills])
         while len(enemy_cds) < self.num_skills:
             enemy_cds.append(0.0)
+
+        enemy_inv = list(state.get("enemy_inventory", [])[: self.num_items])
+        while len(enemy_inv) < self.num_items:
+            enemy_inv.append(0.0)
 
         obs = [
             state["enemy_hp"],
@@ -186,6 +216,7 @@ class CombatEnv(gym.Env):
         ])
         obs.extend(p_res.get(k, 0.0) for k in self.resource_keys)
         obs.extend(enemy_cds)
+        obs.extend(enemy_inv)
         obs.extend([
             state["enemy_stunned"],
             state["enemy_shield"],
@@ -213,12 +244,14 @@ class CombatEnv(gym.Env):
     # ------------------------------------------------------------------
 
     def _estimate_skill_damage(self, actor: Actor, skill: Skill) -> float:
-        """Возвращает ожидаемый урон навыка для жадной стратегии бота."""
-        if skill.damage > 0:
-            return float(skill.damage)
+        """Возвращает ожидаемую ценность навыка (урон / лечение при низком HP) для Greedy-бота."""
         if skill.damage_formula:
             ctx = self.sim._build_formula_context(actor, actor.attack)
-            return estimate_formula_expected_value(skill.damage_formula, ctx)
+            est = estimate_formula_expected_value(skill.damage_formula, ctx)
+            if est > 0:
+                return est
+        if skill.damage > 0:
+            return float(skill.damage)
         if getattr(skill, "resolution_type", None) == "dice_pool":
             params = skill.resolution_params or {}
             pool_size = int(params.get("pool_size", 5))
@@ -226,41 +259,71 @@ class CombatEnv(gym.Env):
             thresh = int(params.get("success_threshold", 8))
             prob = max(0.0, (die_faces - thresh + 1) / max(1, die_faces))
             return pool_size * prob * float(params.get("damage_per_success", 5))
+        if getattr(skill, "heal_formula", None) and actor.hp < actor.max_hp * 0.60:
+            ctx = self.sim._build_formula_context(actor, actor.attack)
+            return estimate_formula_expected_value(skill.heal_formula, ctx) * 1.4
+        return 0.0
+
+    def _estimate_consumable_value(self, actor: Actor, item: ConsumableItem) -> float:
+        """Оценивает приоритет применения расходника для Greedy-бота."""
+        skill = item.effect_skill
+        base_val = self._estimate_skill_damage(actor, skill)
+        if base_val > 0:
+            return base_val
+        if skill.applied_effect is not None:
+            return 6.0
         return 0.0
 
     def _select_enemy_action(self, enemy_mask: list[bool], step_idx: int) -> int:
-        """Выбирает индекс действия для противника согласно enemy_type."""
+        """Выбирает индекс действия для противника (навык, расходник или пропуск) согласно enemy_type."""
         enemy_num_skills = len(self.sim.enemy.skills)
+        enemy_num_items = len(self.sim.enemy.inventory)
+        enemy_skip_idx = enemy_num_skills + enemy_num_items
         valid_indices = [i for i, v in enumerate(enemy_mask) if v]
 
         if self.enemy_type == "greedy":
-            best_action = enemy_num_skills
-            best_damage = -1.0
+            best_action = enemy_skip_idx
+            best_score = -1.0
             for i, is_valid in enumerate(enemy_mask):
-                if is_valid and i < enemy_num_skills:
-                    est_dmg = self._estimate_skill_damage(self.sim.enemy, self.sim.enemy.skills[i])
-                    if est_dmg > best_damage:
-                        best_damage = est_dmg
-                        best_action = i
+                if not is_valid or i >= enemy_skip_idx:
+                    continue
+                if i < enemy_num_skills:
+                    score = self._estimate_skill_damage(self.sim.enemy, self.sim.enemy.skills[i])
+                else:
+                    score = self._estimate_consumable_value(
+                        self.sim.enemy, self.sim.enemy.inventory[i - enemy_num_skills]
+                    )
+                if score > best_score:
+                    best_score = score
+                    best_action = i
             return best_action
 
         if self.enemy_type == "mirror" and self.enemy_model is not None:
             enemy_obs = self._get_enemy_obs(enemy_actions_taken=step_idx)
-            # Берём только флаги навыков врага (без его замыкающего бита пропуска хода)
             enemy_skill_flags = enemy_mask[:enemy_num_skills]
-            mirror_mask = list(enemy_skill_flags[: self.num_skills])
-            while len(mirror_mask) < self.num_skills:
-                mirror_mask.append(False)
-            mirror_mask.append(True)  # Индекс пропуска хода в action_space модели
+            enemy_item_flags = enemy_mask[enemy_num_skills:enemy_skip_idx]
+
+            mirror_skills = list(enemy_skill_flags[: self.num_skills])
+            while len(mirror_skills) < self.num_skills:
+                mirror_skills.append(False)
+
+            mirror_items = list(enemy_item_flags[: self.num_items])
+            while len(mirror_items) < self.num_items:
+                mirror_items.append(False)
+
+            mirror_mask = mirror_skills + mirror_items + [True]
             enemy_action, _ = self.enemy_model.predict(
                 enemy_obs,
                 deterministic=True,
                 action_masks=np.array(mirror_mask, dtype=bool),
             )
             chosen = int(enemy_action)
-            if chosen >= self.num_skills or chosen >= enemy_num_skills:
-                return enemy_num_skills
-            return chosen
+            if chosen < self.num_skills:
+                return chosen if chosen < enemy_num_skills else enemy_skip_idx
+            if chosen < self.skip_action_idx:
+                item_offset = chosen - self.num_skills
+                return (enemy_num_skills + item_offset) if item_offset < enemy_num_items else enemy_skip_idx
+            return enemy_skip_idx
 
         return int(self.np_random.choice(valid_indices))
 
@@ -273,23 +336,25 @@ class CombatEnv(gym.Env):
         """
         is_stunned = self.sim.start_turn_phase(self.sim.enemy)
         enemy_num_skills = len(self.sim.enemy.skills)
+        enemy_num_items = len(self.sim.enemy.inventory)
+        enemy_skip_idx = enemy_num_skills + enemy_num_items
 
         if self.sim.enemy.hp <= 0 or is_stunned:
-            return 0, enemy_num_skills, is_stunned
+            return 0, enemy_skip_idx, is_stunned
 
         max_actions = max(1, getattr(self._config, "max_actions_per_turn", 1))
         total_damage = 0
-        last_action = enemy_num_skills
+        last_action = enemy_skip_idx
 
         for step_idx in range(max_actions):
             enemy_mask = self.sim.get_valid_actions(self.sim.enemy)
-            if not any(enemy_mask[:enemy_num_skills]):
+            if not any(enemy_mask[:enemy_skip_idx]):
                 break
 
             enemy_action = self._select_enemy_action(enemy_mask, step_idx)
             last_action = int(enemy_action)
 
-            if enemy_action >= enemy_num_skills:
+            if enemy_action >= enemy_skip_idx:
                 break
 
             dmg = self.sim.execute_action(
@@ -368,16 +433,20 @@ class CombatEnv(gym.Env):
                 return self._get_obs(), -1.0, True, False, info
 
             if p_stunned:
-                action = self.num_skills
+                action = self.skip_action_idx
         else:
             info["player_stunned_this_turn"] = False
 
-        # --- 2. Выполнение действия игрока ---
-        is_skip = (int(action) >= self.num_skills)
+        # --- 2. Выполнение действия игрока (навык или расходник) ---
+        action_int = int(action)
+        is_skip = (action_int >= self.skip_action_idx)
+        if self.num_skills <= action_int < self.skip_action_idx:
+            info["used_consumable"] = self.sim.player.inventory[action_int - self.num_skills].name
+
         player_damage = self.sim.execute_action(
-            self.sim.player, self.sim.enemy, int(action)
+            self.sim.player, self.sim.enemy, action_int
         )
-        info["player_action"] = int(action)
+        info["player_action"] = action_int
         info["player_damage"] = player_damage
 
         if not is_skip:
@@ -391,8 +460,8 @@ class CombatEnv(gym.Env):
 
         # --- 4. Проверка продолжения хода игрока (многодейственная экономика) ---
         mask_after = self.action_masks()
-        has_valid_skill = bool(np.any(mask_after[: self.num_skills]))
-        if (not is_skip) and (self.actions_taken_this_turn < max_actions) and has_valid_skill:
+        has_valid_action = bool(np.any(mask_after[: self.skip_action_idx]))
+        if (not is_skip) and (self.actions_taken_this_turn < max_actions) and has_valid_action:
             info["turn_continued"] = True
             return self._get_obs(), 0.0, False, False, info
 

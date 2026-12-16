@@ -31,6 +31,9 @@ def collect_resource_keys(actors: list[Actor]) -> list[str]:
         keys.update(actor.max_resources.keys())
         for skill in actor.skills:
             keys.update(skill.resource_costs.keys())
+        for item in getattr(actor, "inventory", []):
+            keys.update(item.resource_costs.keys())
+            keys.update(item.effect_skill.resource_costs.keys())
     if not keys:
         keys.add("mp")
     return sorted(keys)
@@ -51,10 +54,11 @@ def _actors_differ(a: Actor, b: Actor) -> bool:
 
 
 def _prepare_participant(actor: Actor, fallback_skills: list[Any]) -> Actor:
-    """Создаёт чистую глубокую копию участника турнира с инициализированными кулдаунами."""
+    """Создаёт чистую глубокую копию участника турнира с применённой экипировкой и кулдаунами."""
     copy_actor = actor.model_copy(deep=True)
     if not copy_actor.skills and fallback_skills:
         copy_actor.skills = [s.model_copy(deep=True) for s in fallback_skills]
+    copy_actor.apply_equipment()
     copy_actor.init_cooldowns()
     return copy_actor
 

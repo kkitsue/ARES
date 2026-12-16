@@ -1,44 +1,110 @@
 {
-  "name": "Pathfinder 2e — 3-Action Economy Benchmark",
+  "name": "Pathfinder 2e — 3-Action Economy & MAP Benchmark",
   "combat_config": {
     "max_turns": 30,
-    "mp_regen": 5,
+    "mp_regen": 0,
     "is_stochastic": true,
-    "max_actions_per_turn": 3
+    "max_actions_per_turn": 3,
+    "enable_map": true
   },
   "player": {
-    "name": "Боевой Маг-Следопыт",
-    "hp": 110,
-    "max_hp": 110,
-    "mp": 30,
-    "max_mp": 30,
+    "name": "Боец-чемпион (PF2e)",
+    "hp": 76,
+    "max_hp": 76,
+    "mp": 24,
+    "max_mp": 24,
     "attack": 0,
     "defense": 0,
-    "ac": 16,
-    "save_bonus": 4,
-    "attack_bonus": 6,
+    "ac": 14,
+    "save_bonus": 9,
+    "attack_bonus": 12,
+    "armor_soak": 1,
     "resources": {
       "action_points": 3,
-      "mp": 30
+      "mp": 24
     },
     "max_resources": {
       "action_points": 3,
-      "mp": 30
+      "mp": 24
     },
     "resource_regen": {
       "action_points": 3,
-      "mp": 5
+      "mp": 4
     },
+    "equipment": [
+      {
+        "name": "Полулаты +1",
+        "slot": "armor",
+        "stat_modifiers": {
+          "ac": 5,
+          "armor_soak": 1
+        },
+        "weapon_damage_formula": null,
+        "granted_skill": null
+      },
+      {
+        "name": "Рунический длинный меч +1",
+        "slot": "weapon",
+        "stat_modifiers": {
+          "attack_bonus": 1
+        },
+        "weapon_damage_formula": "2d8 + 4",
+        "granted_skill": null
+      },
+      {
+        "name": "Стальной башенный щит",
+        "slot": "accessory",
+        "stat_modifiers": {
+          "save_bonus": 1
+        },
+        "weapon_damage_formula": null,
+        "granted_skill": null
+      }
+    ],
+    "inventory": [
+      {
+        "name": "Малый эликсир жизни",
+        "quantity": 2,
+        "max_quantity": 2,
+        "resource_costs": {
+          "action_points": 1
+        },
+        "effect_skill": {
+          "name": "Малый эликсир жизни",
+          "cost": 0,
+          "damage": 0,
+          "damage_formula": null,
+          "heal_formula": "3d6 + 6",
+          "cooldown": 0,
+          "skill_type": "Маг.",
+          "tags": ["heal", "consumable"],
+          "crit_chance": 0.0,
+          "damage_variance": 0.0,
+          "applied_effect": null,
+          "target_self": true,
+          "delivery_type": "auto",
+          "resolution_type": "auto",
+          "resolution_params": {},
+          "resource_costs": {
+            "action_points": 1
+          },
+          "dc": 15,
+          "half_on_save": true
+        }
+      }
+    ],
     "skills": [
       {
-        "name": "Быстрый удар клинком (1 ОД)",
+        "name": "Удар (1 AP)",
         "cost": 0,
-        "damage": 6,
-        "damage_formula": "1d6 + 3",
+        "damage": 13,
+        "damage_formula": "2d8 + 4",
+        "heal_formula": null,
         "cooldown": 0,
         "skill_type": "Физ.",
+        "tags": ["attack", "weapon"],
         "crit_chance": 0.05,
-        "damage_variance": 0.15,
+        "damage_variance": 0.0,
         "applied_effect": null,
         "target_self": false,
         "delivery_type": "attack_roll",
@@ -47,22 +113,46 @@
         "resource_costs": {
           "action_points": 1
         },
-        "dc": 13,
+        "dc": 15,
         "half_on_save": true
       },
       {
-        "name": "Поднятие щита (1 ОД)",
-        "cost": 4,
-        "damage": 0,
-        "damage_formula": null,
+        "name": "Мощный замах (2 AP)",
+        "cost": 0,
+        "damage": 18,
+        "damage_formula": "3d8 + 4",
+        "heal_formula": null,
         "cooldown": 1,
         "skill_type": "Физ.",
+        "tags": ["attack"],
+        "crit_chance": 0.05,
+        "damage_variance": 0.0,
+        "applied_effect": null,
+        "target_self": false,
+        "delivery_type": "attack_roll",
+        "resolution_type": "d20_over",
+        "resolution_params": {},
+        "resource_costs": {
+          "action_points": 2
+        },
+        "dc": 15,
+        "half_on_save": true
+      },
+      {
+        "name": "Поднять щит (1 AP)",
+        "cost": 0,
+        "damage": 0,
+        "damage_formula": null,
+        "heal_formula": null,
+        "cooldown": 1,
+        "skill_type": "Физ.",
+        "tags": ["defense"],
         "crit_chance": 0.0,
         "damage_variance": 0.0,
         "applied_effect": {
-          "name": "Боевая стойка",
+          "name": "Блок щитом PF2e",
           "effect_type": "Щит",
-          "value": 14,
+          "value": 12,
           "duration": 1
         },
         "target_self": true,
@@ -70,86 +160,57 @@
         "resolution_type": "auto",
         "resolution_params": {},
         "resource_costs": {
-          "action_points": 1,
-          "mp": 4
+          "action_points": 1
         },
-        "dc": 13,
+        "dc": 15,
         "half_on_save": true
       },
       {
-        "name": "Чародейская вспышка (2 ОД)",
-        "cost": 10,
-        "damage": 15,
-        "damage_formula": "2d10 + 4",
-        "cooldown": 1,
-        "skill_type": "Маг.",
-        "crit_chance": 0.05,
-        "damage_variance": 0.15,
-        "applied_effect": {
-          "name": "Пламя чар",
-          "effect_type": "ДоТ (периодический урон)",
-          "value": 4,
-          "duration": 2
-        },
-        "target_self": false,
-        "delivery_type": "saving_throw",
-        "resolution_type": "saving_throw",
-        "resolution_params": {},
-        "resource_costs": {
-          "action_points": 2,
-          "mp": 10
-        },
-        "dc": 14,
-        "half_on_save": true
-      },
-      {
-        "name": "Прицельный прокол (2 ОД)",
-        "cost": 6,
-        "damage": 15,
-        "damage_formula": "2d8 + attack_bonus",
+        "name": "Деморализация (1 AP)",
+        "cost": 0,
+        "damage": 0,
+        "damage_formula": null,
+        "heal_formula": null,
         "cooldown": 2,
-        "skill_type": "Физ.",
-        "crit_chance": 0.1,
-        "damage_variance": 0.15,
+        "skill_type": "Маг.",
+        "tags": ["debuff"],
+        "crit_chance": 0.0,
+        "damage_variance": 0.0,
         "applied_effect": {
-          "name": "Пробитая защита",
+          "name": "Испуг (Frightened)",
           "effect_type": "Срез брони",
           "value": 3,
           "duration": 2
         },
         "target_self": false,
-        "delivery_type": "attack_roll",
-        "resolution_type": "d20_over",
-        "resolution_params": {},
-        "resource_costs": {
-          "action_points": 2,
-          "mp": 6
-        },
-        "dc": 13,
-        "half_on_save": true
-      },
-      {
-        "name": "Абсолютный разлом (3 ОД)",
-        "cost": 18,
-        "damage": 28,
-        "damage_formula": "4d8 + 10",
-        "cooldown": 3,
-        "skill_type": "Маг.",
-        "crit_chance": 0.05,
-        "damage_variance": 0.15,
-        "applied_effect": {
-          "name": "Громовое оглушение",
-          "effect_type": "Оглушение",
-          "value": 0,
-          "duration": 1
-        },
-        "target_self": false,
         "delivery_type": "saving_throw",
         "resolution_type": "saving_throw",
         "resolution_params": {},
         "resource_costs": {
-          "action_points": 3,
-          "mp": 18
+          "action_points": 1
+        },
+        "dc": 18,
+        "half_on_save": false
+      },
+      {
+        "name": "Исцеление (2 AP)",
+        "cost": 8,
+        "damage": 0,
+        "damage_formula": null,
+        "heal_formula": "2d8 + 10",
+        "cooldown": 2,
+        "skill_type": "Маг.",
+        "tags": ["heal", "spell"],
+        "crit_chance": 0.0,
+        "damage_variance": 0.0,
+        "applied_effect": null,
+        "target_self": true,
+        "delivery_type": "auto",
+        "resolution_type": "auto",
+        "resolution_params": {},
+        "resource_costs": {
+          "action_points": 2,
+          "mp": 8
         },
         "dc": 15,
         "half_on_save": true
@@ -160,38 +221,94 @@
     "shield": 0
   },
   "enemy": {
-    "name": "Рыцарь-Чемпион Бездны",
-    "hp": 115,
-    "max_hp": 115,
-    "mp": 30,
-    "max_mp": 30,
+    "name": "Рыцарь-Чемпион Бездны (PF2e)",
+    "hp": 76,
+    "max_hp": 76,
+    "mp": 24,
+    "max_mp": 24,
     "attack": 0,
     "defense": 0,
-    "ac": 16,
-    "save_bonus": 4,
-    "attack_bonus": 6,
+    "ac": 14,
+    "save_bonus": 9,
+    "attack_bonus": 12,
+    "armor_soak": 1,
     "resources": {
       "action_points": 3,
-      "mp": 30
+      "mp": 24
     },
     "max_resources": {
       "action_points": 3,
-      "mp": 30
+      "mp": 24
     },
     "resource_regen": {
       "action_points": 3,
-      "mp": 5
+      "mp": 4
     },
+    "equipment": [
+      {
+        "name": "Полулаты +1",
+        "slot": "armor",
+        "stat_modifiers": {
+          "ac": 5,
+          "armor_soak": 1
+        },
+        "weapon_damage_formula": null,
+        "granted_skill": null
+      },
+      {
+        "name": "Рунический длинный меч +1",
+        "slot": "weapon",
+        "stat_modifiers": {
+          "attack_bonus": 1
+        },
+        "weapon_damage_formula": "2d8 + 4",
+        "granted_skill": null
+      }
+    ],
+    "inventory": [
+      {
+        "name": "Малый эликсир жизни",
+        "quantity": 2,
+        "max_quantity": 2,
+        "resource_costs": {
+          "action_points": 1
+        },
+        "effect_skill": {
+          "name": "Малый эликсир жизни",
+          "cost": 0,
+          "damage": 0,
+          "damage_formula": null,
+          "heal_formula": "3d6 + 6",
+          "cooldown": 0,
+          "skill_type": "Маг.",
+          "tags": ["heal", "consumable"],
+          "crit_chance": 0.0,
+          "damage_variance": 0.0,
+          "applied_effect": null,
+          "target_self": true,
+          "delivery_type": "auto",
+          "resolution_type": "auto",
+          "resolution_params": {},
+          "resource_costs": {
+            "action_points": 1
+          },
+          "dc": 15,
+          "half_on_save": true
+        }
+      }
+    ],
     "skills": [
       {
-        "name": "Быстрый удар клинком (1 ОД)",
+        "name": "Удар (1 AP)",
         "cost": 0,
-        "damage": 6,
-        "damage_formula": "1d6 + 3",
+        "damage": 13,
+        "damage_formula": "2d8 + 4",
+        "heal_formula": null,
         "cooldown": 0,
         "skill_type": "Физ.",
+        "tags": ["attack", "weapon"],
         "crit_chance": 0.05,
-        "damage_variance": 0.15,
+        "damage_variance": 0.0,
         "applied_effect": null,
         "target_self": false,
         "delivery_type": "attack_roll",
@@ -200,22 +317,46 @@
         "resource_costs": {
           "action_points": 1
         },
-        "dc": 13,
+        "dc": 15,
         "half_on_save": true
       },
       {
-        "name": "Поднятие щита (1 ОД)",
-        "cost": 4,
-        "damage": 0,
-        "damage_formula": null,
+        "name": "Мощный замах (2 AP)",
+        "cost": 0,
+        "damage": 18,
+        "damage_formula": "3d8 + 4",
+        "heal_formula": null,
         "cooldown": 1,
         "skill_type": "Физ.",
+        "tags": ["attack"],
+        "crit_chance": 0.05,
+        "damage_variance": 0.0,
+        "applied_effect": null,
+        "target_self": false,
+        "delivery_type": "attack_roll",
+        "resolution_type": "d20_over",
+        "resolution_params": {},
+        "resource_costs": {
+          "action_points": 2
+        },
+        "dc": 15,
+        "half_on_save": true
+      },
+      {
+        "name": "Поднять щит (1 AP)",
+        "cost": 0,
+        "damage": 0,
+        "damage_formula": null,
+        "heal_formula": null,
+        "cooldown": 1,
+        "skill_type": "Физ.",
+        "tags": ["defense"],
         "crit_chance": 0.0,
         "damage_variance": 0.0,
         "applied_effect": {
-          "name": "Боевая стойка",
+          "name": "Блок щитом PF2e",
           "effect_type": "Щит",
-          "value": 14,
+          "value": 12,
           "duration": 1
         },
         "target_self": true,
@@ -223,86 +364,57 @@
         "resolution_type": "auto",
         "resolution_params": {},
         "resource_costs": {
-          "action_points": 1,
-          "mp": 4
+          "action_points": 1
         },
-        "dc": 13,
+        "dc": 15,
         "half_on_save": true
       },
       {
-        "name": "Чародейская вспышка (2 ОД)",
-        "cost": 10,
-        "damage": 15,
-        "damage_formula": "2d10 + 4",
-        "cooldown": 1,
-        "skill_type": "Маг.",
-        "crit_chance": 0.05,
-        "damage_variance": 0.15,
-        "applied_effect": {
-          "name": "Пламя чар",
-          "effect_type": "ДоТ (периодический урон)",
-          "value": 4,
-          "duration": 2
-        },
-        "target_self": false,
-        "delivery_type": "saving_throw",
-        "resolution_type": "saving_throw",
-        "resolution_params": {},
-        "resource_costs": {
-          "action_points": 2,
-          "mp": 10
-        },
-        "dc": 14,
-        "half_on_save": true
-      },
-      {
-        "name": "Прицельный прокол (2 ОД)",
-        "cost": 6,
-        "damage": 15,
-        "damage_formula": "2d8 + attack_bonus",
+        "name": "Деморализация (1 AP)",
+        "cost": 0,
+        "damage": 0,
+        "damage_formula": null,
+        "heal_formula": null,
         "cooldown": 2,
-        "skill_type": "Физ.",
-        "crit_chance": 0.1,
-        "damage_variance": 0.15,
+        "skill_type": "Маг.",
+        "tags": ["debuff"],
+        "crit_chance": 0.0,
+        "damage_variance": 0.0,
         "applied_effect": {
-          "name": "Пробитая защита",
+          "name": "Испуг (Frightened)",
           "effect_type": "Срез брони",
           "value": 3,
           "duration": 2
         },
         "target_self": false,
-        "delivery_type": "attack_roll",
-        "resolution_type": "d20_over",
-        "resolution_params": {},
-        "resource_costs": {
-          "action_points": 2,
-          "mp": 6
-        },
-        "dc": 13,
-        "half_on_save": true
-      },
-      {
-        "name": "Абсолютный разлом (3 ОД)",
-        "cost": 18,
-        "damage": 28,
-        "damage_formula": "4d8 + 10",
-        "cooldown": 3,
-        "skill_type": "Маг.",
-        "crit_chance": 0.05,
-        "damage_variance": 0.15,
-        "applied_effect": {
-          "name": "Громовое оглушение",
-          "effect_type": "Оглушение",
-          "value": 0,
-          "duration": 1
-        },
-        "target_self": false,
         "delivery_type": "saving_throw",
         "resolution_type": "saving_throw",
         "resolution_params": {},
         "resource_costs": {
-          "action_points": 3,
-          "mp": 18
+          "action_points": 1
+        },
+        "dc": 18,
+        "half_on_save": false
+      },
+      {
+        "name": "Исцеление (2 AP)",
+        "cost": 8,
+        "damage": 0,
+        "damage_formula": null,
+        "heal_formula": "2d8 + 10",
+        "cooldown": 2,
+        "skill_type": "Маг.",
+        "tags": ["heal", "spell"],
+        "crit_chance": 0.0,
+        "damage_variance": 0.0,
+        "applied_effect": null,
+        "target_self": true,
+        "delivery_type": "auto",
+        "resolution_type": "auto",
+        "resolution_params": {},
+        "resource_costs": {
+          "action_points": 2,
+          "mp": 8
         },
         "dc": 15,
         "half_on_save": true
@@ -314,14 +426,16 @@
   },
   "skills": [
     {
-      "name": "Быстрый удар клинком (1 ОД)",
+      "name": "Удар (1 AP)",
       "cost": 0,
-      "damage": 6,
-      "damage_formula": "1d6 + 3",
+      "damage": 13,
+      "damage_formula": "2d8 + 4",
+      "heal_formula": null,
       "cooldown": 0,
       "skill_type": "Физ.",
+      "tags": ["attack", "weapon"],
       "crit_chance": 0.05,
-      "damage_variance": 0.15,
+      "damage_variance": 0.0,
       "applied_effect": null,
       "target_self": false,
       "delivery_type": "attack_roll",
@@ -330,22 +444,46 @@
       "resource_costs": {
         "action_points": 1
       },
-      "dc": 13,
+      "dc": 15,
       "half_on_save": true
     },
     {
-      "name": "Поднятие щита (1 ОД)",
-      "cost": 4,
-      "damage": 0,
-      "damage_formula": null,
+      "name": "Мощный замах (2 AP)",
+      "cost": 0,
+      "damage": 18,
+      "damage_formula": "3d8 + 4",
+      "heal_formula": null,
       "cooldown": 1,
       "skill_type": "Физ.",
+      "tags": ["attack"],
+      "crit_chance": 0.05,
+      "damage_variance": 0.0,
+      "applied_effect": null,
+      "target_self": false,
+      "delivery_type": "attack_roll",
+      "resolution_type": "d20_over",
+      "resolution_params": {},
+      "resource_costs": {
+        "action_points": 2
+      },
+      "dc": 15,
+      "half_on_save": true
+    },
+    {
+      "name": "Поднять щит (1 AP)",
+      "cost": 0,
+      "damage": 0,
+      "damage_formula": null,
+      "heal_formula": null,
+      "cooldown": 1,
+      "skill_type": "Физ.",
+      "tags": ["defense"],
       "crit_chance": 0.0,
       "damage_variance": 0.0,
       "applied_effect": {
-        "name": "Боевая стойка",
+        "name": "Блок щитом PF2e",
         "effect_type": "Щит",
-        "value": 14,
+        "value": 12,
         "duration": 1
       },
       "target_self": true,
@@ -353,86 +491,57 @@
       "resolution_type": "auto",
       "resolution_params": {},
       "resource_costs": {
-        "action_points": 1,
-        "mp": 4
+        "action_points": 1
       },
-      "dc": 13,
+      "dc": 15,
       "half_on_save": true
     },
     {
-      "name": "Чародейская вспышка (2 ОД)",
-      "cost": 10,
-      "damage": 15,
-      "damage_formula": "2d10 + 4",
-      "cooldown": 1,
-      "skill_type": "Маг.",
-      "crit_chance": 0.05,
-      "damage_variance": 0.15,
-      "applied_effect": {
-        "name": "Пламя чар",
-        "effect_type": "ДоТ (периодический урон)",
-        "value": 4,
-        "duration": 2
-      },
-      "target_self": false,
-      "delivery_type": "saving_throw",
-      "resolution_type": "saving_throw",
-      "resolution_params": {},
-      "resource_costs": {
-        "action_points": 2,
-        "mp": 10
-      },
-      "dc": 14,
-      "half_on_save": true
-    },
-    {
-      "name": "Прицельный прокол (2 ОД)",
-      "cost": 6,
-      "damage": 15,
-      "damage_formula": "2d8 + attack_bonus",
+      "name": "Деморализация (1 AP)",
+      "cost": 0,
+      "damage": 0,
+      "damage_formula": null,
+      "heal_formula": null,
       "cooldown": 2,
-      "skill_type": "Физ.",
-      "crit_chance": 0.1,
-      "damage_variance": 0.15,
+      "skill_type": "Маг.",
+      "tags": ["debuff"],
+      "crit_chance": 0.0,
+      "damage_variance": 0.0,
       "applied_effect": {
-        "name": "Пробитая защита",
+        "name": "Испуг (Frightened)",
         "effect_type": "Срез брони",
         "value": 3,
         "duration": 2
       },
       "target_self": false,
-      "delivery_type": "attack_roll",
-      "resolution_type": "d20_over",
-      "resolution_params": {},
-      "resource_costs": {
-        "action_points": 2,
-        "mp": 6
-      },
-      "dc": 13,
-      "half_on_save": true
-    },
-    {
-      "name": "Абсолютный разлом (3 ОД)",
-      "cost": 18,
-      "damage": 28,
-      "damage_formula": "4d8 + 10",
-      "cooldown": 3,
-      "skill_type": "Маг.",
-      "crit_chance": 0.05,
-      "damage_variance": 0.15,
-      "applied_effect": {
-        "name": "Громовое оглушение",
-        "effect_type": "Оглушение",
-        "value": 0,
-        "duration": 1
-      },
-      "target_self": false,
       "delivery_type": "saving_throw",
       "resolution_type": "saving_throw",
       "resolution_params": {},
       "resource_costs": {
-        "action_points": 3,
-        "mp": 18
+        "action_points": 1
+      },
+      "dc": 18,
+      "half_on_save": false
+    },
+    {
+      "name": "Исцеление (2 AP)",
+      "cost": 8,
+      "damage": 0,
+      "damage_formula": null,
+      "heal_formula": "2d8 + 10",
+      "cooldown": 2,
+      "skill_type": "Маг.",
+      "tags": ["heal", "spell"],
+      "crit_chance": 0.0,
+      "damage_variance": 0.0,
+      "applied_effect": null,
+      "target_self": true,
+      "delivery_type": "auto",
+      "resolution_type": "auto",
+      "resolution_params": {},
+      "resource_costs": {
+        "action_points": 2,
+        "mp": 8
       },
       "dc": 15,
       "half_on_save": true
@@ -441,16 +550,430 @@
   "enemies_pool": [],
   "archetypes": [
     {
-      "name": "Мастер клинка",
-      "hp": 120,
-      "max_hp": 120,
+      "name": "Боец-чемпион (PF2e)",
+      "hp": 76,
+      "max_hp": 76,
+      "mp": 24,
+      "max_mp": 24,
+      "attack": 0,
+      "defense": 0,
+      "ac": 14,
+      "save_bonus": 9,
+      "attack_bonus": 12,
+      "armor_soak": 1,
+      "resources": {
+        "action_points": 3,
+        "mp": 24
+      },
+      "max_resources": {
+        "action_points": 3,
+        "mp": 24
+      },
+      "resource_regen": {
+        "action_points": 3,
+        "mp": 4
+      },
+      "equipment": [
+        {
+          "name": "Полулаты +1",
+          "slot": "armor",
+          "stat_modifiers": {
+            "ac": 5,
+            "armor_soak": 1
+          },
+          "weapon_damage_formula": null,
+          "granted_skill": null
+        },
+        {
+          "name": "Рунический длинный меч +1",
+          "slot": "weapon",
+          "stat_modifiers": {
+            "attack_bonus": 1
+          },
+          "weapon_damage_formula": "2d8 + 4",
+          "granted_skill": null
+        }
+      ],
+      "inventory": [
+        {
+          "name": "Малый эликсир жизни",
+          "quantity": 2,
+          "max_quantity": 2,
+          "resource_costs": {
+            "action_points": 1
+          },
+          "effect_skill": {
+            "name": "Малый эликсир жизни",
+            "cost": 0,
+            "damage": 0,
+            "damage_formula": null,
+            "heal_formula": "3d6 + 6",
+            "cooldown": 0,
+            "skill_type": "Маг.",
+            "tags": ["heal", "consumable"],
+            "crit_chance": 0.0,
+            "damage_variance": 0.0,
+            "applied_effect": null,
+            "target_self": true,
+            "delivery_type": "auto",
+            "resolution_type": "auto",
+            "resolution_params": {},
+            "resource_costs": {
+              "action_points": 1
+            },
+            "dc": 15,
+            "half_on_save": true
+          }
+        }
+      ],
+      "skills": [
+        {
+          "name": "Удар (1 AP)",
+          "cost": 0,
+          "damage": 13,
+          "damage_formula": "2d8 + 4",
+          "heal_formula": null,
+          "cooldown": 0,
+          "skill_type": "Физ.",
+          "tags": ["attack", "weapon"],
+          "crit_chance": 0.05,
+          "damage_variance": 0.0,
+          "applied_effect": null,
+          "target_self": false,
+          "delivery_type": "attack_roll",
+          "resolution_type": "d20_over",
+          "resolution_params": {},
+          "resource_costs": {
+            "action_points": 1
+          },
+          "dc": 15,
+          "half_on_save": true
+        },
+        {
+          "name": "Мощный замах (2 AP)",
+          "cost": 0,
+          "damage": 18,
+          "damage_formula": "3d8 + 4",
+          "heal_formula": null,
+          "cooldown": 1,
+          "skill_type": "Физ.",
+          "tags": ["attack"],
+          "crit_chance": 0.05,
+          "damage_variance": 0.0,
+          "applied_effect": null,
+          "target_self": false,
+          "delivery_type": "attack_roll",
+          "resolution_type": "d20_over",
+          "resolution_params": {},
+          "resource_costs": {
+            "action_points": 2
+          },
+          "dc": 15,
+          "half_on_save": true
+        },
+        {
+          "name": "Поднять щит (1 AP)",
+          "cost": 0,
+          "damage": 0,
+          "damage_formula": null,
+          "heal_formula": null,
+          "cooldown": 1,
+          "skill_type": "Физ.",
+          "tags": ["defense"],
+          "crit_chance": 0.0,
+          "damage_variance": 0.0,
+          "applied_effect": {
+            "name": "Блок щитом PF2e",
+            "effect_type": "Щит",
+            "value": 12,
+            "duration": 1
+          },
+          "target_self": true,
+          "delivery_type": "auto",
+          "resolution_type": "auto",
+          "resolution_params": {},
+          "resource_costs": {
+            "action_points": 1
+          },
+          "dc": 15,
+          "half_on_save": true
+        },
+        {
+          "name": "Деморализация (1 AP)",
+          "cost": 0,
+          "damage": 0,
+          "damage_formula": null,
+          "heal_formula": null,
+          "cooldown": 2,
+          "skill_type": "Маг.",
+          "tags": ["debuff"],
+          "crit_chance": 0.0,
+          "damage_variance": 0.0,
+          "applied_effect": {
+            "name": "Испуг (Frightened)",
+            "effect_type": "Срез брони",
+            "value": 3,
+            "duration": 2
+          },
+          "target_self": false,
+          "delivery_type": "saving_throw",
+          "resolution_type": "saving_throw",
+          "resolution_params": {},
+          "resource_costs": {
+            "action_points": 1
+          },
+          "dc": 18,
+          "half_on_save": false
+        },
+        {
+          "name": "Исцеление (2 AP)",
+          "cost": 8,
+          "damage": 0,
+          "damage_formula": null,
+          "heal_formula": "2d8 + 10",
+          "cooldown": 2,
+          "skill_type": "Маг.",
+          "tags": ["heal", "spell"],
+          "crit_chance": 0.0,
+          "damage_variance": 0.0,
+          "applied_effect": null,
+          "target_self": true,
+          "delivery_type": "auto",
+          "resolution_type": "auto",
+          "resolution_params": {},
+          "resource_costs": {
+            "action_points": 2,
+            "mp": 8
+          },
+          "dc": 15,
+          "half_on_save": true
+        }
+      ],
+      "cooldowns": [],
+      "active_effects": [],
+      "shield": 0
+    },
+    {
+      "name": "Жрец-боевой маг (PF2e)",
+      "hp": 64,
+      "max_hp": 64,
+      "mp": 45,
+      "max_mp": 45,
+      "attack": 0,
+      "defense": 0,
+      "ac": 13,
+      "save_bonus": 10,
+      "attack_bonus": 10,
+      "armor_soak": 0,
+      "resources": {
+        "action_points": 3,
+        "mp": 45
+      },
+      "max_resources": {
+        "action_points": 3,
+        "mp": 45
+      },
+      "resource_regen": {
+        "action_points": 3,
+        "mp": 6
+      },
+      "equipment": [
+        {
+          "name": "Руническая кольчуга",
+          "slot": "armor",
+          "stat_modifiers": {
+            "ac": 4
+          },
+          "weapon_damage_formula": null,
+          "granted_skill": null
+        },
+        {
+          "name": "Посох воздаяния +1",
+          "slot": "weapon",
+          "stat_modifiers": {
+            "attack_bonus": 1
+          },
+          "weapon_damage_formula": "1d8 + 3",
+          "granted_skill": null
+        }
+      ],
+      "inventory": [
+        {
+          "name": "Малый эликсир жизни",
+          "quantity": 2,
+          "max_quantity": 2,
+          "resource_costs": {
+            "action_points": 1
+          },
+          "effect_skill": {
+            "name": "Малый эликсир жизни",
+            "cost": 0,
+            "damage": 0,
+            "damage_formula": null,
+            "heal_formula": "3d6 + 6",
+            "cooldown": 0,
+            "skill_type": "Маг.",
+            "tags": ["heal", "consumable"],
+            "crit_chance": 0.0,
+            "damage_variance": 0.0,
+            "applied_effect": null,
+            "target_self": true,
+            "delivery_type": "auto",
+            "resolution_type": "auto",
+            "resolution_params": {},
+            "resource_costs": {
+              "action_points": 1
+            },
+            "dc": 15,
+            "half_on_save": true
+          }
+        }
+      ],
+      "skills": [
+        {
+          "name": "Удар посохом (1 AP)",
+          "cost": 0,
+          "damage": 8,
+          "damage_formula": "1d8 + 3",
+          "heal_formula": null,
+          "cooldown": 0,
+          "skill_type": "Физ.",
+          "tags": ["attack", "weapon"],
+          "crit_chance": 0.05,
+          "damage_variance": 0.0,
+          "applied_effect": null,
+          "target_self": false,
+          "delivery_type": "attack_roll",
+          "resolution_type": "d20_over",
+          "resolution_params": {},
+          "resource_costs": {
+            "action_points": 1
+          },
+          "dc": 15,
+          "half_on_save": true
+        },
+        {
+          "name": "Огненный шар (2 AP)",
+          "cost": 12,
+          "damage": 18,
+          "damage_formula": "4d6 + 4",
+          "heal_formula": null,
+          "cooldown": 1,
+          "skill_type": "Маг.",
+          "tags": ["spell"],
+          "crit_chance": 0.0,
+          "damage_variance": 0.0,
+          "applied_effect": {
+            "name": "Ожог стихий",
+            "effect_type": "ДоТ (периодический урон)",
+            "value": 3,
+            "duration": 2
+          },
+          "target_self": false,
+          "delivery_type": "saving_throw",
+          "resolution_type": "saving_throw",
+          "resolution_params": {},
+          "resource_costs": {
+            "action_points": 2,
+            "mp": 12
+          },
+          "dc": 19,
+          "half_on_save": true
+        },
+        {
+          "name": "Деморализация (1 AP)",
+          "cost": 0,
+          "damage": 0,
+          "damage_formula": null,
+          "heal_formula": null,
+          "cooldown": 2,
+          "skill_type": "Маг.",
+          "tags": ["debuff"],
+          "crit_chance": 0.0,
+          "damage_variance": 0.0,
+          "applied_effect": {
+            "name": "Испуг (Frightened)",
+            "effect_type": "Срез брони",
+            "value": 3,
+            "duration": 2
+          },
+          "target_self": false,
+          "delivery_type": "saving_throw",
+          "resolution_type": "saving_throw",
+          "resolution_params": {},
+          "resource_costs": {
+            "action_points": 1
+          },
+          "dc": 18,
+          "half_on_save": false
+        },
+        {
+          "name": "Щит заговора (1 AP)",
+          "cost": 0,
+          "damage": 0,
+          "damage_formula": null,
+          "heal_formula": null,
+          "cooldown": 1,
+          "skill_type": "Маг.",
+          "tags": ["cantrip", "defense"],
+          "crit_chance": 0.0,
+          "damage_variance": 0.0,
+          "applied_effect": {
+            "name": "Силовой щит",
+            "effect_type": "Щит",
+            "value": 10,
+            "duration": 1
+          },
+          "target_self": true,
+          "delivery_type": "auto",
+          "resolution_type": "auto",
+          "resolution_params": {},
+          "resource_costs": {
+            "action_points": 1
+          },
+          "dc": 15,
+          "half_on_save": true
+        },
+        {
+          "name": "Исцеление (2 AP)",
+          "cost": 8,
+          "damage": 0,
+          "damage_formula": null,
+          "heal_formula": "2d8 + 14",
+          "cooldown": 1,
+          "skill_type": "Маг.",
+          "tags": ["heal", "spell"],
+          "crit_chance": 0.0,
+          "damage_variance": 0.0,
+          "applied_effect": null,
+          "target_self": true,
+          "delivery_type": "auto",
+          "resolution_type": "auto",
+          "resolution_params": {},
+          "resource_costs": {
+            "action_points": 2,
+            "mp": 8
+          },
+          "dc": 15,
+          "half_on_save": true
+        }
+      ],
+      "cooldowns": [],
+      "active_effects": [],
+      "shield": 0
+    },
+    {
+      "name": "Следопыт-дуэлянт (PF2e, Agile)",
+      "hp": 68,
+      "max_hp": 68,
       "mp": 25,
       "max_mp": 25,
       "attack": 0,
       "defense": 0,
-      "ac": 17,
-      "save_bonus": 4,
-      "attack_bonus": 7,
+      "ac": 14,
+      "save_bonus": 10,
+      "attack_bonus": 11,
+      "armor_soak": 0,
       "resources": {
         "action_points": 3,
         "mp": 25
@@ -463,16 +986,70 @@
         "action_points": 3,
         "mp": 5
       },
+      "equipment": [
+        {
+          "name": "Доспех разведчика +1",
+          "slot": "armor",
+          "stat_modifiers": {
+            "ac": 4
+          },
+          "weapon_damage_formula": null,
+          "granted_skill": null
+        },
+        {
+          "name": "Парные кинжалы +1 (Agile)",
+          "slot": "weapon",
+          "stat_modifiers": {
+            "attack_bonus": 1
+          },
+          "weapon_damage_formula": "2d6 + 3",
+          "granted_skill": null
+        }
+      ],
+      "inventory": [
+        {
+          "name": "Малый эликсир жизни",
+          "quantity": 2,
+          "max_quantity": 2,
+          "resource_costs": {
+            "action_points": 1
+          },
+          "effect_skill": {
+            "name": "Малый эликсир жизни",
+            "cost": 0,
+            "damage": 0,
+            "damage_formula": null,
+            "heal_formula": "3d6 + 6",
+            "cooldown": 0,
+            "skill_type": "Маг.",
+            "tags": ["heal", "consumable"],
+            "crit_chance": 0.0,
+            "damage_variance": 0.0,
+            "applied_effect": null,
+            "target_self": true,
+            "delivery_type": "auto",
+            "resolution_type": "auto",
+            "resolution_params": {},
+            "resource_costs": {
+              "action_points": 1
+            },
+            "dc": 15,
+            "half_on_save": true
+          }
+        }
+      ],
       "skills": [
         {
-          "name": "Быстрый выпад (1 ОД)",
+          "name": "Удар парным клинком (1 AP, Agile)",
           "cost": 0,
-          "damage": 6,
-          "damage_formula": "1d6 + 3",
+          "damage": 10,
+          "damage_formula": "2d6 + 3",
+          "heal_formula": null,
           "cooldown": 0,
           "skill_type": "Физ.",
-          "crit_chance": 0.1,
-          "damage_variance": 0.15,
+          "tags": ["attack", "weapon", "agile"],
+          "crit_chance": 0.05,
+          "damage_variance": 0.0,
           "applied_effect": null,
           "target_self": false,
           "delivery_type": "attack_roll",
@@ -481,43 +1058,46 @@
           "resource_costs": {
             "action_points": 1
           },
-          "dc": 13,
+          "dc": 15,
           "half_on_save": true
         },
         {
-          "name": "Шквал ударов (2 ОД)",
-          "cost": 6,
-          "damage": 13,
-          "damage_formula": "2d8 + 4",
+          "name": "Мощный замах (2 AP)",
+          "cost": 0,
+          "damage": 16,
+          "damage_formula": "3d6 + 5",
+          "heal_formula": null,
           "cooldown": 1,
           "skill_type": "Физ.",
-          "crit_chance": 0.1,
-          "damage_variance": 0.15,
+          "tags": ["attack"],
+          "crit_chance": 0.05,
+          "damage_variance": 0.0,
           "applied_effect": null,
           "target_self": false,
           "delivery_type": "attack_roll",
           "resolution_type": "d20_over",
           "resolution_params": {},
           "resource_costs": {
-            "action_points": 2,
-            "mp": 6
+            "action_points": 2
           },
-          "dc": 13,
+          "dc": 15,
           "half_on_save": true
         },
         {
-          "name": "Парирование клинком (1 ОД)",
-          "cost": 4,
+          "name": "Поднять щит (1 AP)",
+          "cost": 0,
           "damage": 0,
           "damage_formula": null,
+          "heal_formula": null,
           "cooldown": 1,
           "skill_type": "Физ.",
+          "tags": ["defense"],
           "crit_chance": 0.0,
           "damage_variance": 0.0,
           "applied_effect": {
-            "name": "Глухое парирование",
+            "name": "Блок баклером",
             "effect_type": "Щит",
-            "value": 15,
+            "value": 10,
             "duration": 1
           },
           "target_self": true,
@@ -525,213 +1105,59 @@
           "resolution_type": "auto",
           "resolution_params": {},
           "resource_costs": {
-            "action_points": 1,
-            "mp": 4
-          },
-          "dc": 13,
-          "half_on_save": true
-        }
-      ],
-      "cooldowns": [],
-      "active_effects": [],
-      "shield": 0
-    },
-    {
-      "name": "Маг стихий",
-      "hp": 88,
-      "max_hp": 88,
-      "mp": 60,
-      "max_mp": 60,
-      "attack": 0,
-      "defense": 0,
-      "ac": 12,
-      "save_bonus": 3,
-      "attack_bonus": 5,
-      "resources": {
-        "action_points": 3,
-        "mp": 60
-      },
-      "max_resources": {
-        "action_points": 3,
-        "mp": 60
-      },
-      "resource_regen": {
-        "action_points": 3,
-        "mp": 8
-      },
-      "skills": [
-        {
-          "name": "Огненный шар (2 ОД)",
-          "cost": 12,
-          "damage": 15,
-          "damage_formula": "2d10 + 4",
-          "cooldown": 1,
-          "skill_type": "Маг.",
-          "crit_chance": 0.05,
-          "damage_variance": 0.15,
-          "applied_effect": {
-            "name": "Ожог стихий",
-            "effect_type": "ДоТ (периодический урон)",
-            "value": 4,
-            "duration": 2
-          },
-          "target_self": false,
-          "delivery_type": "saving_throw",
-          "resolution_type": "saving_throw",
-          "resolution_params": {},
-          "resource_costs": {
-            "action_points": 2,
-            "mp": 12
-          },
-          "dc": 14,
-          "half_on_save": true
-        },
-        {
-          "name": "Магическая стрела (1 ОД)",
-          "cost": 4,
-          "damage": 6,
-          "damage_formula": "1d8 + 2",
-          "cooldown": 0,
-          "skill_type": "Маг.",
-          "crit_chance": 0.05,
-          "damage_variance": 0.1,
-          "applied_effect": null,
-          "target_self": false,
-          "delivery_type": "attack_roll",
-          "resolution_type": "d20_over",
-          "resolution_params": {},
-          "resource_costs": {
-            "action_points": 1,
-            "mp": 4
-          },
-          "dc": 13,
-          "half_on_save": true
-        },
-        {
-          "name": "Метеоритный дождь (3 ОД)",
-          "cost": 22,
-          "damage": 24,
-          "damage_formula": "4d8 + 6",
-          "cooldown": 3,
-          "skill_type": "Маг.",
-          "crit_chance": 0.05,
-          "damage_variance": 0.15,
-          "applied_effect": null,
-          "target_self": false,
-          "delivery_type": "saving_throw",
-          "resolution_type": "saving_throw",
-          "resolution_params": {},
-          "resource_costs": {
-            "action_points": 3,
-            "mp": 22
+            "action_points": 1
           },
           "dc": 15,
           "half_on_save": true
-        }
-      ],
-      "cooldowns": [],
-      "active_effects": [],
-      "shield": 0
-    },
-    {
-      "name": "Следопыт-ловчий",
-      "hp": 102,
-      "max_hp": 102,
-      "mp": 35,
-      "max_mp": 35,
-      "attack": 0,
-      "defense": 0,
-      "ac": 15,
-      "save_bonus": 5,
-      "attack_bonus": 6,
-      "resources": {
-        "action_points": 3,
-        "mp": 35
-      },
-      "max_resources": {
-        "action_points": 3,
-        "mp": 35
-      },
-      "resource_regen": {
-        "action_points": 3,
-        "mp": 6
-      },
-      "skills": [
+        },
         {
-          "name": "Отравленный выстрел (1 ОД)",
+          "name": "Деморализация (1 AP)",
           "cost": 0,
-          "damage": 5,
-          "damage_formula": "1d6 + 2",
-          "cooldown": 0,
-          "skill_type": "Физ.",
-          "crit_chance": 0.15,
-          "damage_variance": 0.15,
+          "damage": 0,
+          "damage_formula": null,
+          "heal_formula": null,
+          "cooldown": 2,
+          "skill_type": "Маг.",
+          "tags": ["debuff"],
+          "crit_chance": 0.0,
+          "damage_variance": 0.0,
           "applied_effect": {
-            "name": "Яд ловчего",
-            "effect_type": "ДоТ (периодический урон)",
-            "value": 4,
+            "name": "Испуг (Frightened)",
+            "effect_type": "Срез брони",
+            "value": 3,
             "duration": 2
           },
           "target_self": false,
-          "delivery_type": "attack_roll",
-          "resolution_type": "d20_over",
+          "delivery_type": "saving_throw",
+          "resolution_type": "saving_throw",
           "resolution_params": {},
           "resource_costs": {
             "action_points": 1
           },
-          "dc": 13,
-          "half_on_save": true
+          "dc": 18,
+          "half_on_save": false
         },
         {
-          "name": "Опутывающий удар (2 ОД)",
+          "name": "Исцеление травами (2 AP)",
           "cost": 8,
-          "damage": 7,
-          "damage_formula": "1d8 + 3",
+          "damage": 0,
+          "damage_formula": null,
+          "heal_formula": "2d8 + 8",
           "cooldown": 2,
-          "skill_type": "Физ.",
-          "crit_chance": 0.1,
-          "damage_variance": 0.15,
-          "applied_effect": {
-            "name": "Капкан лозы",
-            "effect_type": "Оглушение",
-            "value": 0,
-            "duration": 1
-          },
-          "target_self": false,
-          "delivery_type": "attack_roll",
-          "resolution_type": "d20_over",
+          "skill_type": "Маг.",
+          "tags": ["heal"],
+          "crit_chance": 0.0,
+          "damage_variance": 0.0,
+          "applied_effect": null,
+          "target_self": true,
+          "delivery_type": "auto",
+          "resolution_type": "auto",
           "resolution_params": {},
           "resource_costs": {
             "action_points": 2,
             "mp": 8
           },
-          "dc": 13,
-          "half_on_save": true
-        },
-        {
-          "name": "Уклонение тенью (1 ОД)",
-          "cost": 5,
-          "damage": 0,
-          "damage_formula": null,
-          "cooldown": 1,
-          "skill_type": "Физ.",
-          "crit_chance": 0.0,
-          "damage_variance": 0.0,
-          "applied_effect": {
-            "name": "Теневой манёвр",
-            "effect_type": "Щит",
-            "value": 14,
-            "duration": 1
-          },
-          "target_self": true,
-          "delivery_type": "auto",
-          "resolution_type": "auto",
-          "resolution_params": {},
-          "resource_costs": {
-            "action_points": 1,
-            "mp": 5
-          },
-          "dc": 13,
+          "dc": 15,
           "half_on_save": true
         }
       ],

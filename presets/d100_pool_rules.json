@@ -1,50 +1,110 @@
 {
-  "name": "Dark Fantasy Hybrid — d100 & Dice Pool Benchmark",
+  "name": "Dark Fantasy — d100 (BRP/WFRP) vs Dice Pool (7d10>=7)",
   "combat_config": {
     "max_turns": 30,
     "mp_regen": 0,
     "is_stochastic": true,
-    "max_actions_per_turn": 1
+    "max_actions_per_turn": 1,
+    "enable_map": false
   },
   "player": {
-    "name": "Охотник на ведьм",
-    "hp": 110,
-    "max_hp": 110,
+    "name": "Охотник на ведьм (d100)",
+    "hp": 45,
+    "max_hp": 45,
     "mp": 0,
     "max_mp": 0,
     "attack": 0,
     "defense": 0,
-    "ac": 13,
+    "ac": 12,
     "save_bonus": 3,
     "attack_bonus": 4,
+    "armor_soak": 1,
     "resources": {
-      "stamina": 40,
-      "willpower": 25
+      "stamina": 30,
+      "fate_points": 3
     },
     "max_resources": {
-      "stamina": 40,
-      "willpower": 25
+      "stamina": 30,
+      "fate_points": 3
     },
     "resource_regen": {
-      "stamina": 6,
-      "willpower": 3
+      "stamina": 5,
+      "fate_points": 0
     },
+    "equipment": [
+      {
+        "name": "Кожаная кираса инквизитора",
+        "slot": "armor",
+        "stat_modifiers": {
+          "armor_soak": 3,
+          "ac": 2
+        },
+        "weapon_damage_formula": null,
+        "granted_skill": null
+      },
+      {
+        "name": "Серебряная рапира",
+        "slot": "weapon",
+        "stat_modifiers": {},
+        "weapon_damage_formula": "1d10 + 4",
+        "granted_skill": null
+      },
+      {
+        "name": "Талисман Судьбы",
+        "slot": "accessory",
+        "stat_modifiers": {
+          "fate_points": 1
+        },
+        "weapon_damage_formula": null,
+        "granted_skill": null
+      }
+    ],
+    "inventory": [
+      {
+        "name": "Целебная припарка",
+        "quantity": 2,
+        "max_quantity": 2,
+        "resource_costs": {},
+        "effect_skill": {
+          "name": "Целебная припарка",
+          "cost": 0,
+          "damage": 0,
+          "damage_formula": null,
+          "heal_formula": "2d6 + 4",
+          "cooldown": 0,
+          "skill_type": "Физ.",
+          "tags": ["heal", "consumable"],
+          "crit_chance": 0.0,
+          "damage_variance": 0.0,
+          "applied_effect": null,
+          "target_self": true,
+          "delivery_type": "auto",
+          "resolution_type": "auto",
+          "resolution_params": {},
+          "resource_costs": {},
+          "dc": 13,
+          "half_on_save": true
+        }
+      }
+    ],
     "skills": [
       {
-        "name": "Выпад рапирой (d100)",
+        "name": "Фехтование рапирой (d100 <= 65%)",
         "cost": 0,
-        "damage": 12,
-        "damage_formula": "2d6 + 5",
+        "damage": 10,
+        "damage_formula": "1d10 + 4",
+        "heal_formula": null,
         "cooldown": 0,
         "skill_type": "Физ.",
+        "tags": ["attack", "weapon"],
         "crit_chance": 0.1,
-        "damage_variance": 0.15,
+        "damage_variance": 0.0,
         "applied_effect": null,
         "target_self": false,
         "delivery_type": "attack_roll",
         "resolution_type": "d100_under",
         "resolution_params": {
-          "target_roll": 72
+          "target_roll": 65
         },
         "resource_costs": {
           "stamina": 0
@@ -53,106 +113,49 @@
         "half_on_save": true
       },
       {
-        "name": "Выстрел из пистоля (d100)",
+        "name": "Выстрел из кремнёвого пистоля (d100 <= 55%)",
         "cost": 0,
-        "damage": 22,
-        "damage_formula": "3d8 + 8",
+        "damage": 14,
+        "damage_formula": "2d8 + 5",
+        "heal_formula": null,
         "cooldown": 1,
         "skill_type": "Физ.",
-        "crit_chance": 0.15,
-        "damage_variance": 0.15,
+        "tags": ["attack"],
+        "crit_chance": 0.1,
+        "damage_variance": 0.0,
         "applied_effect": {
-          "name": "Пробитие брони",
+          "name": "Пробитая кираса",
           "effect_type": "Срез брони",
-          "value": 3,
+          "value": 2,
           "duration": 2
         },
         "target_self": false,
         "delivery_type": "attack_roll",
         "resolution_type": "d100_under",
         "resolution_params": {
-          "target_roll": 65
+          "target_roll": 55
         },
         "resource_costs": {
-          "stamina": 10
+          "stamina": 8
         },
         "dc": 13,
         "half_on_save": true
       },
       {
-        "name": "Запретный ритуал Бездны (6d10>=8)",
-        "cost": 0,
-        "damage": 14,
-        "damage_formula": null,
-        "cooldown": 2,
-        "skill_type": "Маг.",
-        "crit_chance": 0.0,
-        "damage_variance": 0.0,
-        "applied_effect": {
-          "name": "Тление Бездны",
-          "effect_type": "ДоТ (периодический урон)",
-          "value": 6,
-          "duration": 3
-        },
-        "target_self": false,
-        "delivery_type": "attack_roll",
-        "resolution_type": "dice_pool",
-        "resolution_params": {
-          "pool_size": 6,
-          "die_faces": 10,
-          "success_threshold": 8,
-          "damage_per_success": 7
-        },
-        "resource_costs": {
-          "willpower": 8
-        },
-        "dc": 13,
-        "half_on_save": true
-      },
-      {
-        "name": "Шёпот Безумия (5d10>=7)",
-        "cost": 0,
-        "damage": 8,
-        "damage_formula": "1d4 + 2",
-        "cooldown": 3,
-        "skill_type": "Маг.",
-        "crit_chance": 0.0,
-        "damage_variance": 0.0,
-        "applied_effect": {
-          "name": "Первобытный ужас",
-          "effect_type": "Оглушение",
-          "value": 0,
-          "duration": 1
-        },
-        "target_self": false,
-        "delivery_type": "attack_roll",
-        "resolution_type": "dice_pool",
-        "resolution_params": {
-          "pool_size": 5,
-          "die_faces": 10,
-          "success_threshold": 7,
-          "damage_per_success": 4
-        },
-        "resource_costs": {
-          "willpower": 6,
-          "stamina": 5
-        },
-        "dc": 13,
-        "half_on_save": true
-      },
-      {
-        "name": "Обет Железной Воли",
+        "name": "Очко Судьбы (Усиление и переброс)",
         "cost": 0,
         "damage": 0,
         "damage_formula": null,
-        "cooldown": 3,
+        "heal_formula": null,
+        "cooldown": 1,
         "skill_type": "Маг.",
+        "tags": ["buff"],
         "crit_chance": 0.0,
         "damage_variance": 0.0,
         "applied_effect": {
-          "name": "Эгида рассудка",
-          "effect_type": "Щит",
-          "value": 20,
+          "name": "Дар Судьбы",
+          "effect_type": "Усиление атаки",
+          "value": 6,
           "duration": 2
         },
         "target_self": true,
@@ -160,7 +163,34 @@
         "resolution_type": "auto",
         "resolution_params": {},
         "resource_costs": {
-          "willpower": 5
+          "fate_points": 1
+        },
+        "dc": 13,
+        "half_on_save": true
+      },
+      {
+        "name": "Стойка парирования (d100 <= 70%)",
+        "cost": 0,
+        "damage": 0,
+        "damage_formula": null,
+        "heal_formula": null,
+        "cooldown": 2,
+        "skill_type": "Физ.",
+        "tags": ["defense"],
+        "crit_chance": 0.0,
+        "damage_variance": 0.0,
+        "applied_effect": {
+          "name": "Стальная защита",
+          "effect_type": "Щит",
+          "value": 10,
+          "duration": 1
+        },
+        "target_self": true,
+        "delivery_type": "auto",
+        "resolution_type": "auto",
+        "resolution_params": {},
+        "resource_costs": {
+          "stamina": 6
         },
         "dc": 13,
         "half_on_save": true
@@ -171,119 +201,179 @@
     "shield": 0
   },
   "enemy": {
-    "name": "Еретик-Оккультист",
-    "hp": 110,
-    "max_hp": 110,
+    "name": "Оккультист Бездны (Dice Pool 7d10>=7)",
+    "hp": 42,
+    "max_hp": 42,
     "mp": 0,
     "max_mp": 0,
     "attack": 0,
     "defense": 0,
-    "ac": 13,
-    "save_bonus": 3,
+    "ac": 12,
+    "save_bonus": 4,
     "attack_bonus": 4,
+    "armor_soak": 1,
     "resources": {
-      "stamina": 40,
-      "willpower": 25
+      "willpower": 10
     },
     "max_resources": {
-      "stamina": 40,
-      "willpower": 25
+      "willpower": 10
     },
     "resource_regen": {
-      "stamina": 6,
-      "willpower": 3
+      "willpower": 1
     },
+    "equipment": [
+      {
+        "name": "Обсидиановый плащ ритуалиста",
+        "slot": "armor",
+        "stat_modifiers": {
+          "armor_soak": 2,
+          "ac": 1
+        },
+        "weapon_damage_formula": null,
+        "granted_skill": null
+      },
+      {
+        "name": "Гримуар Затмения",
+        "slot": "accessory",
+        "stat_modifiers": {
+          "willpower": 2
+        },
+        "weapon_damage_formula": null,
+        "granted_skill": {
+          "name": "Печать Затмения (7d10>=7)",
+          "cost": 0,
+          "damage": 14,
+          "damage_formula": null,
+          "heal_formula": null,
+          "cooldown": 2,
+          "skill_type": "Маг.",
+          "tags": ["spell", "artifact"],
+          "crit_chance": 0.0,
+          "damage_variance": 0.0,
+          "applied_effect": {
+            "name": "Тление Затмения",
+            "effect_type": "ДоТ (периодический урон)",
+            "value": 3,
+            "duration": 2
+          },
+          "target_self": false,
+          "delivery_type": "attack_roll",
+          "resolution_type": "dice_pool",
+          "resolution_params": {
+            "pool_size": 7,
+            "die_faces": 10,
+            "success_threshold": 7,
+            "damage_per_success": 4
+          },
+          "resource_costs": {
+            "willpower": 2
+          },
+          "dc": 13,
+          "half_on_save": true
+        }
+      }
+    ],
+    "inventory": [
+      {
+        "name": "Флакон кровавого эликсира",
+        "quantity": 2,
+        "max_quantity": 2,
+        "resource_costs": {},
+        "effect_skill": {
+          "name": "Флакон кровавого эликсира",
+          "cost": 0,
+          "damage": 0,
+          "damage_formula": null,
+          "heal_formula": "2d6 + 3",
+          "cooldown": 0,
+          "skill_type": "Маг.",
+          "tags": ["heal", "consumable"],
+          "crit_chance": 0.0,
+          "damage_variance": 0.0,
+          "applied_effect": null,
+          "target_self": true,
+          "delivery_type": "auto",
+          "resolution_type": "auto",
+          "resolution_params": {},
+          "resource_costs": {},
+          "dc": 13,
+          "half_on_save": true
+        }
+      }
+    ],
     "skills": [
       {
-        "name": "Выпад рапирой (d100)",
+        "name": "Прикосновение Бездны (7d10>=7)",
         "cost": 0,
-        "damage": 12,
-        "damage_formula": "2d6 + 5",
+        "damage": 11,
+        "damage_formula": null,
+        "heal_formula": null,
         "cooldown": 0,
-        "skill_type": "Физ.",
-        "crit_chance": 0.1,
-        "damage_variance": 0.15,
+        "skill_type": "Маг.",
+        "tags": ["spell"],
+        "crit_chance": 0.0,
+        "damage_variance": 0.0,
         "applied_effect": null,
         "target_self": false,
         "delivery_type": "attack_roll",
-        "resolution_type": "d100_under",
+        "resolution_type": "dice_pool",
         "resolution_params": {
-          "target_roll": 72
+          "pool_size": 7,
+          "die_faces": 10,
+          "success_threshold": 7,
+          "damage_per_success": 4
         },
         "resource_costs": {
-          "stamina": 0
+          "willpower": 0
         },
         "dc": 13,
         "half_on_save": true
       },
       {
-        "name": "Выстрел из пистоля (d100)",
-        "cost": 0,
-        "damage": 22,
-        "damage_formula": "3d8 + 8",
-        "cooldown": 1,
-        "skill_type": "Физ.",
-        "crit_chance": 0.15,
-        "damage_variance": 0.15,
-        "applied_effect": {
-          "name": "Пробитие брони",
-          "effect_type": "Срез брони",
-          "value": 3,
-          "duration": 2
-        },
-        "target_self": false,
-        "delivery_type": "attack_roll",
-        "resolution_type": "d100_under",
-        "resolution_params": {
-          "target_roll": 65
-        },
-        "resource_costs": {
-          "stamina": 10
-        },
-        "dc": 13,
-        "half_on_save": true
-      },
-      {
-        "name": "Запретный ритуал Бездны (6d10>=8)",
+        "name": "Запретный ритуал крови (7d10>=7)",
         "cost": 0,
         "damage": 14,
         "damage_formula": null,
+        "heal_formula": null,
         "cooldown": 2,
         "skill_type": "Маг.",
+        "tags": ["spell"],
         "crit_chance": 0.0,
         "damage_variance": 0.0,
         "applied_effect": {
-          "name": "Тление Бездны",
+          "name": "Порча Бездны",
           "effect_type": "ДоТ (периодический урон)",
-          "value": 6,
-          "duration": 3
+          "value": 4,
+          "duration": 2
         },
         "target_self": false,
         "delivery_type": "attack_roll",
         "resolution_type": "dice_pool",
         "resolution_params": {
-          "pool_size": 6,
+          "pool_size": 7,
           "die_faces": 10,
-          "success_threshold": 8,
-          "damage_per_success": 7
+          "success_threshold": 7,
+          "damage_per_success": 5
         },
         "resource_costs": {
-          "willpower": 8
+          "willpower": 3
         },
         "dc": 13,
         "half_on_save": true
       },
       {
-        "name": "Шёпот Безумия (5d10>=7)",
+        "name": "Шёпот Безумия (7d10>=7)",
         "cost": 0,
         "damage": 8,
-        "damage_formula": "1d4 + 2",
+        "damage_formula": null,
+        "heal_formula": null,
         "cooldown": 3,
         "skill_type": "Маг.",
+        "tags": ["spell"],
         "crit_chance": 0.0,
         "damage_variance": 0.0,
         "applied_effect": {
-          "name": "Первобытный ужас",
+          "name": "Ступор разума",
           "effect_type": "Оглушение",
           "value": 0,
           "duration": 1
@@ -292,31 +382,32 @@
         "delivery_type": "attack_roll",
         "resolution_type": "dice_pool",
         "resolution_params": {
-          "pool_size": 5,
+          "pool_size": 7,
           "die_faces": 10,
           "success_threshold": 7,
-          "damage_per_success": 4
+          "damage_per_success": 3
         },
         "resource_costs": {
-          "willpower": 6,
-          "stamina": 5
+          "willpower": 3
         },
         "dc": 13,
         "half_on_save": true
       },
       {
-        "name": "Обет Железной Воли",
+        "name": "Барьер Силы Воли",
         "cost": 0,
         "damage": 0,
         "damage_formula": null,
-        "cooldown": 3,
+        "heal_formula": null,
+        "cooldown": 2,
         "skill_type": "Маг.",
+        "tags": ["defense"],
         "crit_chance": 0.0,
         "damage_variance": 0.0,
         "applied_effect": {
-          "name": "Эгида рассудка",
+          "name": "Эгида Воли",
           "effect_type": "Щит",
-          "value": 20,
+          "value": 12,
           "duration": 2
         },
         "target_self": true,
@@ -324,7 +415,7 @@
         "resolution_type": "auto",
         "resolution_params": {},
         "resource_costs": {
-          "willpower": 5
+          "willpower": 2
         },
         "dc": 13,
         "half_on_save": true
@@ -334,142 +425,426 @@
     "active_effects": [],
     "shield": 0
   },
-  "skills": [
+  "skills": [],
+  "enemies_pool": [],
+  "archetypes": [
     {
-      "name": "Выпад рапирой (d100)",
-      "cost": 0,
-      "damage": 12,
-      "damage_formula": "2d6 + 5",
-      "cooldown": 0,
-      "skill_type": "Физ.",
-      "crit_chance": 0.1,
-      "damage_variance": 0.15,
-      "applied_effect": null,
-      "target_self": false,
-      "delivery_type": "attack_roll",
-      "resolution_type": "d100_under",
-      "resolution_params": {
-        "target_roll": 72
+      "name": "Охотник на ведьм (d100)",
+      "hp": 45,
+      "max_hp": 45,
+      "mp": 0,
+      "max_mp": 0,
+      "attack": 0,
+      "defense": 0,
+      "ac": 12,
+      "save_bonus": 3,
+      "attack_bonus": 4,
+      "armor_soak": 1,
+      "resources": {
+        "stamina": 30,
+        "fate_points": 3
       },
-      "resource_costs": {
-        "stamina": 0
+      "max_resources": {
+        "stamina": 30,
+        "fate_points": 3
       },
-      "dc": 13,
-      "half_on_save": true
+      "resource_regen": {
+        "stamina": 5,
+        "fate_points": 0
+      },
+      "equipment": [
+        {
+          "name": "Кожаная кираса инквизитора",
+          "slot": "armor",
+          "stat_modifiers": {
+            "armor_soak": 3,
+            "ac": 2
+          },
+          "weapon_damage_formula": null,
+          "granted_skill": null
+        },
+        {
+          "name": "Серебряная рапира",
+          "slot": "weapon",
+          "stat_modifiers": {},
+          "weapon_damage_formula": "1d10 + 4",
+          "granted_skill": null
+        },
+        {
+          "name": "Талисман Судьбы",
+          "slot": "accessory",
+          "stat_modifiers": {
+            "fate_points": 1
+          },
+          "weapon_damage_formula": null,
+          "granted_skill": null
+        }
+      ],
+      "inventory": [
+        {
+          "name": "Целебная припарка",
+          "quantity": 2,
+          "max_quantity": 2,
+          "resource_costs": {},
+          "effect_skill": {
+            "name": "Целебная припарка",
+            "cost": 0,
+            "damage": 0,
+            "damage_formula": null,
+            "heal_formula": "2d6 + 4",
+            "cooldown": 0,
+            "skill_type": "Физ.",
+            "tags": ["heal", "consumable"],
+            "crit_chance": 0.0,
+            "damage_variance": 0.0,
+            "applied_effect": null,
+            "target_self": true,
+            "delivery_type": "auto",
+            "resolution_type": "auto",
+            "resolution_params": {},
+            "resource_costs": {},
+            "dc": 13,
+            "half_on_save": true
+          }
+        }
+      ],
+      "skills": [
+        {
+          "name": "Фехтование рапирой (d100 <= 65%)",
+          "cost": 0,
+          "damage": 10,
+          "damage_formula": "1d10 + 4",
+          "heal_formula": null,
+          "cooldown": 0,
+          "skill_type": "Физ.",
+          "tags": ["attack", "weapon"],
+          "crit_chance": 0.1,
+          "damage_variance": 0.0,
+          "applied_effect": null,
+          "target_self": false,
+          "delivery_type": "attack_roll",
+          "resolution_type": "d100_under",
+          "resolution_params": {
+            "target_roll": 65
+          },
+          "resource_costs": {
+            "stamina": 0
+          },
+          "dc": 13,
+          "half_on_save": true
+        },
+        {
+          "name": "Выстрел из кремнёвого пистоля (d100 <= 55%)",
+          "cost": 0,
+          "damage": 14,
+          "damage_formula": "2d8 + 5",
+          "heal_formula": null,
+          "cooldown": 1,
+          "skill_type": "Физ.",
+          "tags": ["attack"],
+          "crit_chance": 0.1,
+          "damage_variance": 0.0,
+          "applied_effect": {
+            "name": "Пробитая кираса",
+            "effect_type": "Срез брони",
+            "value": 2,
+            "duration": 2
+          },
+          "target_self": false,
+          "delivery_type": "attack_roll",
+          "resolution_type": "d100_under",
+          "resolution_params": {
+            "target_roll": 55
+          },
+          "resource_costs": {
+            "stamina": 8
+          },
+          "dc": 13,
+          "half_on_save": true
+        },
+        {
+          "name": "Очко Судьбы (Усиление и переброс)",
+          "cost": 0,
+          "damage": 0,
+          "damage_formula": null,
+          "heal_formula": null,
+          "cooldown": 1,
+          "skill_type": "Маг.",
+          "tags": ["buff"],
+          "crit_chance": 0.0,
+          "damage_variance": 0.0,
+          "applied_effect": {
+            "name": "Дар Судьбы",
+            "effect_type": "Усиление атаки",
+            "value": 6,
+            "duration": 2
+          },
+          "target_self": true,
+          "delivery_type": "auto",
+          "resolution_type": "auto",
+          "resolution_params": {},
+          "resource_costs": {
+            "fate_points": 1
+          },
+          "dc": 13,
+          "half_on_save": true
+        },
+        {
+          "name": "Стойка парирования (d100 <= 70%)",
+          "cost": 0,
+          "damage": 0,
+          "damage_formula": null,
+          "heal_formula": null,
+          "cooldown": 2,
+          "skill_type": "Физ.",
+          "tags": ["defense"],
+          "crit_chance": 0.0,
+          "damage_variance": 0.0,
+          "applied_effect": {
+            "name": "Стальная защита",
+            "effect_type": "Щит",
+            "value": 10,
+            "duration": 1
+          },
+          "target_self": true,
+          "delivery_type": "auto",
+          "resolution_type": "auto",
+          "resolution_params": {},
+          "resource_costs": {
+            "stamina": 6
+          },
+          "dc": 13,
+          "half_on_save": true
+        }
+      ],
+      "cooldowns": [],
+      "active_effects": [],
+      "shield": 0
     },
     {
-      "name": "Выстрел из пистоля (d100)",
-      "cost": 0,
-      "damage": 22,
-      "damage_formula": "3d8 + 8",
-      "cooldown": 1,
-      "skill_type": "Физ.",
-      "crit_chance": 0.15,
-      "damage_variance": 0.15,
-      "applied_effect": {
-        "name": "Пробитие брони",
-        "effect_type": "Срез брони",
-        "value": 3,
-        "duration": 2
+      "name": "Оккультист Бездны (Dice Pool 7d10>=7)",
+      "hp": 42,
+      "max_hp": 42,
+      "mp": 0,
+      "max_mp": 0,
+      "attack": 0,
+      "defense": 0,
+      "ac": 12,
+      "save_bonus": 4,
+      "attack_bonus": 4,
+      "armor_soak": 1,
+      "resources": {
+        "willpower": 10
       },
-      "target_self": false,
-      "delivery_type": "attack_roll",
-      "resolution_type": "d100_under",
-      "resolution_params": {
-        "target_roll": 65
+      "max_resources": {
+        "willpower": 10
       },
-      "resource_costs": {
-        "stamina": 10
+      "resource_regen": {
+        "willpower": 1
       },
-      "dc": 13,
-      "half_on_save": true
-    },
-    {
-      "name": "Запретный ритуал Бездны (6d10>=8)",
-      "cost": 0,
-      "damage": 14,
-      "damage_formula": null,
-      "cooldown": 2,
-      "skill_type": "Маг.",
-      "crit_chance": 0.0,
-      "damage_variance": 0.0,
-      "applied_effect": {
-        "name": "Тление Бездны",
-        "effect_type": "ДоТ (периодический урон)",
-        "value": 6,
-        "duration": 3
-      },
-      "target_self": false,
-      "delivery_type": "attack_roll",
-      "resolution_type": "dice_pool",
-      "resolution_params": {
-        "pool_size": 6,
-        "die_faces": 10,
-        "success_threshold": 8,
-        "damage_per_success": 7
-      },
-      "resource_costs": {
-        "willpower": 8
-      },
-      "dc": 13,
-      "half_on_save": true
-    },
-    {
-      "name": "Шёпот Безумия (5d10>=7)",
-      "cost": 0,
-      "damage": 8,
-      "damage_formula": "1d4 + 2",
-      "cooldown": 3,
-      "skill_type": "Маг.",
-      "crit_chance": 0.0,
-      "damage_variance": 0.0,
-      "applied_effect": {
-        "name": "Первобытный ужас",
-        "effect_type": "Оглушение",
-        "value": 0,
-        "duration": 1
-      },
-      "target_self": false,
-      "delivery_type": "attack_roll",
-      "resolution_type": "dice_pool",
-      "resolution_params": {
-        "pool_size": 5,
-        "die_faces": 10,
-        "success_threshold": 7,
-        "damage_per_success": 4
-      },
-      "resource_costs": {
-        "willpower": 6,
-        "stamina": 5
-      },
-      "dc": 13,
-      "half_on_save": true
-    },
-    {
-      "name": "Обет Железной Воли",
-      "cost": 0,
-      "damage": 0,
-      "damage_formula": null,
-      "cooldown": 3,
-      "skill_type": "Маг.",
-      "crit_chance": 0.0,
-      "damage_variance": 0.0,
-      "applied_effect": {
-        "name": "Эгида рассудка",
-        "effect_type": "Щит",
-        "value": 20,
-        "duration": 2
-      },
-      "target_self": true,
-      "delivery_type": "auto",
-      "resolution_type": "auto",
-      "resolution_params": {},
-      "resource_costs": {
-        "willpower": 5
-      },
-      "dc": 13,
-      "half_on_save": true
+      "equipment": [
+        {
+          "name": "Обсидиановый плащ ритуалиста",
+          "slot": "armor",
+          "stat_modifiers": {
+            "armor_soak": 2,
+            "ac": 1
+          },
+          "weapon_damage_formula": null,
+          "granted_skill": null
+        },
+        {
+          "name": "Гримуар Затмения",
+          "slot": "accessory",
+          "stat_modifiers": {
+            "willpower": 2
+          },
+          "weapon_damage_formula": null,
+          "granted_skill": {
+            "name": "Печать Затмения (7d10>=7)",
+            "cost": 0,
+            "damage": 14,
+            "damage_formula": null,
+            "heal_formula": null,
+            "cooldown": 2,
+            "skill_type": "Маг.",
+            "tags": ["spell", "artifact"],
+            "crit_chance": 0.0,
+            "damage_variance": 0.0,
+            "applied_effect": {
+              "name": "Тление Затмения",
+              "effect_type": "ДоТ (периодический урон)",
+              "value": 3,
+              "duration": 2
+            },
+            "target_self": false,
+            "delivery_type": "attack_roll",
+            "resolution_type": "dice_pool",
+            "resolution_params": {
+              "pool_size": 7,
+              "die_faces": 10,
+              "success_threshold": 7,
+              "damage_per_success": 4
+            },
+            "resource_costs": {
+              "willpower": 2
+            },
+            "dc": 13,
+            "half_on_save": true
+          }
+        }
+      ],
+      "inventory": [
+        {
+          "name": "Флакон кровавого эликсира",
+          "quantity": 2,
+          "max_quantity": 2,
+          "resource_costs": {},
+          "effect_skill": {
+            "name": "Флакон кровавого эликсира",
+            "cost": 0,
+            "damage": 0,
+            "damage_formula": null,
+            "heal_formula": "2d6 + 3",
+            "cooldown": 0,
+            "skill_type": "Маг.",
+            "tags": ["heal", "consumable"],
+            "crit_chance": 0.0,
+            "damage_variance": 0.0,
+            "applied_effect": null,
+            "target_self": true,
+            "delivery_type": "auto",
+            "resolution_type": "auto",
+            "resolution_params": {},
+            "resource_costs": {},
+            "dc": 13,
+            "half_on_save": true
+          }
+        }
+      ],
+      "skills": [
+        {
+          "name": "Прикосновение Бездны (7d10>=7)",
+          "cost": 0,
+          "damage": 11,
+          "damage_formula": null,
+          "heal_formula": null,
+          "cooldown": 0,
+          "skill_type": "Маг.",
+          "tags": ["spell"],
+          "crit_chance": 0.0,
+          "damage_variance": 0.0,
+          "applied_effect": null,
+          "target_self": false,
+          "delivery_type": "attack_roll",
+          "resolution_type": "dice_pool",
+          "resolution_params": {
+            "pool_size": 7,
+            "die_faces": 10,
+            "success_threshold": 7,
+            "damage_per_success": 4
+          },
+          "resource_costs": {
+            "willpower": 0
+          },
+          "dc": 13,
+          "half_on_save": true
+        },
+        {
+          "name": "Запретный ритуал крови (7d10>=7)",
+          "cost": 0,
+          "damage": 14,
+          "damage_formula": null,
+          "heal_formula": null,
+          "cooldown": 2,
+          "skill_type": "Маг.",
+          "tags": ["spell"],
+          "crit_chance": 0.0,
+          "damage_variance": 0.0,
+          "applied_effect": {
+            "name": "Порча Бездны",
+            "effect_type": "ДоТ (периодический урон)",
+            "value": 4,
+            "duration": 2
+          },
+          "target_self": false,
+          "delivery_type": "attack_roll",
+          "resolution_type": "dice_pool",
+          "resolution_params": {
+            "pool_size": 7,
+            "die_faces": 10,
+            "success_threshold": 7,
+            "damage_per_success": 5
+          },
+          "resource_costs": {
+            "willpower": 3
+          },
+          "dc": 13,
+          "half_on_save": true
+        },
+        {
+          "name": "Шёпот Безумия (7d10>=7)",
+          "cost": 0,
+          "damage": 8,
+          "damage_formula": null,
+          "heal_formula": null,
+          "cooldown": 3,
+          "skill_type": "Маг.",
+          "tags": ["spell"],
+          "crit_chance": 0.0,
+          "damage_variance": 0.0,
+          "applied_effect": {
+            "name": "Ступор разума",
+            "effect_type": "Оглушение",
+            "value": 0,
+            "duration": 1
+          },
+          "target_self": false,
+          "delivery_type": "attack_roll",
+          "resolution_type": "dice_pool",
+          "resolution_params": {
+            "pool_size": 7,
+            "die_faces": 10,
+            "success_threshold": 7,
+            "damage_per_success": 3
+          },
+          "resource_costs": {
+            "willpower": 3
+          },
+          "dc": 13,
+          "half_on_save": true
+        },
+        {
+          "name": "Барьер Силы Воли",
+          "cost": 0,
+          "damage": 0,
+          "damage_formula": null,
+          "heal_formula": null,
+          "cooldown": 2,
+          "skill_type": "Маг.",
+          "tags": ["defense"],
+          "crit_chance": 0.0,
+          "damage_variance": 0.0,
+          "applied_effect": {
+            "name": "Эгида Воли",
+            "effect_type": "Щит",
+            "value": 12,
+            "duration": 2
+          },
+          "target_self": true,
+          "delivery_type": "auto",
+          "resolution_type": "auto",
+          "resolution_params": {},
+          "resource_costs": {
+            "willpower": 2
+          },
+          "dc": 13,
+          "half_on_save": true
+        }
+      ],
+      "cooldowns": [],
+      "active_effects": [],
+      "shield": 0
     }
-  ],
-  "enemies_pool": []
+  ]
 }

@@ -133,6 +133,9 @@ def evaluate_agent(
         enemy = preset.build_enemy()
         config = preset.combat_config
         enemies_pool = getattr(preset, "enemies_pool", None) or [enemy]
+    elif player is not None:
+        player = player.model_copy(deep=True)
+        player.apply_equipment()
 
     enemies_pool = enemies_pool or ([enemy] if enemy else [default_enemy()])
     results: dict[str, Any] = {}
@@ -143,15 +146,33 @@ def evaluate_agent(
         skill_counts: dict[int, int] = defaultdict(int)
         transition_counts: dict[tuple[str, str], int] = defaultdict(int)
         total_actions = 0
+        total_item_actions = 0
+        skip_count = 0
         total_stun_turns_in_wins = 0
         total_turns_in_wins = 0
 
         # В зеркальном матче передаём саму модель
         enemy_model = model if opponent_name == "mirror" else None
 
-        # Имена навыков для логирования
-        actual_skills = player.skills if player else default_player().skills
-        skill_names = [s.name for s in actual_skills] + ["Пропуск хода"]
+        # Имена навыков и расходников для логирования (с учётом экипировки)
+        eval_player_ref = (player or default_player()).model_copy(deep=True)
+        eval_player_ref.apply_equipment()
+        actual_skills = eval_player_ref.skills
+        actual_items = list(getattr(eval_player_ref, "inventory", []))
+        action_names = (
+            [s.name for s in actual_skills]
+            + [f"[ITEM] {it.name}" for it in actual_items]
+            + ["Пропуск хода"]
+        )
+
+        # Статистика применения расходников по эпизодам
+        item_use_counts: dict[str, int] = {it.name: 0 for it in actual_items}
+        item_battle_counts: dict[str, int] = {it.name: 0 for it in actual_items}
+        item_wins_with: dict[str, int] = {it.name: 0 for it in actual_items}
+        item_ttk_with: dict[str, int] = {it.name: 0 for it in actual_items}
+        item_wins_without: dict[str, int] = {it.name: 0 for it in actual_items}
+        item_battles_without: dict[str, int] = {it.name: 0 for it in actual_items}
+        item_ttk_without: dict[str, int] = {it.name: 0 for it in actual_items}
 
         for _ in range(n_episodes):
             env = CombatEnv(
@@ -170,7 +191,8 @@ def evaluate_agent(
             truncated = False
             reward = 0.0
             enemy_stunned_turns = 0
-            episode_actions = []
+            episode_actions: list[str] = []
+            used_items_in_episode: set[str] = set()
 
             while not done:
                 # Агент выбирает действие с учётом маски
@@ -182,20 +204,28 @@ def evaluate_agent(
                 if info.get("enemy_stunned_this_turn", False):
                     enemy_stunned_turns += 1
 
-                # Логируем действие
+                # Логируем действие (навык / расходник / пропуск)
                 action_idx = int(action)
-                if action_idx < len(skill_names):
-                    episode_actions.append(skill_names[action_idx])
+                if action_idx < len(action_names):
+                    episode_actions.append(action_names[action_idx])
 
-                # Подсчёт использования навыков
                 if action_idx < env.num_skills:
                     skill_counts[action_idx] += 1
                     total_actions += 1
+                elif action_idx < env.skip_action_idx:
+                    item_name = info.get("used_consumable")
+                    if item_name:
+                        item_use_counts[item_name] = item_use_counts.get(item_name, 0) + 1
+                        used_items_in_episode.add(item_name)
+                        total_item_actions += 1
+                else:
+                    skip_count += 1
 
             rounds_elapsed = max(1, env.sim.turn if truncated else env.sim.turn + 1)
+            is_win = reward > 0
 
             # Определяем результат
-            if reward > 0:
+            if is_win:
                 wins += 1
                 total_stun_turns_in_wins += enemy_stunned_turns
                 total_turns_in_wins += rounds_elapsed
@@ -203,6 +233,18 @@ def evaluate_agent(
                 # Записываем переходы только для победных матчей
                 for i in range(len(episode_actions) - 1):
                     transition_counts[(episode_actions[i], episode_actions[i + 1])] += 1
+
+            for item_name in item_use_counts:
+                if item_name in used_items_in_episode:
+                    item_battle_counts[item_name] += 1
+                    item_ttk_with[item_name] += rounds_elapsed
+                    if is_win:
+                        item_wins_with[item_name] += 1
+                else:
+                    item_battles_without[item_name] += 1
+                    item_ttk_without[item_name] += rounds_elapsed
+                    if is_win:
+                        item_wins_without[item_name] += 1
 
             total_turns.append(rounds_elapsed)
 
@@ -214,12 +256,31 @@ def evaluate_agent(
             for action_idx, count in skill_counts.items():
                 skill_usage[action_idx] = count / total_actions
 
+        # Считаем статистику использования расходников
+        all_non_skip = max(1, total_actions + total_item_actions)
+        consumable_stats: dict[str, dict[str, float | int]] = {}
+        for item_name in item_use_counts:
+            b_with = item_battle_counts[item_name]
+            b_without = item_battles_without[item_name]
+            consumable_stats[item_name] = {
+                "battle_usage_rate": b_with / max(1, n_episodes),
+                "action_share": item_use_counts[item_name] / all_non_skip,
+                "battles_with": b_with,
+                "wins_with": item_wins_with[item_name],
+                "ttk_sum_with": item_ttk_with[item_name],
+                "battles_without": b_without,
+                "wins_without": item_wins_without[item_name],
+                "ttk_sum_without": item_ttk_without[item_name],
+            }
+
         stun_rate_in_wins = total_stun_turns_in_wins / total_turns_in_wins if total_turns_in_wins > 0 else 0.0
 
         results[opponent_name] = {
             "win_rate": wins / n_episodes * 100,
             "avg_ttk": np.mean(total_turns) if total_turns else 0.0,
             "skill_usage": skill_usage,
+            "skip_rate": skip_count / max(1, total_actions + total_item_actions + skip_count),
+            "consumable_stats": consumable_stats,
             "stun_rate_in_wins": stun_rate_in_wins,
             "transition_counts": dict(transition_counts),
         }
@@ -389,10 +450,10 @@ def generate_balance_report(
         avg_usage = (usage_r + usage_g + usage_m) / 3
         combined_usage[skills[i].name] = round(avg_usage, 4)
 
-    # Добавляем пропуск хода в статистику
-    skip_r = raw_random.get(num_skills, 0.0)
-    skip_g = raw_greedy.get(num_skills, 0.0)
-    skip_m = raw_mirror.get(num_skills, 0.0)
+    # Добавляем пропуск хода в статистику (без смешения с индексами расходников)
+    skip_r = float(random_res.get("skip_rate", raw_random.get(num_skills, 0.0)))
+    skip_g = float(greedy_res.get("skip_rate", raw_greedy.get(num_skills, 0.0)))
+    skip_m = float(mirror_res.get("skip_rate", raw_mirror.get(num_skills, 0.0)))
     combined_usage["Пропуск хода"] = round((skip_r + skip_g + skip_m) / 3, 4)
 
     # ------------------------------------------------------------------
@@ -652,9 +713,81 @@ def generate_balance_report(
                 )
             )
 
-    # Нерфы первыми, баффы — вторыми
-    recommendations = nerf_recs + buff_recs
+    # --- Анализ расходуемых предметов и детекция [BROKEN_CONSUMABLE] ---
+    consumable_usage: dict[str, float] = {}
+    broken_consumables: list[str] = []
+    item_recs: list[BalanceRecommendation] = []
 
+    all_item_names: set[str] = set()
+    for res_dict in (random_res, greedy_res, mirror_res):
+        all_item_names.update(res_dict.get("consumable_stats", {}).keys())
+
+    for item_name in sorted(all_item_names):
+        rates: list[float] = []
+        action_shares: list[float] = []
+        tot_b_with = 0
+        tot_w_with = 0
+        tot_ttk_with = 0
+        tot_b_without = 0
+        tot_w_without = 0
+        tot_ttk_without = 0
+
+        for res_dict in (random_res, greedy_res, mirror_res):
+            c_stats = res_dict.get("consumable_stats", {}).get(item_name)
+            if not c_stats:
+                continue
+            rates.append(float(c_stats.get("battle_usage_rate", 0.0)))
+            action_shares.append(float(c_stats.get("action_share", 0.0)))
+            tot_b_with += int(c_stats.get("battles_with", 0))
+            tot_w_with += int(c_stats.get("wins_with", 0))
+            tot_ttk_with += int(c_stats.get("ttk_sum_with", 0))
+            tot_b_without += int(c_stats.get("battles_without", 0))
+            tot_w_without += int(c_stats.get("wins_without", 0))
+            tot_ttk_without += int(c_stats.get("ttk_sum_without", 0))
+
+        avg_battle_rate = sum(rates) / len(rates) if rates else 0.0
+        avg_action_share = sum(action_shares) / len(action_shares) if action_shares else 0.0
+
+        consumable_usage[item_name] = round(avg_battle_rate, 4)
+        combined_usage[f"[ITEM] {item_name}"] = round(avg_action_share, 4)
+
+        if avg_battle_rate > 0.85:
+            wr_shift = 0.0
+            ttk_shift = 0.0
+            if tot_b_with > 0 and tot_b_without > 0:
+                wr_with = (tot_w_with / tot_b_with) * 100.0
+                wr_without = (tot_w_without / tot_b_without) * 100.0
+                wr_shift = abs(wr_with - wr_without)
+                ttk_with = tot_ttk_with / tot_b_with
+                ttk_without = tot_ttk_without / tot_b_without
+                ttk_shift = abs(ttk_with - ttk_without)
+                crit_shift = (wr_shift >= 20.0) or (ttk_shift >= 1.5)
+            else:
+                crit_shift = (avg_win_rate >= 75.0) or (avg_ttk <= 4.5) or (avg_ttk >= 15.0)
+
+            if crit_shift:
+                broken_consumables.append(item_name)
+                shift_detail = (
+                    f"ΔWR: {wr_shift:.1f}%, ΔTTK: {ttk_shift:.1f}"
+                    if tot_b_without > 0
+                    else f"Avg WR: {avg_win_rate:.1f}%, Avg TTK: {avg_ttk:.1f}"
+                )
+                item_recs.append(
+                    BalanceRecommendation(
+                        skill_name=f"[ITEM] {item_name}",
+                        reason=(
+                            f"[BROKEN_CONSUMABLE] Расходник «{item_name}» используется в "
+                            f"{avg_battle_rate:.1%} боёв и критически смещает баланс ({shift_detail}). "
+                            f"Рекомендовано уменьшить заряды, ослабить эффект или повысить ресурсную стоимость."
+                        ),
+                        damage_delta=0,
+                        cooldown_delta=0,
+                        cost_delta=1,
+                    )
+                )
+
+    # Нерфы и проблемные расходники первыми, баффы — вторыми
+    recommendations = nerf_recs + item_recs + buff_recs
 
     # --- Экспорт графа синергий ---
     try:
@@ -676,6 +809,8 @@ def generate_balance_report(
         recommendations=recommendations,
         synergy_cycles=synergy_cycles,
         key_synergy_nodes=key_synergy_nodes,
+        consumable_usage=consumable_usage,
+        broken_consumables=broken_consumables,
     )
 
 
@@ -766,10 +901,12 @@ def run_closed_loop_optimization(
                         n_episodes=n_episodes,
                         resource_keys=all_resource_keys,
                     )
+                    equipped_arch = arch.model_copy(deep=True)
+                    equipped_arch.apply_equipment()
                     rep = generate_balance_report(
                         eval_results,
-                        arch.skills,
-                        actor_context=_actor_to_context(arch),
+                        equipped_arch.skills,
+                        actor_context=_actor_to_context(equipped_arch),
                     )
                     arch_reports.append(rep)
                     wr_r_list.append(rep.win_rate_vs_random)

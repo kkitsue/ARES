@@ -103,18 +103,26 @@ class RulesPreset(BaseModel):
     archetypes: list[Actor] = Field(default_factory=list, description="Пул архетипов (классов) для турнира")
 
     def build_player(self) -> Actor:
-        """Возвращает нового актёра-игрока с актуальными навыками."""
+        """Возвращает нового актёра-игрока с актуальными навыками и применённой экипировкой."""
         p = self.player.model_copy(deep=True)
-        if self.skills:
+        if self.skills and (
+            not p.skills
+            or {s.name for s in p.skills} == {s.name for s in self.skills}
+        ):
             p.skills = [s.model_copy(deep=True) for s in self.skills]
+        p.apply_equipment()
         p.init_cooldowns()
         return p
 
     def build_enemy(self) -> Actor:
-        """Возвращает нового актёра-врага с актуальными навыками."""
+        """Возвращает нового актёра-врага с актуальными навыками и применённой экипировкой."""
         e = self.enemy.model_copy(deep=True)
-        if self.skills:
+        if self.skills and (
+            not e.skills
+            or {s.name for s in e.skills} == {s.name for s in self.skills}
+        ):
             e.skills = [s.model_copy(deep=True) for s in self.skills]
+        e.apply_equipment()
         e.init_cooldowns()
         return e
 

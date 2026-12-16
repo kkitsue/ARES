@@ -176,7 +176,444 @@ def run_tests() -> None:
     assert "Оценка надежности ПО" not in result.stdout, "ГОСТ-пункт должен быть вынесен во флаг --reliability"
     console.print("[green][OK] CLI интерфейс запускается и корректно выходит.[/green]")
 
+    # 11. Экипировка, расходники, armor_soak, heal_formula, MAP и [BROKEN_CONSUMABLE]
+    console.print("\n[11] Проверка экипировки, расходников, armor_soak, лечения и MAP...")
+    test_equipment_application_and_idempotency()
+    test_consumables_action_masking_and_healing()
+    test_armor_soak_physical_vs_magical()
+    test_multiple_attack_penalty_map()
+    test_broken_consumable_dss_detection()
+    test_backward_compatibility_and_authentic_presets()
+    console.print("[green][OK] Все механики предметов, брони и штрафа MAP проверены.[/green]")
+
     console.print("\n[bold green][ALL_TESTS_PASSED] Комплексная проверка пройдена![/bold green]")
+
+
+# =========================================================================
+# Модульные тесты (обнаруживаются pytest)
+# =========================================================================
+
+def test_equipment_application_and_idempotency() -> None:
+    """Проверяет применение статов, формулы оружия, granted_skill и идемпотентность экипировки."""
+    from ares.models import Actor, EquipmentItem, Skill, SkillType
+
+    granted = Skill(
+        name="Аура артефакта",
+        cost=0,
+        damage=10,
+        damage_formula="1d8 + 2",
+        cooldown=2,
+        skill_type=SkillType.MAGICAL,
+        resolution_type="auto",
+    )
+    base_strike = Skill(
+        name="Удар оружием",
+        cost=0,
+        damage=6,
+        damage_formula="1d6",
+        cooldown=0,
+        skill_type=SkillType.PHYSICAL,
+        tags=["attack", "weapon"],
+        resolution_type="d20_over",
+    )
+    actor = Actor(
+        name="Тестовый боец",
+        hp=50,
+        max_hp=50,
+        ac=10,
+        attack_bonus=4,
+        save_bonus=2,
+        armor_soak=0,
+        resources={"action": 1, "fate_points": 2},
+        max_resources={"action": 1, "fate_points": 2},
+        skills=[base_strike],
+        equipment=[
+            EquipmentItem(
+                name="Латы",
+                slot="armor",
+                stat_modifiers={"ac": 8, "armor_soak": 2, "max_hp": 10},
+            ),
+            EquipmentItem(
+                name="Меч +1",
+                slot="weapon",
+                stat_modifiers={"attack_bonus": 1},
+                weapon_damage_formula="2d8 + 5",
+            ),
+            EquipmentItem(
+                name="Талисман",
+                slot="accessory",
+                stat_modifiers={"save_bonus": 2, "fate_points": 1},
+                granted_skill=granted,
+            ),
+        ],
+    )
+
+    actor.apply_equipment()
+    assert actor.ac == 18, f"Ожидался AC 18, получено {actor.ac}"
+    assert actor.attack_bonus == 5, f"Ожидался attack_bonus 5, получено {actor.attack_bonus}"
+    assert actor.save_bonus == 4, f"Ожидался save_bonus 4, получено {actor.save_bonus}"
+    assert actor.armor_soak == 2, f"Ожидался armor_soak 2, получено {actor.armor_soak}"
+    assert actor.max_hp == 60 and actor.hp == 60, "Модификатор max_hp должен увеличивать max_hp и hp"
+    assert actor.resources["fate_points"] == 3 and actor.max_resources["fate_points"] == 3
+    assert actor.skills[0].damage_formula == "2d8 + 5", "weapon_damage_formula должна переопределять формулу оружия"
+    assert any(s.name == "Аура артефакта" for s in actor.skills), "granted_skill должен добавляться бойцу"
+
+    # Повторный вызов не должен удваивать бонусы
+    actor.apply_equipment()
+    assert actor.ac == 18
+    assert actor.attack_bonus == 5
+    assert actor.max_hp == 60
+    assert len(actor.skills) == 2
+
+
+def test_consumables_action_masking_and_healing() -> None:
+    """Проверяет Action/Observation Space расходников, списание зарядов, action_masks и heal_formula."""
+    from ares.combat_env import CombatEnv
+    from ares.models import Actor, CombatConfig, ConsumableItem, Skill, SkillType
+
+    strike = Skill(
+        name="Удар",
+        damage=8,
+        skill_type=SkillType.PHYSICAL,
+        tags=["attack"],
+        resolution_type="auto",
+        resource_costs={"action": 1},
+    )
+    potion_effect = Skill(
+        name="Зелье лечения",
+        damage=0,
+        heal_formula="2d4 + 6",
+        skill_type=SkillType.MAGICAL,
+        target_self=True,
+        resolution_type="auto",
+        resource_costs={"bonus_action": 1},
+    )
+    potion = ConsumableItem(
+        name="Зелье лечения",
+        quantity=1,
+        max_quantity=2,
+        resource_costs={"bonus_action": 1},
+        effect_skill=potion_effect,
+    )
+
+    player = Actor(
+        name="Герой",
+        hp=50,
+        max_hp=50,
+        resources={"action": 1, "bonus_action": 1},
+        max_resources={"action": 1, "bonus_action": 1},
+        resource_regen={"action": 1, "bonus_action": 1},
+        skills=[strike],
+        inventory=[potion],
+    )
+    enemy = Actor(
+        name="Манекен",
+        hp=80,
+        max_hp=80,
+        resources={"action": 1, "bonus_action": 1},
+        max_resources={"action": 1, "bonus_action": 1},
+        resource_regen={"action": 1, "bonus_action": 1},
+        skills=[strike.model_copy(deep=True)],
+    )
+    cfg = CombatConfig(max_turns=10, mp_regen=0, is_stochastic=False, max_actions_per_turn=2)
+
+    env = CombatEnv(player=player, enemy=enemy, config=cfg)
+    assert env.action_space.n == len(player.skills) + len(player.inventory) + 1
+    assert env.skip_action_idx == 2
+
+    obs, _ = env.reset(seed=42)
+    assert len(obs) == env.obs_size
+    # В obs перед 7 статус-признаками лежит нормализованный заряд расходника: 1 / 2 = 0.5
+    inv_idx = env.obs_size - 7 - env.num_items
+    assert abs(float(obs[inv_idx]) - 0.5) < 1e-5, f"Ожидался нормализованный заряд 0.5, получено {obs[inv_idx]}"
+
+    # Наносим герою урон и применяем зелье лечения (индекс 1)
+    env.sim.player.hp = 35
+    mask_before = env.action_masks()
+    assert bool(mask_before[1]) is True, "Доступный расходник должен быть разрешён в маске"
+
+    obs_after, _, _, _, info = env.step(1)
+    assert info.get("used_consumable") == "Зелье лечения"
+    assert env.sim.player.inventory[0].quantity == 0, "Заряд расходника должен уменьшиться до 0"
+    assert 35 < env.sim.player.hp <= env.sim.player.max_hp, "Лечение должно восстановить HP без превышения max_hp"
+    assert abs(float(obs_after[inv_idx]) - 0.0) < 1e-5, "Нормализованный заряд должен стать 0.0"
+
+    # После обнуления зарядов маска обязана блокировать расходник
+    mask_after = env.action_masks()
+    assert bool(mask_after[1]) is False, "Израсходованный предмет должен быть заблокирован в action_masks()"
+
+
+def test_armor_soak_physical_vs_magical() -> None:
+    """Проверяет, что armor_soak снижает только физический урон и не влияет на магический."""
+    from ares.models import Actor, CombatConfig, Skill, SkillType
+    from ares.simulator import CombatSimulator
+
+    phys_skill = Skill(
+        name="Физ. удар",
+        damage=15,
+        damage_formula="15",
+        skill_type=SkillType.PHYSICAL,
+        resolution_type="auto",
+    )
+    mag_skill = Skill(
+        name="Маг. разряд",
+        damage=15,
+        damage_formula="15",
+        skill_type=SkillType.MAGICAL,
+        resolution_type="auto",
+    )
+    attacker = Actor(name="Атакующий", hp=60, max_hp=60, skills=[phys_skill, mag_skill])
+    defender = Actor(name="Бронированный", hp=60, max_hp=60, armor_soak=4, skills=[phys_skill.model_copy(deep=True)])
+
+    sim = CombatSimulator(attacker, defender, CombatConfig(is_stochastic=False), seed=7)
+    sim.reset()
+
+    # Физический урон: 15 - 4 = 11
+    sim.execute_action(sim.player, sim.enemy, 0)
+    assert sim.enemy.hp == 49, f"Ожидалось 49 HP после armor_soak=4, получено {sim.enemy.hp}"
+
+    # Магический урон: 15 (без вычета armor_soak)
+    sim.execute_action(sim.player, sim.enemy, 1)
+    assert sim.enemy.hp == 34, f"Магический урон не должен снижаться armor_soak, получено {sim.enemy.hp}"
+
+
+def test_multiple_attack_penalty_map() -> None:
+    """Проверяет расчёт штрафа MAP (-5/-10 и -4/-8 для agile) и сброс счётчика в начале хода."""
+    from ares.models import Actor, CombatConfig, Skill, SkillType
+    from ares.simulator import CombatSimulator
+
+    normal_atk = Skill(
+        name="Обычный удар",
+        damage=10,
+        skill_type=SkillType.PHYSICAL,
+        tags=["attack"],
+        resolution_type="d20_over",
+        resource_costs={"action_points": 1},
+    )
+    agile_atk = Skill(
+        name="Быстрый выпад",
+        damage=8,
+        skill_type=SkillType.PHYSICAL,
+        tags=["attack", "agile"],
+        resolution_type="d20_over",
+        resource_costs={"action_points": 1},
+    )
+    buff_skill = Skill(
+        name="Стойка",
+        damage=0,
+        skill_type=SkillType.PHYSICAL,
+        tags=["defense"],
+        target_self=True,
+        resolution_type="auto",
+        resource_costs={"action_points": 1},
+    )
+
+    hero = Actor(
+        name="Боец PF2e",
+        hp=80,
+        max_hp=80,
+        ac=16,
+        attack_bonus=10,
+        resources={"action_points": 3},
+        max_resources={"action_points": 3},
+        resource_regen={"action_points": 3},
+        skills=[normal_atk, agile_atk, buff_skill],
+    )
+    foe = Actor(
+        name="Цель",
+        hp=120,
+        max_hp=120,
+        ac=16,
+        attack_bonus=10,
+        resources={"action_points": 3},
+        max_resources={"action_points": 3},
+        resource_regen={"action_points": 3},
+        skills=[normal_atk.model_copy(deep=True)],
+    )
+
+    # При enable_map=True штрафы растут от числа атак за ход
+    sim = CombatSimulator(
+        hero,
+        foe,
+        CombatConfig(is_stochastic=True, max_actions_per_turn=3, enable_map=True),
+        seed=101,
+    )
+    sim.reset()
+
+    assert sim.get_map_penalty(sim.player, sim.player.skills[0]) == 0
+    assert sim.get_map_penalty(sim.player, sim.player.skills[1]) == 0
+
+    # Не-атакующий навык не увеличивает счётчик атак
+    sim.execute_action(sim.player, sim.enemy, 2)
+    assert sim.player_attacks_this_turn == 0
+    assert sim.get_map_penalty(sim.player, sim.player.skills[0]) == 0
+
+    # 1-я атака -> счётчик = 1 -> следующая обычная -5, agile -4
+    sim.execute_action(sim.player, sim.enemy, 0)
+    assert sim.player_attacks_this_turn == 1
+    assert sim.get_map_penalty(sim.player, sim.player.skills[0]) == -5
+    assert sim.get_map_penalty(sim.player, sim.player.skills[1]) == -4
+
+    # 2-я атака -> счётчик = 2 -> третья обычная -10, agile -8
+    sim.execute_action(sim.player, sim.enemy, 1)
+    assert sim.player_attacks_this_turn == 2
+    assert sim.get_map_penalty(sim.player, sim.player.skills[0]) == -10
+    assert sim.get_map_penalty(sim.player, sim.player.skills[1]) == -8
+
+    # Сброс в начале следующего хода
+    sim.start_turn_phase(sim.player)
+    assert sim.player_attacks_this_turn == 0
+    assert sim.get_map_penalty(sim.player, sim.player.skills[0]) == 0
+
+    # При enable_map=False штраф всегда 0
+    sim_no_map = CombatSimulator(
+        hero,
+        foe,
+        CombatConfig(is_stochastic=True, max_actions_per_turn=3, enable_map=False),
+        seed=101,
+    )
+    sim_no_map.reset()
+    sim_no_map.execute_action(sim_no_map.player, sim_no_map.enemy, 0)
+    assert sim_no_map.get_map_penalty(sim_no_map.player, sim_no_map.player.skills[0]) == 0
+
+
+def test_broken_consumable_dss_detection() -> None:
+    """Проверяет выявление аномалии [BROKEN_CONSUMABLE] в generate_balance_report()."""
+    from ares.ares_core import generate_balance_report
+    from ares.models import Skill, SkillType
+
+    skills = [
+        Skill(name="Удар А", damage=12, skill_type=SkillType.PHYSICAL),
+        Skill(name="Удар Б", damage=14, skill_type=SkillType.MAGICAL),
+    ]
+    eval_results = {
+        "random": {
+            "win_rate": 85.0,
+            "avg_ttk": 3.5,
+            "skill_usage": {0: 0.5, 1: 0.5},
+            "skip_rate": 0.0,
+            "stun_rate_in_wins": 0.0,
+            "transition_counts": {},
+            "consumable_stats": {
+                "Эликсир бессмертия": {
+                    "battle_usage_rate": 0.92,
+                    "action_share": 0.25,
+                    "battles_with": 92,
+                    "wins_with": 88,
+                    "ttk_sum_with": 310,
+                    "battles_without": 8,
+                    "wins_without": 2,
+                    "ttk_sum_without": 56,
+                },
+                "Обычный бинт": {
+                    "battle_usage_rate": 0.40,
+                    "action_share": 0.05,
+                    "battles_with": 40,
+                    "wins_with": 22,
+                    "ttk_sum_with": 200,
+                    "battles_without": 60,
+                    "wins_without": 30,
+                    "ttk_sum_without": 300,
+                },
+            },
+        },
+        "greedy": {
+            "win_rate": 80.0,
+            "avg_ttk": 4.0,
+            "skill_usage": {0: 0.5, 1: 0.5},
+            "skip_rate": 0.0,
+            "stun_rate_in_wins": 0.0,
+            "transition_counts": {},
+            "consumable_stats": {
+                "Эликсир бессмертия": {
+                    "battle_usage_rate": 0.90,
+                    "action_share": 0.22,
+                    "battles_with": 90,
+                    "wins_with": 84,
+                    "ttk_sum_with": 340,
+                    "battles_without": 10,
+                    "wins_without": 2,
+                    "ttk_sum_without": 75,
+                },
+                "Обычный бинт": {
+                    "battle_usage_rate": 0.35,
+                    "action_share": 0.04,
+                    "battles_with": 35,
+                    "wins_with": 18,
+                    "ttk_sum_with": 180,
+                    "battles_without": 65,
+                    "wins_without": 32,
+                    "ttk_sum_without": 320,
+                },
+            },
+        },
+        "mirror": {
+            "win_rate": 50.0,
+            "avg_ttk": 5.0,
+            "skill_usage": {0: 0.5, 1: 0.5},
+            "skip_rate": 0.0,
+            "stun_rate_in_wins": 0.0,
+            "transition_counts": {},
+            "consumable_stats": {},
+        },
+    }
+
+    report = generate_balance_report(eval_results, skills)
+    assert "Эликсир бессмертия" in report.consumable_usage
+    assert "[ITEM] Эликсир бессмертия" in report.skill_usage
+    assert "Эликсир бессмертия" in report.broken_consumables
+    assert "Обычный бинт" not in report.broken_consumables
+    assert any(
+        "[BROKEN_CONSUMABLE]" in r.reason and "Эликсир бессмертия" in r.skill_name
+        for r in report.recommendations
+    ), "Должна быть сформирована рекомендация с тегом [BROKEN_CONSUMABLE]"
+
+
+def test_backward_compatibility_and_authentic_presets() -> None:
+    """Проверяет обратную совместимость старых JSON и аутентичность обновлённых пресетов."""
+    from ares.rules_manager import load_rules
+
+    # Старые пресеты без equipment/inventory/enable_map валидируются без ошибок
+    for legacy_name in ("default_rules.json", "massive_rules.json"):
+        legacy = load_rules(legacy_name)
+        p = legacy.build_player()
+        assert p.equipment == []
+        assert p.inventory == []
+        assert p.armor_soak == 0
+        assert legacy.combat_config.enable_map is False
+
+    # D&D 5e 5-го уровня
+    dnd = load_rules("dnd_archetypes.json")
+    assert dnd.combat_config.max_actions_per_turn == 2
+    assert len(dnd.archetypes) == 3
+    warrior = dnd.build_player()
+    assert warrior.ac == 20, f"У Воина в латах + щит ожидался AC 20, получено {warrior.ac}"
+    assert warrior.attack_bonus == 8, f"У Воина с мечом +1 ожидался attack_bonus 8, получено {warrior.attack_bonus}"
+    assert len(warrior.inventory) == 1 and warrior.inventory[0].quantity == 2
+    wizard = dnd.build_enemy()
+    assert wizard.resources["slot_1"] == 4
+    assert wizard.resources["slot_2"] == 3
+    assert wizard.resources["slot_3"] == 2
+    assert "slot_1" not in wizard.resource_regen and "slot_3" not in wizard.resource_regen
+
+    # Pathfinder 2e (3 AP + MAP)
+    pf2e = load_rules("pf2e_3action_rules.json")
+    assert pf2e.combat_config.enable_map is True
+    assert pf2e.combat_config.max_actions_per_turn == 3
+    pf_player = pf2e.build_player()
+    assert pf_player.resources["action_points"] == 3
+    assert any("Малый эликсир жизни" == it.name for it in pf_player.inventory)
+    assert any("agile" in s.tags for a in pf2e.archetypes for s in a.skills)
+
+    # Dark Fantasy: d100 + armor_soak + Очки Судьбы vs Dice Pool 7d10>=7
+    d100 = load_rules("d100_pool_rules.json")
+    hunter = d100.build_player()
+    occultist = d100.build_enemy()
+    assert hunter.armor_soak == 4, f"Ожидался armor_soak 4 у Охотника, получено {hunter.armor_soak}"
+    assert hunter.resources["fate_points"] == 4
+    assert any(it.name == "Целебная припарка" for it in hunter.inventory)
+    assert any(s.resolution_type == "dice_pool" and s.resolution_params.get("pool_size") == 7 for s in occultist.skills)
+    assert any(s.name == "Печать Затмения (7d10>=7)" for s in occultist.skills), "granted_skill Гримуара должен примениться"
 
 
 if __name__ == "__main__":
