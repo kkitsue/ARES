@@ -18,6 +18,8 @@ from __future__ import annotations
 
 import argparse
 import json
+import multiprocessing
+import os
 import time
 from pathlib import Path
 from typing import Any
@@ -239,6 +241,8 @@ def show_status_header() -> None:
         meta_parts.append("[bold magenta]MAP: вкл.[/bold magenta]")
 
     meta_parts.append(f"Ресурсы: [cyan]{_format_resources(_current_preset)}[/cyan]")
+    cpu_workers = min(os.cpu_count() or 4, 8)
+    meta_parts.append(f"Воркеры: [bold blue]SubprocVecEnv ×{cpu_workers}[/bold blue]")
 
     # Краткая сводка по архетипам, экипировке и расходникам в шапке состояния
     summary_lines: list[str] = []
@@ -495,10 +499,14 @@ def run_stress_test(
     console.print()
 
     # --- Фаза 1: Обучение ---
+    from ares.ares_core import resolve_n_envs
+
+    n_workers = resolve_n_envs(None, total_steps)
+    vec_badge = f"SubprocVecEnv ×{n_workers}" if n_workers > 1 else "DummyVecEnv ×1"
     console.print(
         Panel(
-            "[bold]Фаза 1/3: Обучение MaskablePPO[/bold]\n"
-            f"Шаги обучения: {total_steps:,}",
+            f"[bold]Фаза 1/3: Обучение MaskablePPO ({vec_badge})[/bold]\n"
+            f"Шаги обучения: {total_steps:,} | Параллельные воркеры CPU: {n_workers}",
             title="[ФАЗА 1] Обучение агента",
             border_style="blue",
         )
@@ -1894,4 +1902,5 @@ def main(argv: list[str] | None = None) -> None:
 
 
 if __name__ == "__main__":
+    multiprocessing.freeze_support()
     main()

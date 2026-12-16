@@ -195,7 +195,8 @@ def run_tests() -> None:
     test_excel_and_csv_round_trip_conversion()
     test_cycle_highlighted_synergy_graph_and_heatmap()
     test_battle_replays_and_patch_changelog()
-    console.print("[green][OK] Все механики, СППР 2.0 и инструменты геймдизайнера проверены.[/green]")
+    test_subproc_vec_env_parallel_training()
+    console.print("[green][OK] Все механики, СППР 2.0, инструменты и SubprocVecEnv проверены.[/green]")
 
     console.print("\n[bold green][ALL_TESTS_PASSED] Комплексная проверка пройдена![/bold green]")
 
@@ -1253,6 +1254,60 @@ def test_battle_replays_and_patch_changelog() -> None:
         assert "Огненный шар: формула '8d6' -> '8d6 - 4'" in content
         assert "[STAT] Воин: max_hp: 49 -> 44" in content
         assert "[bold cyan]" not in content, "Стили Rich должны очищаться перед записью в Markdown"
+
+
+def test_subproc_vec_env_parallel_training() -> None:
+    """Проверяет параллельное обучение MaskablePPO через SubprocVecEnv (n_envs=2, Windows spawn)."""
+    from stable_baselines3.common.vec_env import SubprocVecEnv
+    from ares.ares_core import train_agent
+    from ares.combat_env import CombatEnv, build_vec_combat_env
+    from ares.rules_manager import load_rules
+
+    preset = load_rules("dnd_archetypes.json")
+    player = preset.build_player()
+    enemy = preset.build_enemy()
+
+    # 1. Прямая проверка создания, шага и закрытия SubprocVecEnv
+    vec_env = build_vec_combat_env(
+        player=player,
+        enemy=enemy,
+        config=preset.combat_config,
+        enemies_pool=preset.enemies_pool or [enemy],
+        n_envs=2,
+        use_subproc=True,
+    )
+    try:
+        assert isinstance(vec_env, SubprocVecEnv), f"Ожидался SubprocVecEnv, получен {type(vec_env).__name__}"
+        assert vec_env.num_envs == 2
+        obs = vec_env.reset()
+        assert obs.shape[0] == 2
+        masks = vec_env.env_method("action_masks")
+        assert len(masks) == 2
+    finally:
+        vec_env.close()
+
+    # 2. Полный цикл обучения MaskablePPO через SubprocVecEnv (n_envs=2, total_timesteps=512)
+    model = train_agent(
+        preset=preset,
+        total_timesteps=512,
+        model_path=None,
+        n_envs=2,
+        use_subproc=True,
+    )
+    assert model is not None
+
+    eval_env = CombatEnv(
+        player=player,
+        enemy=enemy,
+        config=preset.combat_config,
+        enemies_pool=preset.enemies_pool or [enemy],
+    )
+    try:
+        eval_obs, _ = eval_env.reset(seed=77)
+        action, _ = model.predict(eval_obs, deterministic=True, action_masks=eval_env.action_masks())
+        assert 0 <= int(action) < eval_env.action_space.n
+    finally:
+        eval_env.close()
 
 
 if __name__ == "__main__":

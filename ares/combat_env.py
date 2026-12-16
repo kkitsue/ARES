@@ -918,3 +918,127 @@ class CombatEnv(gym.Env):
             return self.sim.enemies[target_slot]
         alive_enemy = next((e for e in self.sim.enemies if e.hp > 0), self.sim.enemies[0])
         return alive_enemy
+
+
+# ---------------------------------------------------------------------------
+# Сериализуемая фабрика среды и векторизация (SubprocVecEnv / DummyVecEnv)
+# ---------------------------------------------------------------------------
+
+def extract_action_masks(env: gym.Env) -> np.ndarray:
+    """
+    Извлекает булеву маску допустимых действий из базовой среды.
+    Объявлена на верхнем уровне модуля без замыканий для совместимости с pickle (Windows spawn).
+    """
+    return env.unwrapped.action_masks()  # type: ignore[attr-defined]
+
+
+class CombatEnvFactory:
+    """
+    Picklable-фабрика экземпляров CombatEnv, обёрнутых в ActionMasker,
+    для параллельных воркеров SubprocVecEnv на Windows (spawn) и Linux/macOS.
+    """
+
+    def __init__(
+        self,
+        player: Actor | None = None,
+        enemy: Actor | None = None,
+        config: CombatConfig | None = None,
+        enemy_type: str = "random",
+        enemies_pool: list[Actor] | None = None,
+        resource_keys: list[str] | None = None,
+        allies: list[Actor] | None = None,
+        enemies: list[Actor] | None = None,
+        rank: int = 0,
+        base_seed: int = 42,
+    ) -> None:
+        self.player_data = player.model_dump(mode="python") if player is not None else None
+        self.enemy_data = enemy.model_dump(mode="python") if enemy is not None else None
+        self.config_data = config.model_dump(mode="python") if config is not None else None
+        self.enemy_type = enemy_type
+        self.enemies_pool_data = (
+            [a.model_dump(mode="python") for a in enemies_pool] if enemies_pool else None
+        )
+        self.resource_keys = list(resource_keys) if resource_keys is not None else None
+        self.allies_data = [a.model_dump(mode="python") for a in allies] if allies else None
+        self.enemies_data = [e.model_dump(mode="python") for e in enemies] if enemies else None
+        self.rank = int(rank)
+        self.base_seed = int(base_seed)
+
+    def __call__(self) -> gym.Env:
+        """Создаёт и инициализирует изолированный экземпляр CombatEnv с уникальным зерном."""
+        from sb3_contrib.common.wrappers import ActionMasker
+
+        worker_seed = self.base_seed + self.rank
+        random.seed(worker_seed)
+        np.random.seed(worker_seed)
+
+        player = Actor.model_validate(self.player_data) if self.player_data is not None else None
+        enemy = Actor.model_validate(self.enemy_data) if self.enemy_data is not None else None
+        config = CombatConfig.model_validate(self.config_data) if self.config_data is not None else None
+        enemies_pool = (
+            [Actor.model_validate(d) for d in self.enemies_pool_data]
+            if self.enemies_pool_data
+            else None
+        )
+        allies = [Actor.model_validate(d) for d in self.allies_data] if self.allies_data else None
+        enemies = [Actor.model_validate(d) for d in self.enemies_data] if self.enemies_data else None
+
+        env = CombatEnv(
+            player=player,
+            enemy=enemy,
+            config=config,
+            enemy_type=self.enemy_type,
+            enemies_pool=enemies_pool,
+            resource_keys=self.resource_keys,
+            allies=allies,
+            enemies=enemies,
+        )
+        env.reset(seed=worker_seed)
+        return ActionMasker(env, extract_action_masks)
+
+
+def build_vec_combat_env(
+    player: Actor | None = None,
+    enemy: Actor | None = None,
+    config: CombatConfig | None = None,
+    enemy_type: str = "random",
+    enemies_pool: list[Actor] | None = None,
+    resource_keys: list[str] | None = None,
+    allies: list[Actor] | None = None,
+    enemies: list[Actor] | None = None,
+    n_envs: int = 1,
+    use_subproc: bool = True,
+    base_seed: int = 42,
+) -> Any:
+    """
+    Создаёт векторизованную среду обучения для MaskablePPO:
+      - При n_envs > 1 и use_subproc=True: SubprocVecEnv (start_method='spawn')
+        с безопасным откатом на DummyVecEnv при ошибке запуска дочерних процессов.
+      - При n_envs <= 1 или use_subproc=False: DummyVecEnv.
+    """
+    from stable_baselines3.common.vec_env import DummyVecEnv, SubprocVecEnv
+
+    count = max(1, int(n_envs))
+    factories = [
+        CombatEnvFactory(
+            player=player,
+            enemy=enemy,
+            config=config,
+            enemy_type=enemy_type,
+            enemies_pool=enemies_pool,
+            resource_keys=resource_keys,
+            allies=allies,
+            enemies=enemies,
+            rank=i,
+            base_seed=base_seed,
+        )
+        for i in range(count)
+    ]
+
+    if count > 1 and use_subproc:
+        try:
+            return SubprocVecEnv(factories, start_method="spawn")
+        except Exception:
+            return DummyVecEnv(factories)
+
+    return DummyVecEnv(factories)

@@ -20,7 +20,7 @@ import numpy as np
 from sb3_contrib import MaskablePPO
 from sb3_contrib.common.wrappers import ActionMasker
 
-from ares.combat_env import CombatEnv
+from ares.combat_env import CombatEnv, build_vec_combat_env, extract_action_masks
 from ares.models import (
     Actor,
     BalanceRecommendation,
@@ -56,6 +56,20 @@ def _mask_fn(env: CombatEnv) -> np.ndarray:
 # 1. Обучение агента
 # ---------------------------------------------------------------------------
 
+def resolve_n_envs(n_envs: int | None, total_timesteps: int) -> int:
+    """
+    Определяет число параллельных воркеров среды:
+      - Если n_envs задан явно: max(1, n_envs).
+      - Если n_envs is None: min(os.cpu_count() or 4, 8) при total_timesteps >= 1000,
+        иначе 1 (для коротких smoke/unit-тестов без накладных расходов spawn).
+    """
+    if n_envs is not None:
+        return max(1, int(n_envs))
+    if total_timesteps < 1000:
+        return 1
+    return min(os.cpu_count() or 4, 8)
+
+
 def train_agent(
     preset: "RulesPreset" | None = None,
     player: Actor | None = None,
@@ -66,9 +80,12 @@ def train_agent(
     enemies_pool: list[Actor] | None = None,
     progress_callback: Callable[[int], None] | None = None,
     resource_keys: list[str] | None = None,
+    n_envs: int | None = None,
+    use_subproc: bool = True,
 ) -> MaskablePPO:
     """
-    Обучает агента MaskablePPO.
+    Обучает агента MaskablePPO с поддержкой векторизованного параллельного сбора
+    опыта через SubprocVecEnv (Windows spawn) / DummyVecEnv.
     """
     allies_party: list[Actor] | None = None
     enemies_party: list[Actor] | None = None
@@ -86,41 +103,49 @@ def train_agent(
             enemies_pool = getattr(preset, "enemies_pool", None) or [enemy]
 
     enemies_pool = enemies_pool or ([enemy] if enemy else [default_enemy()])
+    effective_n_envs = resolve_n_envs(n_envs, total_timesteps)
 
-    env = CombatEnv(
+    # Масштабируем n_steps и batch_size под число воркеров, чтобы не падать на малых шагах
+    n_steps = max(64, min(256, max(1, total_timesteps // (2 * effective_n_envs))))
+    batch_size = min(64, n_steps * effective_n_envs)
+
+    vec_env = build_vec_combat_env(
         player=player or default_player(),
         enemy=enemy or default_enemy(),
         config=config or default_config(),
+        enemy_type="random",
         enemies_pool=enemies_pool,
         resource_keys=resource_keys,
         allies=allies_party,
         enemies=enemies_party,
-    )
-    env = ActionMasker(env, _mask_fn)
-
-    # Инициализируем MaskablePPO
-    model = MaskablePPO(
-        "MlpPolicy",
-        env,
-        verbose=0,
-        learning_rate=3e-4,
-        n_steps=256,
-        batch_size=64,
-        n_epochs=10,
-        gamma=0.99,
-        gae_lambda=0.95,
+        n_envs=effective_n_envs,
+        use_subproc=use_subproc,
     )
 
-    # Обучение
-    model.learn(total_timesteps=total_timesteps)
+    try:
+        model = MaskablePPO(
+            "MlpPolicy",
+            vec_env,
+            verbose=0,
+            learning_rate=3e-4,
+            n_steps=n_steps,
+            batch_size=batch_size,
+            n_epochs=10,
+            gamma=0.99,
+            gae_lambda=0.95,
+        )
 
-    # Сохраняем модель на диск, если указан путь
-    if model_path:
-        model_dir = Path(model_path).parent
-        model_dir.mkdir(parents=True, exist_ok=True)
-        model.save(model_path)
+        # Обучение
+        model.learn(total_timesteps=total_timesteps)
 
-    env.close()
+        # Сохраняем модель на диск, если указан путь
+        if model_path:
+            model_dir = Path(model_path).parent
+            model_dir.mkdir(parents=True, exist_ok=True)
+            model.save(model_path)
+    finally:
+        vec_env.close()
+
     return model
 
 
@@ -1221,6 +1246,7 @@ def run_closed_loop_optimization(
     target_win_rate_range: tuple[float, float] = (45.0, 55.0),
     timesteps: int = 10_000,
     n_episodes: int = 200,
+    n_envs: int | None = None,
 ) -> tuple["RulesPreset", list[dict]]:
     """
     Запускает автономный цикл оптимизации баланса (Обучение -> Оценка -> Ребаланс).
@@ -1316,6 +1342,7 @@ def run_closed_loop_optimization(
                         total_timesteps=arch_timesteps,
                         model_path=None,
                         resource_keys=all_resource_keys,
+                        n_envs=n_envs,
                     )
                     eval_results = evaluate_agent(
                         model=model,
@@ -1417,6 +1444,7 @@ def run_closed_loop_optimization(
                 model = train_agent(
                     preset=current_preset,
                     total_timesteps=timesteps,
+                    n_envs=n_envs,
                 )
 
                 update_ui("Оценка против пула врагов...")

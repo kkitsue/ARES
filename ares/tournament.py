@@ -18,7 +18,7 @@ from rich.console import Console
 from scipy.optimize import linprog
 
 from ares.analytics import export_tournament_heatmap
-from ares.ares_core import train_agent
+from ares.ares_core import resolve_n_envs, train_agent
 from ares.combat_env import CombatEnv
 from ares.models import Actor, CombatConfig
 from ares.rules_manager import REPORTS_DIR, RulesPreset
@@ -282,6 +282,7 @@ def run_round_robin_tournament(
     timesteps: int = 5000,
     reports_dir: str | None = None,
     export_artifacts: bool = True,
+    n_envs: int | None = None,
 ) -> dict[str, Any]:
     """
     Проводит оптимизированный круговой турнир K x K между всеми парами архетипов:
@@ -320,9 +321,11 @@ def run_round_robin_tournament(
     matrix = [[0.0 for _ in range(n)] for _ in range(n)]
 
     # --- Фаза 1: Обучение K универсальных политик против полного пула участников ---
+    eff_workers = resolve_n_envs(n_envs, timesteps)
+    vec_label = f"SubprocVecEnv ×{eff_workers}" if eff_workers > 1 else "DummyVecEnv ×1"
     console.print(
         f"\n[bold cyan][ФАЗА 1/2] Обучение {n} универсальных политик MaskablePPO "
-        f"({timesteps} шагов/класс против пула из {n} архетипов)...[/bold cyan]"
+        f"({timesteps} шагов/класс, {vec_label} против пула из {n} архетипов)...[/bold cyan]"
     )
     trained_models: list[Any] = []
     for idx, participant in enumerate(participants, start=1):
@@ -340,6 +343,7 @@ def run_round_robin_tournament(
             total_timesteps=timesteps,
             model_path=None,
             resource_keys=all_resource_keys,
+            n_envs=n_envs,
         )
         trained_models.append(model)
 
