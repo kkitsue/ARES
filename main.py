@@ -552,6 +552,7 @@ def run_stress_test(
         eval_results=eval_results,
         skills_list=current_skills,
         actor_context=_actor_to_context(player),
+        actor=player,
     )
     console.print("  [green][OK][/green] Отчёт СППР сформирован.\n")
     return report
@@ -623,6 +624,39 @@ def run_tournament_interactive() -> None:
 
     console.print()
     console.print(matrix_table)
+
+    # Блок прогноза смешанного равновесия Нэша
+    nash = res.get("nash_equilibrium")
+    if nash:
+        nash_table = Table(
+            title="Смешанное равновесие Нэша (Прогноз мета-игры)",
+            box=box.ROUNDED,
+            border_style="magenta",
+        )
+        nash_table.add_column("Архетип", style="bold")
+        nash_table.add_column("Доля в равновесии", justify="center")
+        nash_table.add_column("Статус", justify="center")
+        shares = nash.get("equilibrium_shares", {})
+        for arch_name, share in sorted(shares.items(), key=lambda item: item[1], reverse=True):
+            if share > 1.0:
+                status = "[bold green][META][/bold green]"
+            elif share == 0.0:
+                status = "[dim red][EXTINCT][/dim red]"
+            else:
+                status = "[yellow][NICHE][/yellow]"
+            nash_table.add_row(arch_name, f"{share:.2f}%", status)
+
+        console.print()
+        console.print(nash_table)
+        console.print(
+            Panel(
+                f"[bold magenta]{nash.get('summary', '')}[/bold magenta]\n"
+                f"Цена игры (v*): [cyan]{nash.get('game_value', 0.0):.4f}[/cyan]",
+                title="[NASH] Равновесие Нэша",
+                border_style="magenta",
+            )
+        )
+
     console.print(
         f"\n[bold green][OK] Турнир завершён.[/bold green]\n"
         f"  Meta-Game Variance (Дисперсия): [yellow]{res['meta_variance']:.4f}[/yellow]\n"
@@ -808,7 +842,61 @@ def show_report(report: BalanceReport) -> None:
             )
         )
 
+    # --- Рекомендации по базовым характеристикам бойцов ([STAT]) ---
+    if getattr(report, "stat_recommendations", None):
+        console.print()
+        stat_table = Table(
+            title="Рекомендации по базовым характеристикам бойцов ([STAT])",
+            box=box.ROUNDED,
+            border_style="yellow",
+            show_header=True,
+            header_style="bold yellow",
+        )
+        stat_table.add_column("Боец", style="bold")
+        stat_table.add_column("Характеристика", justify="center")
+        stat_table.add_column("Было -> Стало", justify="center")
+        stat_table.add_column("Дельта", justify="center")
+        stat_table.add_column("Обоснование", max_width=52)
+
+        for sr in report.stat_recommendations:
+            delta_str = f"[green]{sr.delta:+.0f}[/]" if sr.delta > 0 else f"[red]{sr.delta:+.0f}[/]"
+            stat_table.add_row(
+                sr.actor_name,
+                sr.stat_name,
+                f"{sr.current_value:.0f} -> {sr.new_value:.0f}",
+                delta_str,
+                sr.reason,
+            )
+        console.print(stat_table)
+
     console.print()
+
+    # --- Топ-5 синергий по реальному вкладу (Synergy Lift ΔWR) ---
+    if getattr(report, "synergy_lifts", None):
+        lift_table = Table(
+            title="Топ-5 синергий по реальному вкладу (Synergy Lift ΔWR)",
+            box=box.ROUNDED,
+            border_style="green",
+            show_header=True,
+            header_style="bold green",
+        )
+        lift_table.add_column("Связка (A -> B)", style="bold")
+        lift_table.add_column("ΔWR", justify="center")
+        lift_table.add_column("WR с ней", justify="center")
+        lift_table.add_column("WR без неё", justify="center")
+        lift_table.add_column("Выборка (с / без)", justify="center")
+
+        for item in report.synergy_lifts[:5]:
+            lift_color = "bold red" if item.lift_wr >= 15.0 else ("green" if item.lift_wr > 0 else "yellow")
+            lift_table.add_row(
+                f"{item.source_skill} -> {item.target_skill}",
+                f"[{lift_color}]{item.lift_wr:+.1f}%[/]",
+                f"{item.wr_with:.1f}%",
+                f"{item.wr_without:.1f}%",
+                f"{item.sample_with} / {item.sample_without}",
+            )
+        console.print(lift_table)
+        console.print()
 
     # --- Графовый анализ синергий ---
     if getattr(report, "synergy_cycles", None) or getattr(report, "key_synergy_nodes", None):
@@ -918,6 +1006,30 @@ def _export_markdown(report: BalanceReport) -> None:
             lines.append(f"- Дельта стоимости: **{rec.cost_delta:+d}**")
             lines.append(f"- Обоснование: {rec.reason}")
             lines.append("")
+
+    if getattr(report, "stat_recommendations", None):
+        lines.append("## Рекомендации по базовым характеристикам ([STAT])")
+        lines.append("")
+        lines.append("| Боец | Стат | Было -> Стало | Дельта | Обоснование |")
+        lines.append("|------|------|---------------|--------|-------------|")
+        for sr in report.stat_recommendations:
+            lines.append(
+                f"| {sr.actor_name} | {sr.stat_name} | {sr.current_value:.0f} -> {sr.new_value:.0f} "
+                f"| {sr.delta:+.0f} | {sr.reason} |"
+            )
+        lines.append("")
+
+    if getattr(report, "synergy_lifts", None):
+        lines.append("## Топ-5 синергий по реальному вкладу (Synergy Lift ΔWR)")
+        lines.append("")
+        lines.append("| Связка (A -> B) | ΔWR | WR с ней | WR без неё | Выборка (с / без) |")
+        lines.append("|-----------------|-----|----------|------------|-------------------|")
+        for item in report.synergy_lifts[:5]:
+            lines.append(
+                f"| {item.source_skill} -> {item.target_skill} | {item.lift_wr:+.1f}% "
+                f"| {item.wr_with:.1f}% | {item.wr_without:.1f}% | {item.sample_with} / {item.sample_without} |"
+            )
+        lines.append("")
 
     out_dir = _get_reports_dir()
     path = out_dir / "report.md"
@@ -1387,7 +1499,8 @@ def _apply_step_rebalance(apply_frozen_buffs: bool) -> None:
     """Выполняет один шаг авто-патчинга по рекомендациям текущего отчёта СППР."""
     global _current_report, _current_preset
 
-    if _current_report is None or not _current_report.recommendations:
+    has_recs = bool(_current_report and (_current_report.recommendations or getattr(_current_report, "stat_recommendations", None)))
+    if not has_recs:
         console.print(
             Panel(
                 "[yellow]Нет доступных рекомендаций для пошагового авто-ребаланса.[/yellow]\n"
@@ -1397,6 +1510,25 @@ def _apply_step_rebalance(apply_frozen_buffs: bool) -> None:
             )
         )
         return
+
+    if getattr(_current_report, "stat_recommendations", None):
+        stat_preview = Table(
+            title="Планируемые правки базовых характеристик ([STAT])",
+            box=box.SIMPLE_HEAVY,
+            border_style="yellow",
+        )
+        stat_preview.add_column("Боец", style="bold")
+        stat_preview.add_column("Стат", justify="center")
+        stat_preview.add_column("Изменение", justify="center")
+        stat_preview.add_column("Обоснование")
+        for sr in _current_report.stat_recommendations:
+            stat_preview.add_row(
+                sr.actor_name,
+                sr.stat_name,
+                f"{sr.current_value:.0f} -> {sr.new_value:.0f} ({sr.delta:+.0f})",
+                sr.reason,
+            )
+        console.print(stat_preview)
 
     active_preset = _current_preset or ensure_default_rules()
     new_preset, diff_log = apply_balance_recommendations(
@@ -1410,11 +1542,11 @@ def _apply_step_rebalance(apply_frozen_buffs: bool) -> None:
         return
 
     diff_table = Table(
-        title="Изменения в авто-патче",
+        title="Изменения в авто-патче (навыки и базовые статы)",
         box=box.SIMPLE_HEAVY,
         border_style="magenta",
     )
-    diff_table.add_column("Изменённые навыки", style="bold")
+    diff_table.add_column("Применённые изменения", style="bold")
     for diff in diff_log:
         diff_table.add_row(diff)
     console.print(diff_table)

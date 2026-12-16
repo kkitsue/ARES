@@ -150,7 +150,7 @@ def export_tournament_heatmap(
         "archetypes": archetype_names,
         "matrix": matrix_data,
     }
-    for extra_key in ("is_stochastic", "meta_variance", "meta_entropy", "avg_winrates"):
+    for extra_key in ("is_stochastic", "meta_variance", "meta_entropy", "avg_winrates", "nash_equilibrium"):
         if extra_key in meta:
             report_payload[extra_key] = meta[extra_key]
 

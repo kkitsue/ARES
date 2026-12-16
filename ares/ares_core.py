@@ -26,6 +26,8 @@ from ares.models import (
     BalanceRecommendation,
     BalanceReport,
     CombatConfig,
+    StatRecommendation,
+    SynergyLiftItem,
     default_config,
     default_enemy,
     default_player,
@@ -164,6 +166,8 @@ def evaluate_agent(
         total_turns: list[int] = []
         skill_counts: dict[int, int] = defaultdict(int)
         transition_counts: dict[tuple[str, str], int] = defaultdict(int)
+        pair_episode_counts: dict[tuple[str, str], int] = defaultdict(int)
+        pair_win_counts: dict[tuple[str, str], int] = defaultdict(int)
         total_actions = 0
         total_item_actions = 0
         skip_count = 0
@@ -283,6 +287,17 @@ def evaluate_agent(
                 rounds_elapsed = max(1, env.sim.turn if truncated else env.sim.turn + 1)
                 is_win = reward > 0
 
+                # Учитываем уникальные последовательные переходы эпизода (для расчёта Synergy Lift ΔWR)
+                unique_pairs = {
+                    (episode_actions[i], episode_actions[i + 1])
+                    for i in range(len(episode_actions) - 1)
+                    if episode_actions[i] != "Пропуск хода" and episode_actions[i + 1] != "Пропуск хода"
+                }
+                for pair in unique_pairs:
+                    pair_episode_counts[pair] += 1
+                    if is_win:
+                        pair_win_counts[pair] += 1
+
                 # Определяем результат
                 if is_win:
                     wins += 1
@@ -342,6 +357,10 @@ def evaluate_agent(
             "consumable_stats": consumable_stats,
             "stun_rate_in_wins": stun_rate_in_wins,
             "transition_counts": dict(transition_counts),
+            "total_episodes": n_episodes,
+            "total_wins": wins,
+            "pair_episode_counts": dict(pair_episode_counts),
+            "pair_win_counts": dict(pair_win_counts),
         }
 
     return results
@@ -433,6 +452,82 @@ def _get_primary_resource_cost(skill: Any) -> tuple[str, int]:
     return "mp", 0
 
 
+def compute_synergy_lifts(
+    eval_results: dict[str, Any],
+    min_sample: int = 3,
+) -> list[SynergyLiftItem]:
+    """
+    Вычисляет реальный прирост винрейта (Synergy Lift, ΔWR) для всех уникальных
+    последовательных связок навыков prev_action -> curr_action.
+
+    Поддерживает как агрегированные счётчики из evaluate_agent()
+    (total_episodes, total_wins, pair_episode_counts, pair_win_counts),
+    так и сырые траектории эпизодов episode_trajectories: list[tuple[list[str], bool]].
+    """
+    total_episodes = 0
+    total_wins = 0
+    agg_pair_ep: dict[tuple[str, str], int] = defaultdict(int)
+    agg_pair_wins: dict[tuple[str, str], int] = defaultdict(int)
+
+    def _ingest_trajectories(trajectories: list[tuple[list[str], bool]]) -> None:
+        nonlocal total_episodes, total_wins
+        for actions, won in trajectories:
+            total_episodes += 1
+            if won:
+                total_wins += 1
+            unique_pairs = {
+                (actions[i], actions[i + 1])
+                for i in range(len(actions) - 1)
+                if actions[i] != "Пропуск хода" and actions[i + 1] != "Пропуск хода"
+            }
+            for pair in unique_pairs:
+                agg_pair_ep[pair] += 1
+                if won:
+                    agg_pair_wins[pair] += 1
+
+    if "episode_trajectories" in eval_results:
+        _ingest_trajectories(eval_results["episode_trajectories"])
+
+    for opp_key in ("random", "greedy", "mirror"):
+        opp_res = eval_results.get(opp_key)
+        if not isinstance(opp_res, dict):
+            continue
+        if "episode_trajectories" in opp_res:
+            _ingest_trajectories(opp_res["episode_trajectories"])
+        elif "total_episodes" in opp_res:
+            total_episodes += int(opp_res.get("total_episodes", 0))
+            total_wins += int(opp_res.get("total_wins", 0))
+            for pair, cnt in opp_res.get("pair_episode_counts", {}).items():
+                agg_pair_ep[pair] += int(cnt)
+            for pair, w_cnt in opp_res.get("pair_win_counts", {}).items():
+                agg_pair_wins[pair] += int(w_cnt)
+
+    lifts: list[SynergyLiftItem] = []
+    for (src, dst), sample_with in agg_pair_ep.items():
+        sample_without = total_episodes - sample_with
+        if sample_with < min_sample or sample_without < min_sample:
+            continue
+        wins_with = agg_pair_wins.get((src, dst), 0)
+        wins_without = max(0, total_wins - wins_with)
+        wr_with = (wins_with / sample_with) * 100.0
+        wr_without = (wins_without / sample_without) * 100.0
+        lift_wr = wr_with - wr_without
+        lifts.append(
+            SynergyLiftItem(
+                source_skill=src,
+                target_skill=dst,
+                lift_wr=round(lift_wr, 2),
+                wr_with=round(wr_with, 2),
+                wr_without=round(wr_without, 2),
+                sample_with=sample_with,
+                sample_without=sample_without,
+            )
+        )
+
+    lifts.sort(key=lambda item: item.lift_wr, reverse=True)
+    return lifts
+
+
 def generate_balance_report(
     eval_results: dict[str, Any],
     skills_list: list | None = None,
@@ -440,6 +535,7 @@ def generate_balance_report(
     underuse_threshold: float = 0.05,
     actor_context: dict[str, int] | None = None,
     export_graph: bool = True,
+    actor: Actor | None = None,
 ) -> BalanceReport:
     """
     Генерирует отчёт СППР на основе результатов оценки.
@@ -471,7 +567,10 @@ def generate_balance_report(
     """
     from ares.models import default_skills
     skills = skills_list or default_skills()
-    formula_ctx = actor_context if actor_context is not None else _default_actor_context()
+    if actor is not None and actor_context is None:
+        formula_ctx = _actor_to_context(actor)
+    else:
+        formula_ctx = actor_context if actor_context is not None else _default_actor_context()
 
     # Извлекаем метрики из результатов оценки
     random_res = eval_results.get("random", {})
@@ -846,6 +945,170 @@ def generate_balance_report(
                     )
                 )
 
+    # --- Расчёт реального вклада связок (Synergy Lift ΔWR) ---
+    synergy_lifts = compute_synergy_lifts(eval_results, min_sample=3)
+
+    if avg_win_rate >= 65.0:
+        skill_names_set = {s.name for s in skills}
+        existing_nerfs = {rec.skill_name: rec for rec in nerf_recs}
+        for lift_item in synergy_lifts:
+            if lift_item.lift_wr < 15.0:
+                continue
+            target_name = (
+                lift_item.target_skill
+                if lift_item.target_skill in skill_names_set
+                else (lift_item.source_skill if lift_item.source_skill in skill_names_set else None)
+            )
+            if target_name is None:
+                continue
+            lift_note = (
+                f"[HIGH_SYNERGY_LIFT] Связка «{lift_item.source_skill} -> {lift_item.target_skill}» "
+                f"даёт прирост винрейта ΔWR = +{lift_item.lift_wr:.1f}% "
+                f"(WR с ней: {lift_item.wr_with:.1f}% vs без: {lift_item.wr_without:.1f}%)."
+            )
+            if target_name in existing_nerfs:
+                if "[HIGH_SYNERGY_LIFT]" not in existing_nerfs[target_name].reason:
+                    existing_nerfs[target_name].reason += f" {lift_note}"
+            else:
+                skill_obj = next((s for s in skills if s.name == target_name), None)
+                exp_dmg = _estimate_skill_expected_damage(skill_obj, formula_ctx) if skill_obj else 0.0
+                dmg_step = -max(1, int(round(exp_dmg * 0.10))) if exp_dmg > 0 else 0
+                new_rec = BalanceRecommendation(
+                    skill_name=target_name,
+                    reason=f"{lift_note} Рекомендовано ослабление связки.",
+                    damage_delta=dmg_step,
+                    cooldown_delta=1,
+                    cost_delta=0,
+                )
+                nerf_recs.append(new_rec)
+                existing_nerfs[target_name] = new_rec
+
+    # --- Анализ чувствительности и рекомендации по базовым статам бойца ---
+    stat_recommendations: list[StatRecommendation] = []
+    if actor is not None:
+        a_name = actor.name
+        cur_max_hp = float(actor.max_hp)
+        cur_ac = float(getattr(actor, "ac", 10))
+        cur_soak = float(getattr(actor, "armor_soak", 0))
+        # Определяем текущую базовую регенерацию основного ресурса
+        regen_map = getattr(actor, "resource_regen", {}) or {}
+        non_ap_regens = [
+            (k, v) for k, v in regen_map.items() if k not in ("action", "bonus_action", "reaction", "action_points")
+        ]
+        cur_regen = float(non_ap_regens[0][1]) if non_ap_regens else float(regen_map.get("mp", 0))
+
+        has_single_op_skill = any(u >= dominance_threshold for _, u in skill_usages) or bool(perma_stun_skills)
+
+        if avg_win_rate >= 70.0 and avg_ttk >= 16.0:
+            # Избыточная танковость / затягивание боя
+            hp_delta = -max(5.0, float(round(cur_max_hp * 0.10)))
+            new_hp = max(10.0, cur_max_hp + hp_delta)
+            actual_hp_delta = new_hp - cur_max_hp
+            if actual_hp_delta < 0:
+                stat_recommendations.append(
+                    StatRecommendation(
+                        actor_name=a_name,
+                        stat_name="max_hp",
+                        current_value=cur_max_hp,
+                        delta=actual_hp_delta,
+                        new_value=new_hp,
+                        reason=(
+                            f"[STAT_OVER_TANKY] Избыточная живучесть (Avg WR: {avg_win_rate:.1f}%, "
+                            f"Avg TTK: {avg_ttk:.1f} ходов). Рекомендовано снижение max_hp на 10%."
+                        ),
+                    )
+                )
+            if cur_soak > 0:
+                stat_recommendations.append(
+                    StatRecommendation(
+                        actor_name=a_name,
+                        stat_name="armor_soak",
+                        current_value=cur_soak,
+                        delta=-1.0,
+                        new_value=max(0.0, cur_soak - 1.0),
+                        reason=(
+                            f"[STAT_OVER_TANKY] Поглощение брони затягивает дуэль "
+                            f"(Avg TTK: {avg_ttk:.1f}). Рекомендовано снижение armor_soak на -1."
+                        ),
+                    )
+                )
+            elif cur_ac > 8:
+                stat_recommendations.append(
+                    StatRecommendation(
+                        actor_name=a_name,
+                        stat_name="ac",
+                        current_value=cur_ac,
+                        delta=-1.0,
+                        new_value=max(8.0, cur_ac - 1.0),
+                        reason=(
+                            f"[STAT_OVER_TANKY] Избыточный класс брони (AC {int(cur_ac)}) "
+                            f"при Avg TTK {avg_ttk:.1f}. Рекомендовано снижение AC на -1."
+                        ),
+                    )
+                )
+        elif avg_win_rate >= 72.0 and avg_ttk < 16.0 and not has_single_op_skill:
+            # Доминирующее шасси без одного явного имба-навыка
+            hp_delta = -max(1.0, float(round(cur_max_hp * 0.08)))
+            new_hp = max(10.0, cur_max_hp + hp_delta)
+            actual_hp_delta = new_hp - cur_max_hp
+            if actual_hp_delta < 0:
+                stat_recommendations.append(
+                    StatRecommendation(
+                        actor_name=a_name,
+                        stat_name="max_hp",
+                        current_value=cur_max_hp,
+                        delta=actual_hp_delta,
+                        new_value=new_hp,
+                        reason=(
+                            f"[STAT_DOMINANT_CHASSIS] Завышенный винрейт шасси ({avg_win_rate:.1f}%) "
+                            f"без одиночного имба-навыка. Рекомендовано снижение max_hp на 8%."
+                        ),
+                    )
+                )
+            if cur_ac > 8:
+                stat_recommendations.append(
+                    StatRecommendation(
+                        actor_name=a_name,
+                        stat_name="ac",
+                        current_value=cur_ac,
+                        delta=-1.0,
+                        new_value=max(8.0, cur_ac - 1.0),
+                        reason=(
+                            f"[STAT_DOMINANT_CHASSIS] Высокий винрейт шасси ({avg_win_rate:.1f}%). "
+                            f"Рекомендовано снижение AC на -1."
+                        ),
+                    )
+                )
+        elif avg_win_rate <= 30.0:
+            # Недостаточная выживаемость / темп класса
+            hp_delta = max(5.0, float(round(cur_max_hp * 0.12)))
+            stat_recommendations.append(
+                StatRecommendation(
+                    actor_name=a_name,
+                    stat_name="max_hp",
+                    current_value=cur_max_hp,
+                    delta=hp_delta,
+                    new_value=cur_max_hp + hp_delta,
+                    reason=(
+                        f"[STAT_UNDERPOWERED_CHASSIS] Низкая выживаемость класса "
+                        f"(Avg WR: {avg_win_rate:.1f}%). Рекомендовано повышение max_hp на 12%."
+                    ),
+                )
+            )
+            stat_recommendations.append(
+                StatRecommendation(
+                    actor_name=a_name,
+                    stat_name="resource_regen",
+                    current_value=cur_regen,
+                    delta=1.0,
+                    new_value=cur_regen + 1.0,
+                    reason=(
+                        f"[STAT_UNDERPOWERED_CHASSIS] Низкий темп класса (Avg WR: {avg_win_rate:.1f}%). "
+                        f"Рекомендовано повышение базовой регенерации основного ресурса на +1."
+                    ),
+                )
+            )
+
     # Нерфы и проблемные расходники первыми, баффы — вторыми
     recommendations = nerf_recs + item_recs + buff_recs
 
@@ -872,6 +1135,8 @@ def generate_balance_report(
         key_synergy_nodes=key_synergy_nodes,
         consumable_usage=consumable_usage,
         broken_consumables=broken_consumables,
+        synergy_lifts=synergy_lifts,
+        stat_recommendations=stat_recommendations,
     )
 
 
@@ -992,6 +1257,7 @@ def run_closed_loop_optimization(
                         equipped_arch.skills,
                         actor_context=_actor_to_context(equipped_arch),
                         export_graph=False,
+                        actor=equipped_arch,
                     )
                     arch_reports.append(rep)
                     wr_r_list.append(rep.win_rate_vs_random)
@@ -1068,10 +1334,12 @@ def run_closed_loop_optimization(
 
                 update_ui("Генерация отчета СППР...")
                 skills_for_report = current_preset.skills or current_preset.player.skills
+                equipped_player = current_preset.build_player()
                 report = generate_balance_report(
                     eval_results,
                     skills_for_report,
-                    actor_context=_actor_to_context(current_preset.player),
+                    actor_context=_actor_to_context(equipped_player),
+                    actor=equipped_player,
                 )
 
                 wr_random = report.win_rate_vs_random

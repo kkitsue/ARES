@@ -533,4 +533,69 @@ def apply_balance_recommendations(
                 _sync_skill_copy(enemy.skills, skill)
             diff_log.append(f"[bold cyan]{skill.name}[/bold cyan]: " + ", ".join(changes))
 
+    # --- Применение рекомендаций по базовым характеристикам бойцов (StatRecommendation) ---
+    stat_recs = getattr(report, "stat_recommendations", None) or []
+    for stat_rec in stat_recs:
+        if not apply_frozen_buffs and "ЗАМОРОЖЕНО" in stat_rec.reason:
+            continue
+
+        all_containers: list[Actor] = [
+            new_preset.player,
+            new_preset.enemy,
+            *new_preset.archetypes,
+            *new_preset.enemies_pool,
+            *new_preset.player_party,
+            *new_preset.enemy_party,
+        ]
+        matched_actors = [a for a in all_containers if a.name == stat_rec.actor_name]
+        if not matched_actors:
+            matched_actors = [new_preset.player]
+
+        stat_changed_desc = ""
+        for target_actor in matched_actors:
+            if stat_rec.stat_name == "max_hp":
+                old_val = target_actor.max_hp
+                new_val = max(10, int(round(old_val + stat_rec.delta)))
+                if new_val != old_val:
+                    target_actor.max_hp = new_val
+                    target_actor.hp = new_val
+                    stat_changed_desc = f"max_hp: {old_val} -> {new_val} (hp={new_val})"
+            elif stat_rec.stat_name == "ac":
+                old_val = target_actor.ac
+                new_val = max(8, int(round(old_val + stat_rec.delta)))
+                if new_val != old_val:
+                    target_actor.ac = new_val
+                    stat_changed_desc = f"ac: {old_val} -> {new_val}"
+            elif stat_rec.stat_name == "armor_soak":
+                old_val = target_actor.armor_soak
+                new_val = max(0, int(round(old_val + stat_rec.delta)))
+                if new_val != old_val:
+                    target_actor.armor_soak = new_val
+                    stat_changed_desc = f"armor_soak: {old_val} -> {new_val}"
+            elif stat_rec.stat_name == "defense":
+                old_val = target_actor.defense
+                new_val = max(0, int(round(old_val + stat_rec.delta)))
+                if new_val != old_val:
+                    target_actor.defense = new_val
+                    stat_changed_desc = f"defense: {old_val} -> {new_val}"
+            elif stat_rec.stat_name == "resource_regen":
+                non_ap_keys = [
+                    k for k in target_actor.resource_regen.keys()
+                    if k not in ("action", "bonus_action", "reaction", "action_points")
+                ]
+                if not non_ap_keys:
+                    non_ap_keys = [
+                        k for k in target_actor.max_resources.keys()
+                        if k not in ("action", "bonus_action", "reaction", "action_points")
+                    ]
+                res_key = non_ap_keys[0] if non_ap_keys else "mp"
+                old_val = int(target_actor.resource_regen.get(res_key, new_preset.combat_config.mp_regen if res_key == "mp" else 0))
+                new_val = max(0, int(round(old_val + stat_rec.delta)))
+                if new_val != old_val:
+                    target_actor.resource_regen[res_key] = new_val
+                    stat_changed_desc = f"resource_regen[{res_key}]: {old_val} -> {new_val}"
+
+        if stat_changed_desc:
+            diff_log.append(f"[bold yellow][STAT] {stat_rec.actor_name}[/bold yellow]: {stat_changed_desc}")
+
     return new_preset, diff_log

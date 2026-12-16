@@ -486,6 +486,33 @@ class BalanceRecommendation(BaseModel):
     effect_duration_delta: int = Field(0, description="Дельта длительности эффекта")
 
 
+class SynergyLiftItem(BaseModel):
+    """
+    Оценка реального прироста винрейта (Synergy Lift, ΔWR) от применения связки навыков.
+    """
+    source_skill: str = Field(..., description="Ведущий навык связки (A)")
+    target_skill: str = Field(..., description="Ведомый навык связки (B)")
+    lift_wr: float = Field(..., description="Прирост Win Rate в процентных пунктах (WR_with - WR_without)")
+    wr_with: float = Field(..., description="Win Rate (%) в боях с применением связки")
+    wr_without: float = Field(..., description="Win Rate (%) в боях без применения связки")
+    sample_with: int = Field(..., ge=0, description="Число боёв с применением связки")
+    sample_without: int = Field(..., ge=0, description="Число боёв без применения связки")
+
+
+class StatRecommendation(BaseModel):
+    """
+    Рекомендация СППР по корректировке базовой характеристики бойца (шасси класса).
+    """
+    actor_name: str = Field(..., description="Имя бойца / архетипа")
+    stat_name: Literal["max_hp", "ac", "armor_soak", "defense", "resource_regen"] = Field(
+        ..., description="Корректируемая базовая характеристика"
+    )
+    current_value: float = Field(..., description="Текущее значение характеристики")
+    delta: float = Field(..., description="Предлагаемое изменение (дельта)")
+    new_value: float = Field(..., description="Рекомендуемое новое значение")
+    reason: str = Field("", description="Диагностическое обоснование СППР")
+
+
 # ---------------------------------------------------------------------------
 # Отчёт СППР (DSS)
 # ---------------------------------------------------------------------------
@@ -535,6 +562,12 @@ class BalanceReport(BaseModel):
     )
     broken_consumables: list[str] = Field(
         default_factory=list, description="Расходники, помеченные статусом [BROKEN_CONSUMABLE]"
+    )
+    synergy_lifts: list[SynergyLiftItem] = Field(
+        default_factory=list, description="Ранжированные связки навыков по реальному вкладу ΔWR"
+    )
+    stat_recommendations: list[StatRecommendation] = Field(
+        default_factory=list, description="Рекомендации по корректировке базовых статов бойца"
     )
 
 

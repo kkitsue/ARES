@@ -189,7 +189,10 @@ def run_tests() -> None:
     test_range_zones_and_tactical_movement()
     test_off_turn_reactions_counterspell_aoo_and_shield()
     test_party_3v3_aoe_ally_heal_and_action_masking()
-    console.print("[green][OK] Все механики предметов, брони, MAP, зон, реакций и N×M проверены.[/green]")
+    test_nash_equilibrium_solver()
+    test_synergy_lift_delta_wr_calculation()
+    test_stat_recommendations_generation_and_patching()
+    console.print("[green][OK] Все механики предметов, брони, MAP, зон, реакций, N×M и СППР 2.0 проверены.[/green]")
 
     console.print("\n[bold green][ALL_TESTS_PASSED] Комплексная проверка пройдена![/bold green]")
 
@@ -939,6 +942,194 @@ def test_party_3v3_aoe_ally_heal_and_action_masking() -> None:
         assert len(obs) == env.obs_size
         if term or trunc:
             break
+
+
+def test_nash_equilibrium_solver() -> None:
+    """Проверяет LP-солвер Нэша на игре Камень-Ножницы-Бумага и вытеснении доминируемого класса."""
+    from ares.tournament import compute_nash_equilibrium
+
+    # 1. Камень-Ножницы-Бумага -> равные доли ~33.33%
+    rps_names = ["Камень", "Ножницы", "Бумага"]
+    rps_matrix = [
+        [50.0, 100.0, 0.0],
+        [0.0, 50.0, 100.0],
+        [100.0, 0.0, 50.0],
+    ]
+    res_rps = compute_nash_equilibrium(rps_names, rps_matrix)
+    for name in rps_names:
+        assert abs(res_rps["equilibrium_shares"][name] - 33.33) < 0.2, (
+            f"Для КНБ ожидалась доля ~33.33% у {name}, получено {res_rps['equilibrium_shares']}"
+        )
+    assert abs(res_rps["game_value"]) < 1e-4
+    assert res_rps["extinct_archetypes"] == []
+    assert len(res_rps["dominant_meta"]) == 3
+
+    # 2. КНБ + строго доминируемый 4-й архетип -> доля 0.0% и попадание в extinct_archetypes
+    dom_names = ["Камень", "Ножницы", "Бумага", "Слабый"]
+    dom_matrix = [
+        [50.0, 100.0, 0.0, 90.0],
+        [0.0, 50.0, 100.0, 90.0],
+        [100.0, 0.0, 50.0, 90.0],
+        [10.0, 10.0, 10.0, 50.0],
+    ]
+    res_dom = compute_nash_equilibrium(dom_names, dom_matrix)
+    assert res_dom["equilibrium_shares"]["Слабый"] == 0.0
+    assert "Слабый" in res_dom["extinct_archetypes"]
+    assert "Слабый" not in res_dom["dominant_meta"]
+    assert abs(sum(res_dom["equilibrium_shares"].values()) - 100.0) < 0.2
+    assert "вытеснены (0%): Слабый" in res_dom["summary"]
+
+
+def test_synergy_lift_delta_wr_calculation() -> None:
+    """Проверяет расчёт Synergy Lift (ΔWR) и диагностику [HIGH_SYNERGY_LIFT] на синтетических траекториях."""
+    from ares.ares_core import compute_synergy_lifts, generate_balance_report
+    from ares.models import Skill, SkillType
+
+    skills = [
+        Skill(name="Метка", damage=6, skill_type=SkillType.PHYSICAL),
+        Skill(name="Казнь", damage=16, skill_type=SkillType.PHYSICAL),
+        Skill(name="Тычок", damage=8, skill_type=SkillType.PHYSICAL),
+    ]
+    # 6 побед с комбо Метка -> Казнь, 6 боёв без комбо (1 победа, 5 поражений)
+    # Итого WR_with = 100.0%, WR_without = 16.67%, ΔWR = +83.33%
+    # Редкая пара Тычок -> Метка (1 бой) должна отфильтроваться по sample_with < 3
+    trajectories = [
+        (["Метка", "Казнь"], True),
+        (["Метка", "Казнь", "Тычок"], True),
+        (["Метка", "Казнь"], True),
+        (["Метка", "Казнь"], True),
+        (["Метка", "Казнь"], True),
+        (["Метка", "Казнь"], True),
+        (["Тычок", "Тычок"], True),
+        (["Тычок", "Тычок"], False),
+        (["Тычок", "Тычок"], False),
+        (["Тычок", "Тычок"], False),
+        (["Тычок", "Тычок"], False),
+        (["Тычок", "Метка"], False),
+    ]
+    eval_results = {
+        "random": {
+            "win_rate": 72.0,
+            "avg_ttk": 6.0,
+            "skill_usage": {0: 0.30, 1: 0.30, 2: 0.40},
+            "skip_rate": 0.0,
+            "stun_rate_in_wins": 0.0,
+            "transition_counts": {},
+            "episode_trajectories": trajectories,
+        },
+        "greedy": {
+            "win_rate": 68.0,
+            "avg_ttk": 6.5,
+            "skill_usage": {0: 0.30, 1: 0.30, 2: 0.40},
+            "skip_rate": 0.0,
+            "stun_rate_in_wins": 0.0,
+            "transition_counts": {},
+        },
+        "mirror": {
+            "win_rate": 50.0,
+            "avg_ttk": 7.0,
+            "skill_usage": {0: 0.30, 1: 0.30, 2: 0.40},
+            "skip_rate": 0.0,
+            "stun_rate_in_wins": 0.0,
+            "transition_counts": {},
+        },
+    }
+
+    lifts = compute_synergy_lifts(eval_results, min_sample=3)
+    assert len(lifts) >= 1
+    top = lifts[0]
+    assert top.source_skill == "Метка" and top.target_skill == "Казнь"
+    assert top.sample_with == 6 and top.sample_without == 6
+    assert abs(top.wr_with - 100.0) < 0.01
+    assert abs(top.wr_without - 16.67) < 0.1
+    assert top.lift_wr > 80.0
+    assert not any(it.source_skill == "Тычок" and it.target_skill == "Метка" for it in lifts)
+
+    report = generate_balance_report(eval_results, skills, export_graph=False)
+    assert len(report.synergy_lifts) >= 1
+    assert any("[HIGH_SYNERGY_LIFT]" in rec.reason for rec in report.recommendations), (
+        "При ΔWR >= 15% и Avg WR >= 65% должен выставляться тег [HIGH_SYNERGY_LIFT]"
+    )
+
+
+def test_stat_recommendations_generation_and_patching() -> None:
+    """Проверяет генерацию и применение StatRecommendation (max_hp, ac, armor_soak, resource_regen)."""
+    from ares.ares_core import generate_balance_report
+    from ares.models import Actor, Skill, SkillType
+    from ares.rules_manager import RulesPreset, apply_balance_recommendations
+
+    skills = [
+        Skill(name="Удар 1", damage=10, skill_type=SkillType.PHYSICAL),
+        Skill(name="Удар 2", damage=10, skill_type=SkillType.PHYSICAL),
+        Skill(name="Удар 3", damage=10, skill_type=SkillType.PHYSICAL),
+    ]
+    even_usage = {0: 0.34, 1: 0.33, 2: 0.33}
+
+    # 1. [STAT_OVER_TANKY]: WR >= 70% и TTK >= 16 -> снижение max_hp и armor_soak
+    tank = Actor(
+        name="Танк-Тест",
+        hp=100,
+        max_hp=100,
+        ac=18,
+        armor_soak=3,
+        resources={"mp": 30},
+        max_resources={"mp": 30},
+        resource_regen={"mp": 4},
+        skills=skills,
+    )
+    eval_tanky = {
+        "random": {"win_rate": 80.0, "avg_ttk": 18.0, "skill_usage": even_usage, "skip_rate": 0.0, "stun_rate_in_wins": 0.0, "transition_counts": {}},
+        "greedy": {"win_rate": 74.0, "avg_ttk": 17.0, "skill_usage": even_usage, "skip_rate": 0.0, "stun_rate_in_wins": 0.0, "transition_counts": {}},
+        "mirror": {"win_rate": 50.0, "avg_ttk": 16.0, "skill_usage": even_usage, "skip_rate": 0.0, "stun_rate_in_wins": 0.0, "transition_counts": {}},
+    }
+    rep_tanky = generate_balance_report(eval_tanky, skills, export_graph=False, actor=tank)
+    stat_names_tanky = {s.stat_name for s in rep_tanky.stat_recommendations}
+    assert "max_hp" in stat_names_tanky and "armor_soak" in stat_names_tanky
+    assert all("[STAT_OVER_TANKY]" in s.reason for s in rep_tanky.stat_recommendations)
+
+    preset_tanky = RulesPreset(name="tanky_test", player=tank, enemy=tank.model_copy(deep=True), skills=[])
+    patched_tanky, diffs = apply_balance_recommendations(preset_tanky, rep_tanky, apply_frozen_buffs=False)
+    assert patched_tanky.player.max_hp == 90 and patched_tanky.player.hp == 90
+    assert patched_tanky.player.armor_soak == 2
+    assert any("[STAT]" in d for d in diffs)
+
+    # 2. [STAT_DOMINANT_CHASSIS]: WR >= 72%, TTK < 16, без одиночного имба-навыка -> max_hp (-8%) и ac (-1)
+    chassis = Actor(name="Шасси-Тест", hp=80, max_hp=80, ac=15, armor_soak=0, skills=skills)
+    eval_dom = {
+        "random": {"win_rate": 78.0, "avg_ttk": 8.0, "skill_usage": even_usage, "skip_rate": 0.0, "stun_rate_in_wins": 0.0, "transition_counts": {}},
+        "greedy": {"win_rate": 74.0, "avg_ttk": 9.0, "skill_usage": even_usage, "skip_rate": 0.0, "stun_rate_in_wins": 0.0, "transition_counts": {}},
+        "mirror": {"win_rate": 50.0, "avg_ttk": 8.5, "skill_usage": even_usage, "skip_rate": 0.0, "stun_rate_in_wins": 0.0, "transition_counts": {}},
+    }
+    rep_dom = generate_balance_report(eval_dom, skills, export_graph=False, actor=chassis)
+    assert any(s.stat_name == "ac" and s.delta == -1.0 and "[STAT_DOMINANT_CHASSIS]" in s.reason for s in rep_dom.stat_recommendations)
+    preset_dom = RulesPreset(name="dom_test", player=chassis, enemy=chassis.model_copy(deep=True), skills=[])
+    patched_dom, _ = apply_balance_recommendations(preset_dom, rep_dom, apply_frozen_buffs=False)
+    assert patched_dom.player.ac == 14
+    assert patched_dom.player.max_hp < 80 and patched_dom.player.hp == patched_dom.player.max_hp
+
+    # 3. [STAT_UNDERPOWERED_CHASSIS]: WR <= 30% -> max_hp (+12%) и resource_regen (+1)
+    weak = Actor(
+        name="Слабый-Тест",
+        hp=50,
+        max_hp=50,
+        ac=12,
+        resources={"mp": 30},
+        max_resources={"mp": 30},
+        resource_regen={"mp": 3},
+        skills=skills,
+    )
+    eval_weak = {
+        "random": {"win_rate": 25.0, "avg_ttk": 7.0, "skill_usage": even_usage, "skip_rate": 0.0, "stun_rate_in_wins": 0.0, "transition_counts": {}},
+        "greedy": {"win_rate": 15.0, "avg_ttk": 6.0, "skill_usage": even_usage, "skip_rate": 0.0, "stun_rate_in_wins": 0.0, "transition_counts": {}},
+        "mirror": {"win_rate": 50.0, "avg_ttk": 7.0, "skill_usage": even_usage, "skip_rate": 0.0, "stun_rate_in_wins": 0.0, "transition_counts": {}},
+    }
+    rep_weak = generate_balance_report(eval_weak, skills, export_graph=False, actor=weak)
+    assert any(s.stat_name == "max_hp" and s.delta >= 5.0 and "[STAT_UNDERPOWERED_CHASSIS]" in s.reason for s in rep_weak.stat_recommendations)
+    assert any(s.stat_name == "resource_regen" and s.delta == 1.0 for s in rep_weak.stat_recommendations)
+    preset_weak = RulesPreset(name="weak_test", player=weak, enemy=weak.model_copy(deep=True), skills=[])
+    patched_weak, _ = apply_balance_recommendations(preset_weak, rep_weak, apply_frozen_buffs=True)
+    assert patched_weak.player.max_hp == 56 and patched_weak.player.hp == 56
+    assert patched_weak.player.resource_regen["mp"] == 4
 
 
 if __name__ == "__main__":

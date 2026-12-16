@@ -13,7 +13,9 @@ import json
 import math
 from typing import Any
 
+import numpy as np
 from rich.console import Console
+from scipy.optimize import linprog
 
 from ares.analytics import export_tournament_heatmap
 from ares.ares_core import train_agent
@@ -105,6 +107,128 @@ def resolve_tournament_participants(preset: RulesPreset) -> list[Actor]:
         f"(игрок и враг совпадают по характеристикам и навыкам, а пулы archetypes/enemies_pool "
         f"не содержат различных классов). Для кругового турнира требуется минимум 2 разных архетипа."
     )
+
+
+def compute_nash_equilibrium(
+    archetype_names: list[str],
+    win_matrix: list[list[float]],
+) -> dict[str, Any]:
+    """
+    Вычисляет смешанное равновесие Нэша для симметричной антагонистической
+    игры с нулевой суммой, построенной на основе турнирной матрицы Win Rate.
+
+    Математическая постановка:
+      - Антисимметричная матрица выплат: A_ij = 0.5 * (W_ij - W_ji).
+      - Задача линейного программирования (HiGHS):
+          max v  при ограничениях  A^T p - v * 1 >= 0,  sum(p_i) = 1,  p_i >= 0.
+      - Численный шум (< 1e-4) обнуляется с последующей перенормировкой до 1.0.
+
+    Args:
+        archetype_names: Список названий архетипов (длина N).
+        win_matrix: Квадратная матрица Win Rate N x N (в процентах 0..100 или долях 0..1).
+
+    Returns:
+        Словарь с полями:
+          - equilibrium_shares: dict[str, float] (доли архетипов в %, сумма 100%).
+          - game_value: float (цена игры v*).
+          - dominant_meta: list[str] (архетипы с долей > 1%).
+          - extinct_archetypes: list[str] (вытесненные архетипы с долей == 0%).
+          - summary: str (читаемое резюме прогноза меты).
+    """
+    n = len(archetype_names)
+    if n == 0:
+        return {
+            "equilibrium_shares": {},
+            "game_value": 0.0,
+            "dominant_meta": [],
+            "extinct_archetypes": [],
+            "summary": "Прогноз меты (Равновесие Нэша): нет участников.",
+        }
+
+    if n == 1:
+        only = archetype_names[0]
+        return {
+            "equilibrium_shares": {only: 100.0},
+            "game_value": 0.0,
+            "dominant_meta": [only],
+            "extinct_archetypes": [],
+            "summary": f"Прогноз меты (Равновесие Нэша): {only} — 100.0%",
+        }
+
+    w = np.asarray(win_matrix, dtype=float)
+    if w.shape != (n, n):
+        raise ValueError(f"Ожидалась квадратная матрица {n}x{n}, получено {w.shape}")
+
+    # Антисимметричная матрица выплат A_ij = 0.5 * (W_ij - W_ji)
+    payoff = 0.5 * (w - w.T)
+
+    # Переменные x = [p_0, ..., p_{n-1}, v]: минимизируем -v
+    c = np.zeros(n + 1, dtype=float)
+    c[-1] = -1.0
+
+    # Ограничения -A^T p + v * 1 <= 0  <=>  A^T p - v * 1 >= 0
+    a_ub = np.hstack([-payoff.T, np.ones((n, 1), dtype=float)])
+    b_ub = np.zeros(n, dtype=float)
+
+    # Ограничение нормировки sum(p_i) = 1
+    a_eq = np.zeros((1, n + 1), dtype=float)
+    a_eq[0, :n] = 1.0
+    b_eq = np.array([1.0], dtype=float)
+
+    bounds = [(0.0, 1.0)] * n + [(None, None)]
+    res = linprog(
+        c,
+        A_ub=a_ub,
+        b_ub=b_ub,
+        A_eq=a_eq,
+        b_eq=b_eq,
+        bounds=bounds,
+        method="highs",
+    )
+
+    if res.success and res.x is not None:
+        raw_p = np.asarray(res.x[:n], dtype=float)
+        game_value = float(res.x[-1])
+    else:
+        raw_p = np.full(n, 1.0 / n, dtype=float)
+        game_value = 0.0
+
+    # Очистка численного шума (< 1e-4 -> 0.0) и перенормировка суммы до 1.0
+    clean_p = np.where(raw_p < 1e-4, 0.0, raw_p)
+    total_p = float(clean_p.sum())
+    if total_p > 0.0:
+        clean_p = clean_p / total_p
+    else:
+        clean_p = np.full(n, 1.0 / n, dtype=float)
+
+    if abs(game_value) < 1e-6:
+        game_value = 0.0
+
+    equilibrium_shares: dict[str, float] = {
+        name: round(float(prob) * 100.0, 2)
+        for name, prob in zip(archetype_names, clean_p)
+    }
+
+    dominant_meta = [name for name, share in equilibrium_shares.items() if share > 1.0]
+    extinct_archetypes = [name for name, share in equilibrium_shares.items() if share == 0.0]
+
+    sorted_active = sorted(
+        [(name, share) for name, share in equilibrium_shares.items() if share > 0.0],
+        key=lambda item: item[1],
+        reverse=True,
+    )
+    active_str = ", ".join(f"{name} — {share:.1f}%" for name, share in sorted_active)
+    summary = f"Прогноз меты (Равновесие Нэша): {active_str}"
+    if extinct_archetypes:
+        summary += f"; вытеснены (0%): {', '.join(extinct_archetypes)}"
+
+    return {
+        "equilibrium_shares": equilibrium_shares,
+        "game_value": round(game_value, 6),
+        "dominant_meta": dominant_meta,
+        "extinct_archetypes": extinct_archetypes,
+        "summary": summary,
+    }
 
 
 def _evaluate_policy_matchup(
@@ -250,6 +374,7 @@ def run_round_robin_tournament(
     entropy = -sum(p * math.log2(p) if p > 0 else 0.0 for p in probs)
 
     archetype_names = [a.name for a in participants]
+    nash_equilibrium = compute_nash_equilibrium(archetype_names, matrix)
     metadata: dict[str, Any] = {
         "preset_name": preset_name,
         "max_actions_per_turn": combat_config.max_actions_per_turn,
@@ -260,6 +385,7 @@ def run_round_robin_tournament(
         "meta_variance": round(variance, 4),
         "meta_entropy": round(entropy, 4),
         "avg_winrates": [round(w, 2) for w in avg_winrates],
+        "nash_equilibrium": nash_equilibrium,
     }
 
     heatmap_path = ""
@@ -279,6 +405,7 @@ def run_round_robin_tournament(
         "meta_variance": variance,
         "meta_entropy": entropy,
         "avg_winrates": avg_winrates,
+        "nash_equilibrium": nash_equilibrium,
         "max_actions_per_turn": combat_config.max_actions_per_turn,
         "resource_pools": all_resource_keys,
         "heatmap_path": heatmap_path,
